@@ -209,20 +209,23 @@ UI_MODES = ("leanBack", "immersive", "immersiveSticky", "edgeToEdge", "manual")
 
 # The Flutter API docs say these modes do not work (targetSdk 35 without an
 # opt-out) or are ignored (targetSdk 36). On the emulators in issue #40,
-# immersiveSticky still hid the bars and manual showed them again in both
-# cases; the screen drew into the display cutout instead. Findings therefore
-# quote the docs without asserting the claim, and the test checks the screen.
-MODE_SIDE_EFFECT = (
-    "시스템 바를 숨기고 다시 보이는 동작은 그대로일 수 있지만, "
-    "이 모드를 쓰는 화면도 시스템 바와 디스플레이 컷아웃 영역까지 그려집니다."
-)
+# immersiveSticky still hid the bars and manual showed the requested bars in
+# both cases. Findings therefore quote the docs without asserting the claim,
+# and the device test asks what happens without predicting it.
+MODE_CHECK = "다만 이 안내는 실제 기기 동작과 다를 수 있으므로, 화면이 어떻게 바뀌는지 기기에서 확인해야 합니다."
 
 
 def mode_test(device: str, mode: str) -> str:
+    """The device test for a SystemUiMode finding. manual shows the overlays
+    the app asks for, so it is checked for those bars, not for hiding."""
+    if mode == "manual":
+        return (
+            f"{device} 에뮬레이터에서 manual 모드를 지정하는 화면에 들어가, 지정한 시스템 바가 보이는지와 "
+            "콘텐츠가 상태바·내비게이션 바 뒤까지 그려지는지 확인한다."
+        )
     return (
-        f"{device} 에뮬레이터에서 {mode} 모드를 쓰는 화면에 들어가, 시스템 바가 숨는지, "
-        "콘텐츠가 상태바·디스플레이 컷아웃 영역까지 그려지는지, "
-        "화면을 나간 뒤 시스템 바가 다시 보이는지 확인한다."
+        f"{device} 에뮬레이터에서 {mode} 모드를 쓰는 화면에 들어가, 상태바·내비게이션 바가 숨는지와 "
+        "콘텐츠가 상태바·내비게이션 바·디스플레이 컷아웃 영역 중 어디까지 그려지는지 확인한다."
     )
 
 
@@ -823,7 +826,7 @@ class Auditor:
             title,
             AFFECTED,
             f"Flutter 문서는 targetSdk {EDGE_TO_EDGE_API} 이상에서 SystemUiMode.{mode} 모드를 쓰려면 "
-            f"edge-to-edge 마이그레이션 안내를 따라야 한다고 설명합니다. {MODE_SIDE_EFFECT}",
+            f"edge-to-edge 마이그레이션 안내를 따라야 한다고 설명합니다. {MODE_CHECK}",
             clues,
             [mode_spec(mode)],
             [mode_test(self.device, mode)],
@@ -1349,7 +1352,7 @@ class Android16Auditor(Auditor):
             title,
             AFFECTED,
             f"Flutter 문서는 targetSdk {self.api}부터 {android_name(self.api)} 기기에서 Android가 "
-            f"SystemUiMode.{mode} 값을 무시하고 opt-out으로도 되돌릴 수 없다고 설명합니다. {MODE_SIDE_EFFECT}",
+            f"SystemUiMode.{mode} 값을 무시하고 opt-out으로도 되돌릴 수 없다고 설명합니다. {MODE_CHECK}",
             clues,
             [mode_ignored_spec(mode), A16["modes_no_opt_out"]],
             [mode_test(self.device, mode)],
