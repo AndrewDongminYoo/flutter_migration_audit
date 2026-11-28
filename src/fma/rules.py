@@ -207,6 +207,24 @@ def mode_ignored_spec(mode: str) -> Spec:
 
 UI_MODES = ("leanBack", "immersive", "immersiveSticky", "edgeToEdge", "manual")
 
+# The Flutter API docs say these modes do not work (targetSdk 35 without an
+# opt-out) or are ignored (targetSdk 36). On the emulators in issue #40,
+# immersiveSticky still hid the bars and manual showed them again in both
+# cases; the screen drew into the display cutout instead. Findings therefore
+# quote the docs without asserting the claim, and the test checks the screen.
+MODE_SIDE_EFFECT = (
+    "시스템 바를 숨기고 다시 보이는 동작은 그대로일 수 있지만, "
+    "이 모드를 쓰는 화면도 시스템 바와 디스플레이 컷아웃 영역까지 그려집니다."
+)
+
+
+def mode_test(device: str, mode: str) -> str:
+    return (
+        f"{device} 에뮬레이터에서 {mode} 모드를 쓰는 화면에 들어가, 시스템 바가 숨는지, "
+        "콘텐츠가 상태바·디스플레이 컷아웃 영역까지 그려지는지, "
+        "화면을 나간 뒤 시스템 바가 다시 보이는지 확인한다."
+    )
+
 
 def all_specs(release: Release) -> list[Spec]:
     """Every spec the rules for an upgrade to `release` can request."""
@@ -804,12 +822,11 @@ class Auditor:
             f"ui_mode_{mode}",
             title,
             AFFECTED,
-            f"SystemUiMode.{mode} 모드는 targetSdk {EDGE_TO_EDGE_API} 이상에서 opt-out 없이는 동작하지 않습니다.",
+            f"Flutter 문서는 targetSdk {EDGE_TO_EDGE_API} 이상에서 SystemUiMode.{mode} 모드를 쓰려면 "
+            f"edge-to-edge 마이그레이션 안내를 따라야 한다고 설명합니다. {MODE_SIDE_EFFECT}",
             clues,
             [mode_spec(mode)],
-            [
-                f"{self.device} 에뮬레이터에서 {mode} 모드를 켜는 화면에 들어가 상태바·내비게이션 바가 문서대로 숨는지 확인한다."
-            ],
+            [mode_test(self.device, mode)],
         )
 
     def layout(self) -> None:
@@ -1331,13 +1348,11 @@ class Android16Auditor(Auditor):
             f"ui_mode_{mode}",
             title,
             AFFECTED,
-            f"targetSdk {self.api}부터는 {android_name(self.api)} 기기에서 Android가 SystemUiMode.{mode} 값을 무시하고, "
-            "opt-out으로도 되돌릴 수 없습니다.",
+            f"Flutter 문서는 targetSdk {self.api}부터 {android_name(self.api)} 기기에서 Android가 "
+            f"SystemUiMode.{mode} 값을 무시하고 opt-out으로도 되돌릴 수 없다고 설명합니다. {MODE_SIDE_EFFECT}",
             clues,
             [mode_ignored_spec(mode), A16["modes_no_opt_out"]],
-            [
-                f"{self.device} 에뮬레이터에서 {mode} 모드를 켜는 화면에 들어가 상태바·내비게이션 바가 어떻게 보이는지 확인한다."
-            ],
+            [mode_test(self.device, mode)],
         )
 
     def overlay_colors(self) -> None:
