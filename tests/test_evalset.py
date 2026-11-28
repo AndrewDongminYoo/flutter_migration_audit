@@ -10,6 +10,7 @@ from fma.evalset import (
     is_gold,
     load_questions,
     passes_label_filter,
+    prf_query,
 )
 
 RESULTS = ROOT / "results" / "retrieval" / "results.json"
@@ -62,3 +63,7 @@ def test_committed_bm25_results_are_reproducible(index):
         ][: data["top_k"]]
         rank = next((i for i, (_, c) in enumerate(ranked, 1) if is_gold(c, q)), None)
         assert by_id[q.id]["methods"]["bm25+label"]["rank"] == rank, q.id
+        expanded = prf_query(index, q.question, {TARGET})
+        ranked = index.search(expanded, snapshots={TARGET}, top_k=data["top_k"])
+        rank = next((i for i, (_, c) in enumerate(ranked, 1) if is_gold(c, q)), None)
+        assert by_id[q.id]["methods"]["bm25+prf+version"]["rank"] == rank, q.id

@@ -23,6 +23,7 @@ from pathlib import Path
 from fma.corpus import Chunk, Index, load_chunks
 from fma.dense import MODEL, Dense
 from fma.evalset import (
+    RRF_DEPTH,
     TARGET,
     doc_path,
     gold_sections,
@@ -30,6 +31,8 @@ from fma.evalset import (
     is_wrong_version,
     load_questions,
     passes_label_filter,
+    prf_query,
+    rrf,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +65,30 @@ def label_filtered(search, chunks):
     def run(query):
         ranked = search(query, top_k=len(chunks))
         return [(s, c) for s, c in ranked if passes_label_filter(c)][:TOP_K]
+
+    return run
+
+
+def hybrid(bm25, dense, snapshots=None):
+    """RRF of the BM25 and embedding rankings, each RRF_DEPTH deep."""
+
+    def run(query):
+        rankings = [
+            bm25.search(query, snapshots=snapshots, top_k=RRF_DEPTH),
+            dense.search(query, snapshots=snapshots, top_k=RRF_DEPTH),
+        ]
+        return rrf(rankings)[:TOP_K]
+
+    return run
+
+
+def bm25_prf(bm25, snapshots):
+    """BM25 with pseudo-relevance feedback inside the same snapshot filter."""
+
+    def run(query):
+        return bm25.search(
+            prf_query(bm25, query, snapshots), snapshots=snapshots, top_k=TOP_K
+        )
 
     return run
 
@@ -184,6 +211,9 @@ def main() -> None:
         "embedding+version": lambda q: dense.search(q, snapshots=target, top_k=TOP_K),
         "bm25+label": label_filtered(bm25.search, chunks),
         "embedding+label": label_filtered(dense.search, chunks),
+        "hybrid": hybrid(bm25, dense),
+        "hybrid+version": hybrid(bm25, dense, target),
+        "bm25+prf+version": bm25_prf(bm25, target),
     }
     rows = evaluate(questions, chunks, methods)
     summary = summarize(rows, list(methods))
