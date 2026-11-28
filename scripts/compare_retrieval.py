@@ -1,16 +1,20 @@
 """Compare retrieval methods on the 15 evaluation questions.
 
-Methods (2 x 2):
+Methods (2 x 2, plus the experiments in docs/retrieval-comparison.md):
   bm25                 keyword search over all snapshots
   embedding            dense search over all snapshots
   bm25+version         keyword search restricted to the target snapshot
   embedding+version    dense search restricted to the target snapshot
+
+The multilingual run (#15) asks the same questions in English and Korean
+(eval/questions_ko.jsonl) and adds two multilingual embedding models.
 
 Scoring rules (gold chunk, wrong version) live in fma.evalset.
 
 Outputs:
   results/retrieval/results.json   per question, per method
   results/retrieval/report.md      summary tables
+  results/retrieval/multilingual/  the same for the multilingual run
 
 Run: uv run scripts/compare_retrieval.py
 """
@@ -30,6 +34,7 @@ from fma.evalset import (
     is_gold,
     is_wrong_version,
     load_questions,
+    load_questions_ko,
     passes_label_filter,
     prf_query,
     rrf,
@@ -38,7 +43,17 @@ from fma.evalset import (
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "results" / "retrieval"
 
+ML_OUT = OUT / "multilingual"
+
 TOP_K = 10
+
+# Multilingual embedding models (#15). MiniLM costs about the same as MODEL
+# but reads only 128 tokens; mpnet reads 512 tokens, as MODEL does.
+ML_MODELS = {
+    "minilm": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+    "mpnet": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
+}
+LANGUAGES = {"en": "영어 질문", "ko": "한국어 질문"}
 
 
 # --- evaluation ----------------------------------------------------------------
@@ -156,14 +171,8 @@ def summarize(rows, names):
     return summary
 
 
-def render(rows, summary, names) -> str:
+def summary_table(summary, names) -> list[str]:
     out = [
-        "# 검색 방식 비교",
-        "",
-        f"질문 {len(rows)}개, 목표 버전 스냅샷 `{TARGET}`, 임베딩 모델 `{MODEL}`, BM25는 `fma.corpus.Index`.",
-        "정답은 정해진 판본의 정해진 문서에서 정답 문장이 들어 있는 섹션입니다. "
-        "잘못된 판본@1은 1위 결과가 같은 문서의 같은 섹션이지만 판본이 다른 경우의 비율입니다.",
-        "",
         "| 방식 | hit@1 | hit@3 | MRR@10 | 잘못된 판본@1 |",
         "| --- | --- | --- | --- | --- |",
     ]
@@ -172,13 +181,17 @@ def render(rows, summary, names) -> str:
         out.append(
             f"| {name} | {s['hit@1']:.2f} | {s['hit@3']:.2f} | {s['mrr@10']:.2f} | {s['wrong_version@1']:.2f} |"
         )
-    out += [
-        "",
-        "## 질문별 정답 순위",
-        "",
-        "`-`는 10위 안에 정답이 없음을 뜻합니다. `*`는 1위가 내용이 다른 잘못된 판본, "
-        "`=`는 1위가 내용은 같지만 판본이 다른 문서임을 뜻합니다.",
-        "",
+    return out
+
+
+RANK_LEGEND = (
+    "`-`는 10위 안에 정답이 없음을 뜻합니다. `*`는 1위가 내용이 다른 잘못된 판본, "
+    "`=`는 1위가 내용은 같지만 판본이 다른 문서임을 뜻합니다."
+)
+
+
+def rank_table(rows, names) -> list[str]:
+    out = [
         "| 질문 | 정답 판본 | " + " | ".join(names) + " |",
         "| --- | --- | " + " | ".join("---" for _ in names) + " |",
     ]
@@ -193,9 +206,71 @@ def render(rows, summary, names) -> str:
             )
             cells.append((str(m["rank"]) if m["rank"] else "-") + mark)
         out.append(f"| {r['id']} | {r['gold_snapshot']} | " + " | ".join(cells) + " |")
+    return out
+
+
+def render(rows, summary, names) -> str:
+    out = [
+        "# 검색 방식 비교",
+        "",
+        f"질문 {len(rows)}개, 목표 버전 스냅샷 `{TARGET}`, 임베딩 모델 `{MODEL}`, BM25는 `fma.corpus.Index`.",
+        "정답은 정해진 판본의 정해진 문서에서 정답 문장이 들어 있는 섹션입니다. "
+        "잘못된 판본@1은 1위 결과가 같은 문서의 같은 섹션이지만 판본이 다른 경우의 비율입니다.",
+        "",
+        *summary_table(summary, names),
+        "",
+        "## 질문별 정답 순위",
+        "",
+        RANK_LEGEND,
+        "",
+        *rank_table(rows, names),
+    ]
     out += ["", "## 질문", ""]
     out += [f"- {r['id']}: {r['question']}" for r in rows]
     return "\n".join(out) + "\n"
+
+
+def render_multilingual(runs, names) -> str:
+    models = ", ".join(
+        f"`{name}`은 `{model}`"
+        for name, model in {"embedding": MODEL, **ML_MODELS}.items()
+    )
+    out = [
+        "# 다국어 검색 비교",
+        "",
+        f"같은 질문 15개를 영어와 한국어로 묻고, 같은 정답으로 채점했습니다. 목표 버전 스냅샷은 `{TARGET}`입니다. "
+        f"임베딩 모델은 {models}입니다. BM25는 `fma.corpus.Index`입니다.",
+        "",
+    ]
+    for lang, label in LANGUAGES.items():
+        out += [f"## {label}", "", *summary_table(runs[lang]["summary"], names), ""]
+    for lang, label in LANGUAGES.items():
+        out += [
+            f"## {label}별 정답 순위",
+            "",
+            RANK_LEGEND,
+            "",
+            *rank_table(runs[lang]["questions"], names),
+            "",
+        ]
+    out += ["## 질문", ""]
+    for en, ko in zip(runs["en"]["questions"], runs["ko"]["questions"], strict=True):
+        out += [f"- {en['id']}: {en['question']}", f"  - {ko['question']}"]
+    return "\n".join(out) + "\n"
+
+
+def with_version(name, search, target):
+    return {
+        name: lambda q: search(q, top_k=TOP_K),
+        f"{name}+version": lambda q: search(q, snapshots=target, top_k=TOP_K),
+    }
+
+
+def write_json(path: Path, data) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
 
 
 def main() -> None:
@@ -238,6 +313,35 @@ def main() -> None:
     )
     for name, s in summary.items():
         print(f"{name:18} " + "  ".join(f"{k}={v:.2f}" for k, v in s.items()))
+
+    ml_methods = {
+        **with_version("bm25", bm25.search, target),
+        **with_version("embedding", dense.search, target),
+    }
+    for name, model in ML_MODELS.items():
+        ml_methods |= with_version(name, Dense(chunks, model=model).search, target)
+    names = list(ml_methods)
+    runs = {}
+    for lang, qs in (("en", questions), ("ko", load_questions_ko())):
+        rows = evaluate(qs, chunks, ml_methods)
+        runs[lang] = {"summary": summarize(rows, names), "questions": rows}
+    write_json(
+        ML_OUT / "results.json",
+        {
+            "target": TARGET,
+            "models": {"embedding": MODEL, **ML_MODELS},
+            "top_k": TOP_K,
+            **runs,
+        },
+    )
+    (ML_OUT / "report.md").write_text(
+        render_multilingual(runs, names), encoding="utf-8"
+    )
+    for lang, run in runs.items():
+        for name, s in run["summary"].items():
+            print(
+                f"{lang} {name:16} " + "  ".join(f"{k}={v:.2f}" for k, v in s.items())
+            )
 
 
 if __name__ == "__main__":

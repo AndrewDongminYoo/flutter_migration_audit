@@ -10,6 +10,7 @@ evalset
 fastembed
 hdpi
 highdr
+intfloat
 josa
 keepdims
 keysexposed
@@ -23,6 +24,8 @@ linalg
 lowdr
 mdpi
 mediaquery
+minilm
+mpnet
 navexp
 navexposed
 navhidden

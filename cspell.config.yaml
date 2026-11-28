@@ -5,7 +5,7 @@ enableGlobDot: true
 ignorePaths:
   - .git
   - data/manifest/*.jsonl
-  - results/retrieval/results.json
+  - results/retrieval/**/results.json
   - uv.lock
 dictionaryDefinitions:
   - name: project_terms

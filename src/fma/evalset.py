@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from pathlib import Path
 
@@ -20,6 +20,9 @@ from .corpus import MANIFESTS, ROOT, Chunk, normalize, tokenize
 from .evidence import LATEST
 
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
+# The same questions in Korean (#15): id and question only; the gold comes
+# from QUESTIONS so the two sets cannot drift apart.
+QUESTIONS_KO = ROOT / "eval" / "questions_ko.jsonl"
 TARGET = "flutter-3.27"
 TARGET_VERSION = (3, 27)
 
@@ -54,6 +57,17 @@ def load_questions(path: Path = QUESTIONS) -> list[Question]:
             )
         )
     return out
+
+
+def load_questions_ko(path: Path = QUESTIONS_KO) -> list[Question]:
+    english = load_questions()
+    korean = {}
+    for line in path.open(encoding="utf-8"):
+        q = json.loads(line)
+        korean[q["id"]] = q["question"]
+    if list(korean) != [q.id for q in english]:
+        raise ValueError(f"{path.name}: ids differ from {QUESTIONS.name}")
+    return [replace(q, question=korean[q.id]) for q in english]
 
 
 def doc_path(chunk: Chunk) -> str:
