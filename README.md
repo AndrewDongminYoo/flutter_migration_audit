@@ -76,7 +76,8 @@ Flutter 3.24.5 → 3.27.1 · Android 시스템 바 / edge-to-edge
     비교한다.
 
 [영향 있음] SystemUiMode 사용: immersiveSticky
-  SystemUiMode.immersiveSticky 모드는 targetSdk 35 이상에서 opt-out 없이는 동작하지 않습니다.
+  Flutter 문서는 targetSdk 35 이상에서 SystemUiMode.immersiveSticky 모드를 쓰려면 edge-to-edge 마이그레이션 안내를 따라야 한다고
+  설명합니다. 다만 이 안내는 실제 기기 동작과 다를 수 있으므로, 화면이 어떻게 바뀌는지 기기에서 확인해야 합니다.
   앱 단서:
     lib/player_screen.dart:16  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
   문서 근거:
@@ -88,7 +89,8 @@ Flutter 3.24.5 → 3.27.1 · Android 시스템 바 / edge-to-edge
       SystemUiMode enum › SystemUiMode.immersiveSticky · Flutter 3.27 문서 (flutter/flutter 3.27.0)
       https://api.flutter.dev/flutter/services/SystemUiMode.html
   직접 테스트:
-    - Android 15(API 35) 에뮬레이터에서 immersiveSticky 모드를 켜는 화면에 들어가 상태바·내비게이션 바가 문서대로 숨는지 확인한다.
+    - Android 15(API 35) 에뮬레이터에서 immersiveSticky 모드를 쓰는 화면에 들어가, 상태바·내비게이션 바가 숨는지와 콘텐츠가 상태바·내비게이션
+    바·디스플레이 컷아웃 영역 중 어디까지 그려지는지 확인한다.
 ```
 
 <!-- fma-example:end -->
