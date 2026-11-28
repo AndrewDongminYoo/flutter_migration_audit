@@ -11,11 +11,12 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from .corpus import MANIFESTS, ROOT, Chunk, normalize
+from .corpus import MANIFESTS, ROOT, Chunk, normalize, tokenize
 from .evidence import LATEST
 
 QUESTIONS = ROOT / "eval" / "questions.jsonl"
@@ -128,3 +129,49 @@ def is_wrong_version(chunk: Chunk, q: Question, sections: set[str]) -> bool:
         and chunk.doc_key == question_key(q)
         and (chunk.heading in sections or matches_text(chunk, q))
     )
+
+
+# Hybrid retrieval and query expansion for the retrieval comparison (#14).
+# Parameters are fixed before looking at the results: the eval set has only
+# 15 questions, so tuning on it would fit the questions, not the method.
+RRF_K = 60
+RRF_DEPTH = 100
+PRF_DOCS = 5
+PRF_TERMS = 10
+
+
+def rrf(rankings, k: int = RRF_K) -> list[tuple[float, Chunk]]:
+    """Reciprocal rank fusion: each ranking adds 1 / (k + rank) to a chunk."""
+    scores: dict[str, float] = {}
+    by_id: dict[str, Chunk] = {}
+    for ranking in rankings:
+        for rank, (_, chunk) in enumerate(ranking, 1):
+            scores[chunk.chunk_id] = scores.get(chunk.chunk_id, 0.0) + 1 / (k + rank)
+            by_id[chunk.chunk_id] = chunk
+    fused = [(score, by_id[i]) for i, score in scores.items()]
+    fused.sort(key=lambda x: (-x[0], x[1].chunk_id))
+    return fused
+
+
+def prf_query(
+    index,
+    query: str,
+    snapshots=None,
+    fb_docs: int = PRF_DOCS,
+    fb_terms: int = PRF_TERMS,
+) -> str:
+    """Pseudo-relevance feedback for BM25: add the terms that weigh most
+    (tf / length x idf) in the top `fb_docs` results. The query is kept
+    twice so the added terms count less than the user's words."""
+    feedback = index.search(query, snapshots=snapshots, top_k=fb_docs)
+    asked = set(tokenize(query))
+    weights: Counter = Counter()
+    for _, chunk in feedback:
+        tf = Counter(tokenize(chunk.title + " " + chunk.text))
+        length = sum(tf.values())
+        for term, f in tf.items():
+            if term in asked or len(term) < 3 or term.isdigit():
+                continue
+            weights[term] += f / length * index.idf[term]
+    ranked = sorted(weights.items(), key=lambda x: (-x[1], x[0]))
+    return " ".join([query, query, *(t for t, _ in ranked[:fb_terms])])
