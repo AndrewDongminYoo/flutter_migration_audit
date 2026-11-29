@@ -36,14 +36,31 @@ def embed_threads() -> int | None:
     return int(value) if value.isdigit() and int(value) > 0 else None
 
 
-def passage_text(chunk: Chunk) -> str:
-    return f"{chunk.title}\n{chunk.heading}\n{chunk.text}"[:MAX_CHARS]
+# A multilingual model trained for retrieval, compared in
+# docs/retrieval-comparison.md (#46). Like some other models, it expects task
+# prefixes on queries and documents. fastembed passes text through unchanged,
+# so the prefixes are added here; other models keep their plain text.
+GEMMA = "google/embeddinggemma-300m"
+
+
+def passage_text(chunk: Chunk, model: str = MODEL) -> str:
+    if model == GEMMA:
+        text = f"title: {chunk.title or 'none'} | text: {chunk.heading}\n{chunk.text}"
+    else:
+        text = f"{chunk.title}\n{chunk.heading}\n{chunk.text}"
+    return text[:MAX_CHARS]
+
+
+def query_text(query: str, model: str = MODEL) -> str:
+    if model == GEMMA:
+        return f"task: search result | query: {query}"
+    return query
 
 
 def cache_path(
     chunks: list[Chunk], model: str = MODEL, cache_dir: Path = CACHE
 ) -> Path:
-    texts = [passage_text(c) for c in chunks]
+    texts = [passage_text(c, model) for c in chunks]
     key = hashlib.sha256(
         ("\0".join([model] + [c.chunk_id for c in chunks] + texts)).encode()
     ).hexdigest()[:16]
@@ -95,7 +112,7 @@ class Dense:
             self.matrix[rows] = matrix
 
     def _build(self, rows: list[int], path: Path) -> np.ndarray:
-        texts = [passage_text(self.chunks[i]) for i in rows]
+        texts = [passage_text(self.chunks[i], self.model_name) for i in rows]
         snapshots = sorted({self.chunks[i].snapshot_id for i in rows})
         label = snapshots[0] if len(snapshots) == 1 else "전체"
         threads = embed_threads()
@@ -124,7 +141,8 @@ class Dense:
         kinds: Set[str] | None = None,
         top_k: int = 10,
     ) -> list[tuple[float, Chunk]]:
-        q = np.array(next(iter(self.model.query_embed([query]))), dtype=np.float32)
+        text = query_text(query, self.model_name)
+        q = np.array(next(iter(self.model.query_embed([text]))), dtype=np.float32)
         q /= np.linalg.norm(q)
         scores = self.matrix @ q
         out = []
