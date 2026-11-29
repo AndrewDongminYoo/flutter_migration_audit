@@ -162,13 +162,17 @@ bool _isPrepareCall(String line, String marker) {
   return false;
 }
 
-/// A shell variable assignment: a name and `=` outside quotes at the start of
-/// a word, such as `ONLY_ACTIVE_ARCH=NO` or `ARCHS="${ARCHS_STANDARD:-$ARCHS}"`.
-/// `"FOO=1"` is a command name. Only a simple assignment is skipped: a word
-/// with a command substitution `$(`, a backtick or a backslash is not, because
-/// this reader does not model where such a word ends. A scheme with one then
-/// needs a check instead of counting as migrated.
-final _assignment = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*=');
+/// A word that starts like a shell variable assignment: a name and `=`
+/// outside quotes. `"FOO=1"` is a command name.
+final _assignmentStart = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*=');
+
+/// The assignments this reader skips, by the shape of the whole word as
+/// written: a plain value (`ONLY_ACTIVE_ARCH=NO`) or one double-quoted value
+/// with no quote, backtick, backslash or separator inside
+/// (`ARCHS="${ARCHS_STANDARD:-$ARCHS}"`). Any other assignment is unreadable,
+/// because the reader does not model where its value ends, so a scheme with
+/// one needs a check instead of counting as migrated.
+final _simpleAssignment = RegExp('^[A-Za-z_][A-Za-z0-9_]*=([A-Za-z0-9_./:@%+,-]*|"[^"\'`\\\\;&|]*")\$');
 
 /// The commands on a shell line, split at unquoted `;`, `&` and `|` and ended
 /// by an unquoted `#` at the start of a word. Each command is its words, with
@@ -177,27 +181,30 @@ List<List<({String text, bool assignment, bool unreadable})>> _shellCommands(Str
   final commands = <List<({String text, bool assignment, bool unreadable})>>[[]];
   final word = StringBuffer();
   var inWord = false;
-  // The length of the word before its first quote, or null without a quote.
-  int? unquoted;
-  // Whether the word has `$(`, a backtick or a backslash.
-  var complex = false;
+  // Where the word starts in [line], to read its shape as written.
+  var start = 0;
   String? quote;
-  void endWord() {
+  void endWord(int end) {
     if (inWord) {
-      final text = word.toString();
-      final prefix = unquoted == null ? text : text.substring(0, unquoted);
-      final assigns = _assignment.hasMatch(prefix);
-      commands.last.add((text: text, assignment: assigns && !complex, unreadable: assigns && complex));
+      final raw = line.substring(start, end);
+      final simple = _simpleAssignment.hasMatch(raw);
+      commands.last.add((
+        text: word.toString(),
+        assignment: simple,
+        unreadable: !simple && _assignmentStart.hasMatch(raw),
+      ));
     }
     word.clear();
     inWord = false;
-    unquoted = null;
-    complex = false;
+  }
+
+  void beginWord(int i) {
+    if (!inWord) start = i;
+    inWord = true;
   }
 
   for (var i = 0; i < line.length; i++) {
     final ch = line[i];
-    if (ch == '`' || ch == r'\' || line.startsWith(r'$(', i)) complex = true;
     if (quote != null) {
       if (ch == quote) {
         quote = null;
@@ -207,26 +214,24 @@ List<List<({String text, bool assignment, bool unreadable})>> _shellCommands(Str
     } else if (ch == r'\' && i + 1 < line.length) {
       // Outside quotes a backslash makes the next character literal, so an
       // escaped space or `;` neither ends a word nor a command.
-      unquoted ??= word.length;
+      beginWord(i);
       word.write(line[++i]);
-      inWord = true;
     } else if (ch == '"' || ch == "'") {
+      beginWord(i);
       quote = ch;
-      unquoted ??= word.length;
-      inWord = true;
     } else if (ch == ' ' || ch == '\t') {
-      endWord();
+      endWord(i);
     } else if (ch == '#' && !inWord) {
       break;
     } else if (ch == ';' || ch == '&' || ch == '|') {
-      endWord();
+      endWord(i);
       commands.add([]);
     } else {
+      beginWord(i);
       word.write(ch);
-      inWord = true;
     }
   }
-  endWord();
+  endWord(line.length);
   return commands;
 }
 

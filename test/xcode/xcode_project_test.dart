@@ -338,6 +338,9 @@ void main() {
         'FLAGS=`echo` xcode_backend.sh prepare',
         // Nested quotes in a substitution can look like a later command.
         r'FLAGS=&quot;$(echo &quot;foo; ARCHS=arm64 xcode_backend.sh prepare bar&quot;)&quot;',
+        // So can a separator in a parameter expansion.
+        r'FLAGS=${FLAGS:-foo; ARCHS=arm64 xcode_backend.sh prepare bar}',
+        r'FLAGS=&quot;${X:-&quot;a; ARCHS=1 xcode_backend.sh prepare&quot;}&quot;',
       ]) {
         final s = readScheme('x', 'x', preAction(script), ApplePlatform.ios);
         expect(s.migrated, isFalse, reason: script);
