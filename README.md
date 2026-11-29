@@ -99,26 +99,30 @@ Flutter 3.24.5 → 3.27.1 · Android 시스템 바 / edge-to-edge
 
 `samples/`의 두 앱은 Dart 코드와 Gradle 설정이 같고 `styles.xml`만 다릅니다. 둘 다 동영상 화면에서 `SystemUiMode.immersiveSticky`를 쓰고, `targetSdk`는 `flutter.targetSdkVersion`을 따릅니다.
 
-| 항목                             | `player_default`          | `player_opt_out`                 |
-| -------------------------------- | ------------------------- | -------------------------------- |
-| targetSdk 변화 (34 → 35)         | 영향 있음                 | 영향 있음                        |
-| edge-to-edge opt-out             | 영향 있음 (항목 없음)     | 영향 없음 (항목 있음, 임시 조치) |
-| `immersiveSticky`, `manual` 모드 | 영향 있음                 | 해당 없음                        |
-| 시스템 바 영역 레이아웃          | 영향 있음 (SafeArea 없음) | 해당 없음                        |
+| 항목                             | `player_default`          | `player_opt_out`                 | 에뮬레이터 결과 (Android 15)                                                               |
+| -------------------------------- | ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| targetSdk 변화 (34 → 35)         | 영향 있음                 | 영향 있음                        | APK의 targetSdk가 34에서 35로 바뀝니다.                                                    |
+| edge-to-edge opt-out             | 영향 있음 (항목 없음)     | 영향 없음 (항목 있음, 임시 조치) | `player_default`만 edge-to-edge가 강제됩니다.                                              |
+| `immersiveSticky`, `manual` 모드 | 영향 있음                 | 해당 없음                        | 시스템 바는 숨고 다시 나타납니다. 숨긴 화면이 컷아웃 영역까지 그려집니다.                  |
+| 시스템 바 영역 레이아웃          | 영향 있음 (SafeArea 없음) | 해당 없음                        | 아래쪽이 내비게이션 바 밑까지 그려지고(bottom 여백 0 → 24·48), 상태바 스크림이 사라집니다. |
 
 `player_opt_out`은 opt-out이 적용되므로 그 뒤 항목은 확인하지 않습니다. 대신 문서가 이 방법을 임시 조치로 안내한다는 근거를 함께 보여 줍니다.
 
+마지막 열은 두 앱을 실제로 빌드해 Android 15 에뮬레이터에서 확인한 결과입니다([비교 캡처](docs/images/device-check/upgrade-3.24-to-3.27.png)). 판단과 실제 화면은 일치했습니다. 다만 `player_opt_out`은 Flutter 3.24.5의 기본 compileSdk(34)로는 빌드되지 않습니다. opt-out 속성이 Android 15(API 35)에 추가되었기 때문에, 3.24에서 미리 opt-out을 넣어 두려면 compileSdk를 35 이상으로 올려야 합니다.
+
 같은 두 앱을 3.32.5 → 3.35.1로 분석하면 결과가 뒤집힙니다. `targetSdk`가 36이 되면 Android 16 기기에서는 opt-out이 무시되기 때문입니다.
 
-| 항목                             | `player_default`              | `player_opt_out`                       |
-| -------------------------------- | ----------------------------- | -------------------------------------- |
-| targetSdk 변화 (35 → 36)         | 영향 있음                     | 영향 있음                              |
-| edge-to-edge opt-out             | 영향 없음 (이미 edge-to-edge) | 영향 있음 (Android 16 기기에서 무시됨) |
-| Android 16 기기의 opt-out 항목   | 해당 없음                     | 추가 확인 필요 (크래시 위험 안내)      |
-| `immersiveSticky`, `manual` 모드 | 해당 없음                     | 영향 있음                              |
-| 시스템 바 영역 레이아웃          | 해당 없음                     | 영향 있음                              |
+| 항목                             | `player_default`              | `player_opt_out`                       | 에뮬레이터 결과 (Android 16)                                                                                  |
+| -------------------------------- | ----------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| targetSdk 변화 (35 → 36)         | 영향 있음                     | 영향 있음                              | APK의 targetSdk가 35에서 36으로 바뀝니다.                                                                     |
+| edge-to-edge opt-out             | 영향 없음 (이미 edge-to-edge) | 영향 있음 (Android 16 기기에서 무시됨) | `player_opt_out`의 opt-out이 무시됩니다. Android 15 기기에서는 계속 적용됩니다.                               |
+| Android 16 기기의 opt-out 항목   | 해당 없음                     | 추가 확인 필요 (크래시 위험 안내)      | 이번 확인에서는 크래시가 없었습니다.                                                                          |
+| `immersiveSticky`, `manual` 모드 | 해당 없음                     | 영향 있음                              | 시스템 바는 숨고 다시 나타납니다. `player_opt_out`의 숨긴 화면이 컷아웃 영역까지 그려집니다.                  |
+| 시스템 바 영역 레이아웃          | 해당 없음                     | 영향 있음                              | `player_opt_out`의 아래쪽이 내비게이션 바 밑까지 그려지고(bottom 여백 0 → 24·48), 상태바 스크림이 사라집니다. |
 
-`player_default`는 업그레이드 전(`targetSdk` 35)부터 edge-to-edge로 그려지고 있었으므로, 이번 업그레이드로 바뀌는 것이 없습니다. `player_opt_out`은 Android 15 기기에서는 지금처럼 opt-out이 적용되지만, Android 16 기기에서는 3.24 → 3.27 구간의 `player_default`와 같은 영향을 받습니다.
+`player_default`는 업그레이드 전(`targetSdk` 35)부터 edge-to-edge로 그려지고 있었으므로, 이번 업그레이드로 바뀌는 것이 없습니다. `player_opt_out`은 Android 15 기기에서는 지금처럼 opt-out이 적용되지만, Android 16 기기에서는 3.24 → 3.27 구간의 `player_default`와 같은 영향을 받습니다. 마지막 열은 Android 16 에뮬레이터에서 확인한 결과입니다([비교 캡처](docs/images/device-check/upgrade-3.32-to-3.35.png)).
+
+두 구간 모두에서 Flutter 문서는 `immersiveSticky`와 `manual` 모드가 동작하지 않거나 무시된다고 안내하지만, 실제로는 모드가 동작했습니다. CLI는 판정을 유지하되 이 안내를 문서 인용으로만 전달합니다. 확인 방법과 기기 설정별 결과는 [docs/device-check.md](docs/device-check.md)에 있습니다.
 
 ## 비슷하지만 다른 버전의 문서
 
@@ -149,6 +153,7 @@ uv run scripts/compare_retrieval.py
 - [docs/corpus.md](docs/corpus.md): 문서 스냅샷 기준, 판본별 차이, 버전 메타데이터의 한계
 - [docs/retrieval-comparison.md](docs/retrieval-comparison.md): 검색 방식 비교 결과와 실패 분석
 - [docs/resource-qualifiers.md](docs/resource-qualifiers.md): opt-out을 판단할 때 리소스 한정자를 다루는 방식과 추가 확인이 필요한 경우
+- [docs/device-check.md](docs/device-check.md): 두 샘플을 에뮬레이터에서 실행해 CLI 판단과 실제 화면을 비교한 결과
 
 ## 테스트
 
