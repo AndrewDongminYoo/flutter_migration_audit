@@ -139,14 +139,38 @@ void main() {
       write('Runner.xcodeproj/project.pbxproj', _pbxproj);
       write(
           'Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme',
-          '<PreActions><ActionContent title = "Run Prepare Flutter Framework Script" '
+          '<Scheme><BuildAction><PreActions><ExecutionAction><ActionContent '
+              'title = "Run Prepare Flutter Framework Script" '
               'scriptText = "/bin/sh &quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot; prepare&#10;">'
-              '</PreActions>');
+              '</ActionContent></ExecutionAction></PreActions>'
+              '<BuildableReference BlueprintIdentifier = "97C146ED1CF9000F007C117D" BlueprintName = "Runner">'
+              '</BuildableReference></BuildAction></Scheme>');
       write('Runner.xcodeproj/xcshareddata/xcschemes/staging.xcscheme', '<Scheme></Scheme>');
 
       final project = readXcodeProject(dir, ApplePlatform.ios);
-      expect(project.schemes.map((s) => '${s.name}:${s.migrated}'), ['Runner:true', 'staging:false']);
+      expect(project.schemes.map((s) => '${s.name}:${s.migrated}:${s.buildsRunner}'),
+          ['Runner:true:true', 'staging:false:false']);
       expect(project.configurations, hasLength(3));
+    });
+
+    test('readScheme: a prepare script outside the build pre-actions does not count', () {
+      const post = '<Scheme><BuildAction><PostActions><ActionContent scriptText = "xcode_backend.sh prepare">'
+          '</ActionContent></PostActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', post, ApplePlatform.ios);
+      expect(s.migrated, isFalse);
+      expect(s.markerElsewhere, isTrue);
+    });
+
+    test('readScheme: a pre-action that runs the script without prepare does not count', () {
+      const build = '<Scheme><BuildAction><PreActions><ActionContent scriptText = "xcode_backend.sh build">'
+          '</ActionContent></PreActions></BuildAction></Scheme>';
+      expect(readScheme('x', 'x', build, ApplePlatform.ios).migrated, isFalse);
+    });
+
+    test('readScheme: without a Runner id, BlueprintName stands in', () {
+      const scheme = '<Scheme><BuildableReference BlueprintName = "Runner"></BuildableReference></Scheme>';
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios).buildsRunner, isTrue);
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios, runnerId: 'OTHER').buildsRunner, isFalse);
     });
 
     test('a macOS scheme counts as migrated only with macos_assemble.sh', () {

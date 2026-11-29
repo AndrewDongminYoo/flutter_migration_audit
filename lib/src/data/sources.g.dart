@@ -14,6 +14,32 @@ const _flutterSpmAppDevelopers = SourceDocument(
       'https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md',
 );
 
+const _flutterSpmManualIos = SourceDocument(
+  id: 'flutter-spm-manual-ios',
+  title: 'Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)',
+  pinned:
+      'https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/flutter/website/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md',
+  live:
+      'https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually',
+  liveRaw:
+      'https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md',
+);
+
+const _flutterSpmManualMacos = SourceDocument(
+  id: 'flutter-spm-manual-macos',
+  title: 'Swift Package Manager for app developers, adding SwiftPM integration manually (macOS)',
+  pinned:
+      'https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/flutter/website/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md',
+  live:
+      'https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually',
+  liveRaw:
+      'https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md',
+);
+
 const _flutterToolsSpmMigration = SourceDocument(
   id: 'flutter-tools-spm-migration',
   title: 'flutter_tools SwiftPM integration migration (Flutter 3.50.0)',
@@ -110,6 +136,22 @@ const sources = <String, Source>{
       document: _flutterSpmAppDevelopers,
       quote:
           'Target Integrity (Xcode): The package product \'plugin_name_ios\' requires minimum platform version 14.0 for the iOS platform, but this target supports 12.0'),
+  'pre-action-each-flavor-ios': Source(
+      id: 'pre-action-each-flavor-ios',
+      document: _flutterSpmManualIos,
+      quote: 'The following steps must be completed for each flavor.'),
+  'pre-action-each-flavor-macos': Source(
+      id: 'pre-action-each-flavor-macos',
+      document: _flutterSpmManualMacos,
+      quote: 'The following steps must be completed for each flavor.'),
+  'pre-action-script-ios': Source(
+      id: 'pre-action-script-ios',
+      document: _flutterSpmManualIos,
+      quote: '"\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh" prepare'),
+  'pre-action-script-macos': Source(
+      id: 'pre-action-script-macos',
+      document: _flutterSpmManualMacos,
+      quote: '"\$FLUTTER_ROOT"/packages/flutter_tools/bin/macos_assemble.sh prepare'),
   'migration-reads-one-scheme': Source(
       id: 'migration-reads-one-scheme',
       document: _flutterToolsSpmMigration,

@@ -28,6 +28,13 @@
               "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
             },
             {
+              "id": "pre-action-each-flavor-ios",
+              "quote": "The following steps must be completed for each flavor.",
+              "document": "Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually"
+            },
+            {
               "id": "scheme-migrated-ios",
               "quote": "schemeInfo.schemeContent.contains('xcode_backend.sh')",
               "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
@@ -83,6 +90,53 @@
       ],
       "findings": [
         {
+          "rule": "scheme-not-migrated",
+          "verdict": "affected",
+          "file": "macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme",
+          "lines": [],
+          "title": "Scheme 'Runner' has no Swift Package Manager pre-action",
+          "detail": "Flutter adds the \"Run Prepare Flutter Framework Script\" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.",
+          "action": "With Swift Package Manager turned on, run `flutter build macos --config-only`.",
+          "verification": "The scheme file now contains `macos_assemble.sh`.",
+          "sources": [
+            {
+              "id": "migration-reads-one-scheme",
+              "quote": "final String? scheme = projectInfo.schemeFor(_buildInfo);",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "pre-action-each-flavor-macos",
+              "quote": "The following steps must be completed for each flavor.",
+              "document": "Swift Package Manager for app developers, adding SwiftPM integration manually (macOS)",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually"
+            },
+            {
+              "id": "scheme-migrated-macos",
+              "quote": "schemeInfo.schemeContent.contains('macos_assemble.sh')",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "flavor-selects-scheme",
+              "quote": "return sentenceCase(buildInfo?.flavor ?? 'runner');",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            },
+            {
+              "id": "scheme-match-ignores-case",
+              "quote": "return candidate.toLowerCase() == expectedScheme.toLowerCase();",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            }
+          ]
+        },
+        {
           "rule": "plugins-support-swiftpm",
           "verdict": "needs check",
           "file": "macos/Podfile",
@@ -133,7 +187,7 @@
     }
   ],
   "summary": {
-    "affected": 2,
+    "affected": 3,
     "not affected": 1,
     "needs check": 1
   }

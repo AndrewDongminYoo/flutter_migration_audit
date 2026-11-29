@@ -16,13 +16,79 @@ void main() {
   List<Finding> rule(String id) => ios().findings.where((f) => f.rule == id).toList();
   final template = podfileTemplate('ios');
 
-  test('an unmodified Podfile gives only the plugin reminder', () {
+  test('an unmodified Podfile gives the plugin reminder and the scheme check', () {
     app
       ..iosProject()
       ..write('ios/Podfile', template);
     final result = ios();
     expect(result.stage, MigrationStage.podfileOnly);
-    expect(result.findings.map((f) => f.rule), ['plugins-support-swiftpm']);
+    expect(result.findings.map((f) => f.rule), ['plugins-support-swiftpm', 'scheme-not-migrated']);
+  });
+
+  group('review findings', () {
+    test('pod with parentheses is a pod, in an extension target and in Runner', () {
+      final podfile = [
+        insertAfter(template, 'use_frameworks!', ["  pod('Extra', '~> 1.0')"]),
+        "target 'Ext' do",
+        "  pod('A')",
+        'end',
+      ].join('\n');
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      final pods = rule('podfile-target-pods');
+      expect(pods.map((f) => f.title), [
+        "Pods that only CocoaPods gives to target 'Runner': Extra",
+        "Pods that only CocoaPods gives to target 'Ext': A",
+      ]);
+    });
+
+    test('a scheme that does not build Runner gets no Flutter command', () {
+      app
+        ..iosProject(schemes: {'Runner': migratedIosScheme, 'ImageNotification': extensionScheme})
+        ..write('ios/Podfile', template);
+      expect(rule('scheme-not-migrated'), isEmpty);
+      expect(rule('scheme-without-runner').single.title, contains('ImageNotification'));
+    });
+
+    test('the script name outside a prepare pre-action needs a check, not a pass', () {
+      app
+        ..iosProject(schemes: {'Runner': migratedIosScheme, 'staging': markerInPostActionScheme})
+        ..write('ios/Podfile', template);
+      final f = rule('scheme-marker-without-pre-action').single;
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.file, endsWith('staging.xcscheme'));
+      expect(rule('scheme-migrated').single.title, isNot(contains('staging')));
+    });
+
+    test('flavor schemes are checked without a Podfile configuration map', () {
+      app
+        ..iosProject(schemes: {'Runner': plainScheme, 'staging': plainScheme})
+        ..write('ios/Podfile', template);
+      expect(ios().stage, MigrationStage.podfileOnly);
+      expect(rule('scheme-not-migrated').map((f) => f.action), [
+        contains('`flutter build ios --config-only`'),
+        contains('--flavor staging'),
+      ]);
+    });
+
+    test(r'$(inherited) takes the project-level value; another reference needs a check', () {
+      final withPlatform = template.replaceFirst("# platform :ios, '15.0'", "platform :ios, '15.0'");
+      final inherited = pbxproj({'Debug': r'"$(inherited)"'})
+          .replaceFirst('buildConfigurations = ();', 'buildConfigurations = (P0);')
+          .replaceFirst(
+              'objects = {',
+              'objects = {\n    P0 = { isa = XCBuildConfiguration; '
+                  'buildSettings = { IPHONEOS_DEPLOYMENT_TARGET = 16.0; }; name = Debug; };');
+      app
+        ..write('ios/Runner.xcodeproj/project.pbxproj', inherited)
+        ..write('ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', plainScheme)
+        ..write('ios/Podfile', withPlatform);
+      expect(rule('podfile-platform').single.verdict, Verdict.notAffected);
+
+      app.write('ios/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': r'"$(APP_MIN_IOS)"'}));
+      expect(rule('podfile-platform').single.verdict, Verdict.needsCheck);
+    });
   });
 
   group('platform', () {

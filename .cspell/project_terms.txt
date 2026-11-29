@@ -2,6 +2,7 @@ Alamofire
 allclose
 anydpi
 AOSP
+appex
 BAAI
 capsys
 CLDR

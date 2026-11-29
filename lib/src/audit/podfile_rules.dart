@@ -39,6 +39,9 @@ class _Group {
 
 final _platformLine = RegExp(r'''^platform\s+:(ios|osx)\s*,\s*['"]([0-9.]+)['"]''');
 final _targetLine = RegExp(r'''^target\s+['"]([^'"]+)['"]\s+do\b''');
+
+/// `pod 'Name'` or `pod('Name')`; group 1 is the pod name.
+final _podLine = RegExp(r'''^pod\s*\(?\s*['"]([^'"]+)['"]''');
 final _configMapLine = RegExp(r'''^['"][^'"]+['"]\s*=>\s*:(debug|release)\s*,?$''');
 
 /// A call that only opens a block, such as `target.build_configurations.each do |config|`.
@@ -93,7 +96,7 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
     } else if (t.contains("require 'xcodeproj'") || t.contains('Xcodeproj::')) {
       key = 'xcodeproj-script';
       inScript = !t.contains('.save');
-    } else if (t.startsWith('pod ') && line.blocks.contains("target 'Runner'")) {
+    } else if (_podLine.hasMatch(t) && line.blocks.contains("target 'Runner'")) {
       key = 'target:Runner';
     } else if (_isCloser(t)) {
       key = 'closer';
@@ -175,7 +178,7 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
     final target = g.key.substring('target:'.length);
     final pods = [
       for (final l in codeLines)
-        if (RegExp(r'''^pod\s+['"]([^'"]+)['"]''').firstMatch(l) case final m?) m[1]!,
+        if (_podLine.firstMatch(l) case final m?) m[1]!,
     ];
     if (pods.isEmpty) {
       return Finding(
@@ -341,15 +344,18 @@ Finding _platformFinding(
   final configs = project.configurations;
   final sources = ['podfile-platform', 'raise-minimum-deployments', regenerate];
 
-  if (configs == null || configs.isEmpty || configs.any((c) => c.deploymentTarget == null)) {
+  // A missing value, or one the tool cannot compare (another build setting
+  // reference), is never read as 0.
+  if (configs == null || configs.isEmpty || configs.any((c) => !c.isNumeric)) {
     return Finding(
       rule: 'podfile-platform',
       file: file,
       lines: lines,
       verdict: Verdict.needsCheck,
       title: 'Podfile platform $version',
-      detail: 'The Podfile builds pods for $version. The tool could not read $setting of every Runner build '
-          'configuration in ${project.pbxprojPath}, so it cannot tell whether the app already targets $version.',
+      detail: 'The Podfile builds pods for $version. The tool could not read a version number for $setting in every '
+          'Runner build configuration in ${project.pbxprojPath} (a value may be missing or refer to another build '
+          'setting), so it cannot tell whether the app already targets $version.',
       verification: 'In Xcode, the Minimum Deployments of the Runner target is $version or higher.',
       sources: sources,
     );

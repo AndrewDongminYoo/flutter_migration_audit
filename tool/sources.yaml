@@ -19,6 +19,21 @@ documents:
     live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
     live_raw: https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
 
+  # Pulled into the app developer page with {% render %}, so pinned to the include files.
+  flutter-spm-manual-ios:
+    title: Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)
+    pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md
+    pinned_raw: https://raw.githubusercontent.com/flutter/website/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md
+    live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually
+    live_raw: https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md
+
+  flutter-spm-manual-macos:
+    title: Swift Package Manager for app developers, adding SwiftPM integration manually (macOS)
+    pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md
+    pinned_raw: https://raw.githubusercontent.com/flutter/website/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md
+    live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually
+    live_raw: https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md
+
   flutter-tools-spm-migration:
     title: flutter_tools SwiftPM integration migration (Flutter 3.50.0)
     pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
@@ -94,6 +109,22 @@ sources:
     quote: >-
       Target Integrity (Xcode): The package product 'plugin_name_ios' requires minimum platform version 14.0 for the
       iOS platform, but this target supports 12.0
+
+  pre-action-each-flavor-ios:
+    document: flutter-spm-manual-ios
+    quote: The following steps must be completed for each flavor.
+
+  pre-action-each-flavor-macos:
+    document: flutter-spm-manual-macos
+    quote: The following steps must be completed for each flavor.
+
+  pre-action-script-ios:
+    document: flutter-spm-manual-ios
+    quote: '"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh" prepare'
+
+  pre-action-script-macos:
+    document: flutter-spm-manual-macos
+    quote: '"$FLUTTER_ROOT"/packages/flutter_tools/bin/macos_assemble.sh prepare'
 
   migration-reads-one-scheme:
     document: flutter-tools-spm-migration

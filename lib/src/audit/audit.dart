@@ -80,10 +80,9 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
       ..addAll(podfileFindings(file: '$dir/Podfile', platform: platform, match: match, project: shown));
   }
 
-  final hasFlavorMap = findings.any((f) => f.rule == 'podfile-build-configurations');
-  if (stage != MigrationStage.podfileOnly || hasFlavorMap) {
-    findings.addAll(_schemeFindings(dir, platform, project));
-  }
+  // Every scheme is checked at every stage: whether a flavor exists is read
+  // from the Xcode project, not from the Podfile.
+  findings.addAll(_schemeFindings(dir, platform, project));
   if (stage == MigrationStage.noPodfile) {
     findings.addAll(_xcconfigFindings(dir, platformDir));
   }
@@ -104,19 +103,44 @@ Finding _pluginsFinding(String file) => Finding(
 List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject project) {
   final configOnly =
       platform == ApplePlatform.ios ? 'flutter build ios --config-only' : 'flutter build macos --config-only';
-  final marker = platform == ApplePlatform.ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
+  final ios = platform == ApplePlatform.ios;
+  final marker = ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
   final sources = [
     'migration-reads-one-scheme',
-    platform == ApplePlatform.ios ? 'scheme-migrated-ios' : 'scheme-migrated-macos',
+    ios ? 'pre-action-each-flavor-ios' : 'pre-action-each-flavor-macos',
+    ios ? 'scheme-migrated-ios' : 'scheme-migrated-macos',
     'flavor-selects-scheme',
     'scheme-match-ignores-case',
   ];
   final findings = <Finding>[];
-  final migrated = [
+  final runnerSchemes = project.schemes.where((s) => s.buildsRunner).toList();
+  final others = [
     for (final s in project.schemes)
+      if (!s.buildsRunner) s.name,
+  ];
+  final migrated = [
+    for (final s in runnerSchemes)
       if (s.migrated) s.name,
   ];
-  for (final s in project.schemes.where((s) => !s.migrated)) {
+  for (final s in runnerSchemes.where((s) => s.markerElsewhere)) {
+    findings.add(Finding(
+      rule: 'scheme-marker-without-pre-action',
+      file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes/${s.name}.xcscheme',
+      verdict: Verdict.needsCheck,
+      title: "Scheme '${s.name}' names $marker but has no prepare pre-action",
+      detail: 'Flutter counts a scheme as migrated when $marker occurs anywhere in it, so a Flutter command will not '
+          'add the "Run Prepare Flutter Framework Script" pre-action to this scheme. No build pre-action of this '
+          'scheme runs `$marker prepare`. Find out what the existing $marker reference does, and add the pre-action '
+          "by hand as Flutter's manual steps describe if the scheme needs it.",
+      verification: 'Under Build > Pre-actions of this scheme, a Run Script action with "Provide build settings from" '
+          'set to Runner runs the quoted prepare command.',
+      sources: [
+        ios ? 'scheme-migrated-ios' : 'scheme-migrated-macos',
+        ios ? 'pre-action-script-ios' : 'pre-action-script-macos',
+      ],
+    ));
+  }
+  for (final s in runnerSchemes.where((s) => !s.migrated && !s.markerElsewhere)) {
     final command = s.name == 'Runner' ? configOnly : '$configOnly --flavor ${s.name}';
     findings.add(Finding(
       rule: 'scheme-not-migrated',
@@ -139,6 +163,17 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
       title: 'Schemes with the Swift Package Manager pre-action: ${migrated.join(', ')}',
       detail: 'These schemes already run the "Run Prepare Flutter Framework Script" pre-action.',
       sources: sources,
+    ));
+  }
+  if (others.isNotEmpty) {
+    findings.add(Finding(
+      rule: 'scheme-without-runner',
+      file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes',
+      verdict: Verdict.notAffected,
+      title: 'Schemes that do not build the Runner target: ${others.join(', ')}',
+      detail: "Flutter's Swift Package Manager migration and `--flavor` apply only to schemes that build Runner, so "
+          'these schemes are not checked.',
+      sources: const ['migration-reads-one-scheme'],
     ));
   }
   return findings;

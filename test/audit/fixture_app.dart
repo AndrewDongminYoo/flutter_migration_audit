@@ -41,12 +41,36 @@ String pbxproj(Map<String, String> configurations, {String setting = 'IPHONEOS_D
 ''';
 }
 
+/// The Runner `BuildableReference` that Xcode writes into a scheme; its id is
+/// the Runner target id of [pbxproj].
+const runnerReference = '<BuildableReference BuildableIdentifier = "primary" '
+    'BlueprintIdentifier = "T00000000000000000000000" BuildableName = "Runner.app" BlueprintName = "Runner" '
+    'ReferencedContainer = "container:Runner.xcodeproj"></BuildableReference>';
+
 const migratedIosScheme = '<Scheme><BuildAction><PreActions><ExecutionAction><ActionContent '
     'title = "Run Prepare Flutter Framework Script" '
     'scriptText = "/bin/sh &quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot; prepare&#10;">'
-    '</ActionContent></ExecutionAction></PreActions></BuildAction></Scheme>';
+    '<EnvironmentBuildable>$runnerReference</EnvironmentBuildable>'
+    '</ActionContent></ExecutionAction></PreActions>'
+    '<BuildActionEntries><BuildActionEntry>$runnerReference</BuildActionEntry></BuildActionEntries>'
+    '</BuildAction></Scheme>';
 
-const plainScheme = '<Scheme><BuildAction></BuildAction></Scheme>';
+const plainScheme = '<Scheme><BuildAction><BuildActionEntries><BuildActionEntry>$runnerReference'
+    '</BuildActionEntry></BuildActionEntries></BuildAction></Scheme>';
+
+/// A scheme that builds only an app extension, not Runner.
+const extensionScheme = '<Scheme><BuildAction><BuildActionEntries><BuildActionEntry><BuildableReference '
+    'BlueprintIdentifier = "E00000000000000000000000" BuildableName = "ImageNotification.appex" '
+    'BlueprintName = "ImageNotification"></BuildableReference></BuildActionEntry></BuildActionEntries>'
+    '</BuildAction></Scheme>';
+
+/// A scheme that names xcode_backend.sh in a post-action, without the prepare
+/// pre-action.
+const markerInPostActionScheme = '<Scheme><BuildAction><PostActions><ExecutionAction><ActionContent '
+    'title = "Upload" scriptText = "&quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot; embed">'
+    '</ActionContent></ExecutionAction></PostActions>'
+    '<BuildActionEntries><BuildActionEntry>$runnerReference</BuildActionEntry></BuildActionEntries>'
+    '</BuildAction></Scheme>';
 
 /// A temporary app directory; call [delete] in tearDown.
 class FixtureApp {

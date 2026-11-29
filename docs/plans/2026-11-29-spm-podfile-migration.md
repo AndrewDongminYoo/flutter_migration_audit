@@ -159,6 +159,18 @@ It differs from `3.35.0`: `_isSchemeMigrated` no longer looks for the title `Run
 The migration still reads one scheme only (`projectInfo.schemeFor(_buildInfo)`), and the pre-action it adds still has that title and runs `xcode_backend.sh prepare` (iOS) or `macos_assemble.sh prepare` (macOS).
 So the flavor scheme check uses the `3.50.0` test, and the design's "Flavor schemes" section, which quotes the `3.35.0` test, is superseded on this point.
 
+## Correction, 2026-11-29: scheme and deployment target checks after review
+
+A cross-review of the branch found five cases where the tool would give a wrong or unsupported action; all are fixed with tests.
+
+- The scheme check runs at every stage. The design ran it only when SwiftPM had started or the `Podfile` had a flavor map, which missed flavors whose configurations the `Podfile` does not map.
+- Only schemes that build the Runner target get a Flutter command. Flutter's migration copies the Runner `BuildableReference` from the scheme (`_migrateScheme` at `3.50.0`), so a scheme that builds only an app extension is listed as not checked.
+- A scheme counts as migrated only when a build pre-action runs `xcode_backend.sh prepare` (or `macos_assemble.sh prepare`). Flutter itself counts any occurrence of the script name, so a scheme that names it elsewhere gets `needs check`: a Flutter command would skip it.
+- `pod('Name')` counts as a pod like `pod 'Name'`.
+- A Runner deployment target of `$(inherited)` takes the project-level value; any other value that is not a version number gives `needs check` instead of being compared as 0.
+
+Flutter's manual migration steps say "The following steps must be completed for each flavor." (the include file `migrate-ios-project-manually.md`), which is now a source of the scheme findings.
+
 ## Out of this plan
 
 - Publishing to pub.dev (read the Flutter brand guidelines first; ask before publishing). The first version is published by hand with `dart pub publish`; automated publishing over OIDC with tag pattern `v{{version}}` is set up in the pub.dev admin page after that.

@@ -11,21 +11,40 @@ class RunnerConfiguration {
 
   /// `IPHONEOS_DEPLOYMENT_TARGET` or `MACOSX_DEPLOYMENT_TARGET` of this
   /// configuration, or of the project-level configuration with the same name
-  /// when the target does not set it. Null when neither sets it.
+  /// when the target does not set it or sets `$(inherited)`. Null when neither
+  /// sets it. It may still be a value the tool cannot compare, such as another
+  /// build setting reference; [isNumeric] tells.
   final String? deploymentTarget;
+
+  bool get isNumeric => deploymentTarget != null && RegExp(r'^\d+(\.\d+)*$').hasMatch(deploymentTarget!);
 }
 
 /// One shared scheme in `Runner.xcodeproj/xcshareddata/xcschemes/`.
 class SchemeFile {
-  const SchemeFile({required this.name, required this.path, required this.migrated});
+  const SchemeFile({
+    required this.name,
+    required this.path,
+    required this.buildsRunner,
+    required this.migrated,
+    required this.markerElsewhere,
+  });
 
   final String name;
   final String path;
 
-  /// Whether the scheme has the pre-action that Flutter's SwiftPM migration
-  /// adds. Flutter 3.50.0 tests this by looking for `xcode_backend.sh` (iOS)
-  /// or `macos_assemble.sh` (macOS) in the scheme.
+  /// Whether the scheme builds the Runner target. Flutter's SwiftPM migration
+  /// needs the Runner `BuildableReference` in the scheme, so only such a
+  /// scheme can be migrated with a Flutter command.
+  final bool buildsRunner;
+
+  /// Whether a build pre-action runs `xcode_backend.sh prepare` (iOS) or
+  /// `macos_assemble.sh prepare` (macOS), the pre-action Flutter adds.
   final bool migrated;
+
+  /// The script name occurs in the scheme, but not in such a pre-action.
+  /// Flutter 3.50.0 counts any occurrence as migrated and then skips the
+  /// scheme, so the pre-action will not be added by a Flutter command.
+  final bool markerElsewhere;
 }
 
 /// What the tool reads from `<platform>/Runner.xcodeproj`.
@@ -48,27 +67,63 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
   final projectDir = Directory('${platformDir.path}/Runner.xcodeproj');
   final pbxproj = File('${projectDir.path}/project.pbxproj');
   List<RunnerConfiguration>? configurations;
+  String? runnerId;
   if (pbxproj.existsSync()) {
     try {
-      configurations = runnerConfigurations(pbxproj.readAsStringSync(), platform);
+      final source = pbxproj.readAsStringSync();
+      configurations = runnerConfigurations(source, platform);
+      runnerId = runnerTargetId(source);
     } on FormatException {
       configurations = null;
     }
   }
 
   final schemeDir = Directory('${projectDir.path}/xcshareddata/xcschemes');
-  final marker = platform == ApplePlatform.ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
   final schemes = <SchemeFile>[
     if (schemeDir.existsSync())
       for (final f in schemeDir.listSync().whereType<File>().where((f) => f.path.endsWith('.xcscheme')))
-        SchemeFile(
-          name: f.uri.pathSegments.last.replaceFirst(RegExp(r'\.xcscheme$'), ''),
-          path: f.path,
-          migrated: f.readAsStringSync().contains(marker),
+        readScheme(
+          f.uri.pathSegments.last.replaceFirst(RegExp(r'\.xcscheme$'), ''),
+          f.path,
+          f.readAsStringSync(),
+          platform,
+          runnerId: runnerId,
         ),
   ]..sort((a, b) => a.name.compareTo(b.name));
 
   return XcodeProject(pbxprojPath: pbxproj.path, configurations: configurations, schemes: schemes);
+}
+
+/// Reads one scheme. [runnerId] is the Runner target's id in
+/// `project.pbxproj`; without it, `BlueprintName = "Runner"` stands in.
+SchemeFile readScheme(String name, String path, String content, ApplePlatform platform, {String? runnerId}) {
+  final marker = platform == ApplePlatform.ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
+  final buildAction = RegExp(r'<BuildAction\b.*?</BuildAction>', dotAll: true).firstMatch(content)?[0] ?? '';
+  final preActions = RegExp(r'<PreActions>.*?</PreActions>', dotAll: true).firstMatch(buildAction)?[0] ?? '';
+  final scripts = RegExp(r'scriptText\s*=\s*"([^"]*)"').allMatches(preActions).map((m) => m[1]!);
+  final migrated = scripts.any((s) => s.contains(marker) && s.contains('prepare'));
+  final buildsRunner = runnerId != null
+      ? content.contains('BlueprintIdentifier = "$runnerId"')
+      : content.contains('BlueprintName = "Runner"');
+  return SchemeFile(
+    name: name,
+    path: path,
+    buildsRunner: buildsRunner,
+    migrated: migrated,
+    markerElsewhere: !migrated && content.contains(marker),
+  );
+}
+
+/// The id of the native target named `Runner`, or null.
+String? runnerTargetId(String pbxprojSource) {
+  final root = parseOpenStepPlist(pbxprojSource);
+  final objects = root is Map<String, Object> ? root['objects'] : null;
+  if (objects is! Map<String, Object>) return null;
+  for (final e in objects.entries) {
+    final o = e.value;
+    if (o is Map<String, Object> && o['isa'] == 'PBXNativeTarget' && o['name'] == 'Runner') return e.key;
+  }
+  return null;
 }
 
 /// The build configurations of the native target named `Runner`, with their
@@ -124,6 +179,11 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
   final projectSettings = settingsByName(project?['buildConfigurationList'], key);
   return [
     for (final name in namesOf(runner['buildConfigurationList']))
-      RunnerConfiguration(name, targetSettings[name] ?? projectSettings[name]),
+      RunnerConfiguration(
+        name,
+        targetSettings[name] == null || targetSettings[name] == r'$(inherited)'
+            ? projectSettings[name]
+            : targetSettings[name],
+      ),
   ];
 }

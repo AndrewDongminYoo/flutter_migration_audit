@@ -96,6 +96,13 @@
               "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
             },
             {
+              "id": "pre-action-each-flavor-ios",
+              "quote": "The following steps must be completed for each flavor.",
+              "document": "Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually"
+            },
+            {
               "id": "scheme-migrated-ios",
               "quote": "schemeInfo.schemeContent.contains('xcode_backend.sh')",
               "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
@@ -134,6 +141,13 @@
               "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
               "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
               "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "pre-action-each-flavor-ios",
+              "quote": "The following steps must be completed for each flavor.",
+              "document": "Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually"
             },
             {
               "id": "scheme-migrated-ios",
@@ -261,6 +275,13 @@
               "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
               "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
               "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "pre-action-each-flavor-ios",
+              "quote": "The following steps must be completed for each flavor.",
+              "document": "Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually"
             },
             {
               "id": "scheme-migrated-ios",
