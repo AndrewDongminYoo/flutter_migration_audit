@@ -5,6 +5,9 @@ enableGlobDot: true
 ignorePaths:
   - .git
   - data/manifest/*.jsonl
+  # Verbatim Flutter Podfile templates, typos included.
+  - lib/src/data/podfile_templates.g.dart
+  - pubspec.lock
   - results/retrieval/**/results.json
   - uv.lock
 dictionaryDefinitions:

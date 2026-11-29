@@ -81,3 +81,62 @@ jobs:
         env:
           FMA_REQUIRE_EMBEDDING_INDEX: "1"
         run: uv run pytest -rs
+
+  dart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+
+      - name: Install
+        run: dart pub get
+
+      - name: Analyze and format
+        run: |
+          dart analyze --fatal-infos
+          dart format --set-exit-if-changed bin lib test tool
+
+      - name: Test
+        run: dart test
+
+      # The Podfile templates and the source registry are generated and
+      # committed, so regenerating them must change nothing.
+      - name: Regenerate data
+        run: |
+          dart run tool/extract_templates.dart
+          dart run tool/generate_sources.dart
+          git diff --exit-code -- lib/src/data
+
+      - name: Check quoted sources
+        run: dart run tool/check_sources.dart
+
+      - name: Publish dry run
+        run: dart pub publish --dry-run
+
+  # The lowest SDK that pubspec.yaml allows. `pub upgrade` resolves versions for
+  # that SDK instead of the lock file, which may need a newer one.
+  dart-lowest-sdk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: 3.5.0
+
+      - name: Resolve for this SDK
+        run: dart pub upgrade
+
+      - name: Analyze and test
+        run: |
+          dart analyze
+          dart test

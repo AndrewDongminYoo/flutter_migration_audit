@@ -1,0 +1,327 @@
+import 'dart:io';
+
+import 'package:flutter_migration_audit/src/podfile/podfile_template.dart';
+import 'package:flutter_migration_audit/src/xcode/openstep_plist.dart';
+import 'package:flutter_migration_audit/src/xcode/xcode_project.dart';
+import 'package:test/test.dart';
+
+/// A trimmed `project.pbxproj` with the shape Xcode writes: a Runner target
+/// with three configurations, one of which inherits the deployment target
+/// from the project level.
+const _pbxproj = r'''
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objects = {
+
+/* Begin PBXNativeTarget section */
+		97C146ED1CF9000F007C117D /* Runner */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */;
+			name = Runner;
+			productName = Runner;
+		};
+		331C8080294A63A400263BE5 /* RunnerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 331C8087294A63A400263BE5;
+			name = RunnerTests;
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		97C146E61CF9000F007C117D /* Project object */ = {
+			isa = PBXProject;
+			buildConfigurationList = 97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */;
+		};
+/* End PBXProject section */
+
+/* Begin XCBuildConfiguration section */
+		97C147031CF9000F007C117D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+				"OTHER_LDFLAGS[arch=*]" = "-ObjC";
+			};
+			name = Debug;
+		};
+		97C147041CF9000F007C117D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 13.0;
+			};
+			name = Release;
+		};
+		97C147061CF9000F007C117D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.app;
+			};
+			name = Debug;
+		};
+		97C147071CF9000F007C117D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				INFOPLIST_FILE = "Runner/Info.plist";
+			};
+			name = Release;
+		};
+		97C147081CF9000F007C117D /* Debug-staging */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = "Runner/Info.plist";
+			};
+			name = "Debug-staging";
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				97C147031CF9000F007C117D /* Debug */,
+				97C147041CF9000F007C117D /* Release */,
+			);
+		};
+		97C147051CF9000F007C117D /* Build configuration list for PBXNativeTarget "Runner" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				97C147061CF9000F007C117D /* Debug */,
+				97C147071CF9000F007C117D /* Release */,
+				97C147081CF9000F007C117D /* Debug-staging */,
+			);
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 97C146E61CF9000F007C117D /* Project object */;
+}
+''';
+
+void main() {
+  group('parseOpenStepPlist', () {
+    test('reads dictionaries, arrays, quoted and bare strings, and skips comments', () {
+      final value = parseOpenStepPlist('{ a = 1; "b c" = ( x, "y z", ); d = { e = "say \\"hi\\""; }; /* c */ }');
+      expect(value, {
+        'a': '1',
+        'b c': ['x', 'y z'],
+        'd': {'e': 'say "hi"'},
+      });
+    });
+
+    test('rejects broken input', () {
+      expect(() => parseOpenStepPlist('{ a = 1 '), throwsFormatException);
+    });
+
+    test('requires a comma between array elements', () {
+      expect(() => parseOpenStepPlist('( C1 C2 )'), throwsFormatException);
+      expect(parseOpenStepPlist('()'), isEmpty);
+      expect(parseOpenStepPlist('( C1 )'), ['C1']);
+      expect(parseOpenStepPlist('( C1, )'), ['C1']);
+    });
+
+    test(r'decodes \U escapes in quoted strings', () {
+      expect(parseOpenStepPlist(r'"Flutter/\U00E9.xcconfig"'), 'Flutter/é.xcconfig');
+      expect(parseOpenStepPlist(r'"say \"hi\""'), 'say "hi"');
+    });
+  });
+
+  group('runnerConfigurations', () {
+    test('reads each Runner configuration, falling back to the project level', () {
+      final configs = runnerConfigurations(_pbxproj, ApplePlatform.ios)!;
+      expect(configs.map((c) => c.name), ['Debug', 'Release', 'Debug-staging']);
+      expect(configs.map((c) => c.deploymentTarget), ['13.0', '15.0', null]);
+    });
+
+    // The Debug configuration of Runner gets the base xcconfig
+    // `Flutter/Debug.xcconfig`.
+    final withBase = _pbxproj
+        .replaceFirst(
+          '97C147061CF9000F007C117D /* Debug */ = {',
+          '97C147061CF9000F007C117D /* Debug */ = { baseConfigurationReference = F1;',
+        )
+        .replaceFirst(
+          '/* Begin PBXNativeTarget section */',
+          'G1 = { isa = PBXGroup; children = ( F1 ); name = Flutter; sourceTree = "<group>"; };\n'
+              'F1 = { isa = PBXFileReference; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };\n'
+              '/* Begin PBXNativeTarget section */',
+        );
+
+    /// A temporary `ios` directory whose `Flutter/Debug.xcconfig` is [debug].
+    Directory projectWith(String debug) {
+      final dir = Directory.systemTemp.createTempSync('fma_xcconfig_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/Flutter/Debug.xcconfig')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(debug);
+      return dir;
+    }
+
+    RunnerConfiguration debugOf(Directory dir) =>
+        runnerConfigurations(withBase, ApplePlatform.ios, projectRoot: dir.path)!.first;
+
+    test('reads the target xcconfig before the project level, and an unreadable one is unknown', () {
+      // The base xcconfig includes another file that sets the deployment target.
+      final dir = projectWith('#include? "Pods/missing.xcconfig"\n#include "Extra.xcconfig"\n');
+      File('${dir.path}/Flutter/Extra.xcconfig').writeAsStringSync('IPHONEOS_DEPLOYMENT_TARGET = 16.0 // pods\n');
+      expect(debugOf(dir).deploymentTarget, '16.0', reason: 'target xcconfig beats the project level (13.0)');
+
+      File('${dir.path}/Flutter/Extra.xcconfig').deleteSync();
+      expect(debugOf(dir).isNumeric, isFalse, reason: 'a missing #include makes the value unknown');
+    });
+
+    test('an absolute include path is used as it is', () {
+      final shared = Directory.systemTemp.createTempSync('fma_shared_');
+      addTearDown(() => shared.deleteSync(recursive: true));
+      File('${shared.path}/Shared.xcconfig').writeAsStringSync('IPHONEOS_DEPLOYMENT_TARGET = 14.0\n');
+      expect(debugOf(projectWith('#include "${shared.path}/Shared.xcconfig"\n')).deploymentTarget, '14.0');
+    });
+
+    test('a conditional setting stays unknown after a later plain assignment', () {
+      final dir = projectWith('IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*] = 13.0\nIPHONEOS_DEPLOYMENT_TARGET = 16.0\n');
+      expect(debugOf(dir).isNumeric, isFalse);
+    });
+
+    test('a conditional setting in the target is not replaced by the project value', () {
+      // Runner's Debug has no plain value; the project's Debug says 13.0.
+      final qualified = _pbxproj.replaceFirst(
+        'PRODUCT_BUNDLE_IDENTIFIER = com.example.app;',
+        'PRODUCT_BUNDLE_IDENTIFIER = com.example.app; "IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*]" = 12.0;',
+      );
+      expect(runnerConfigurations(qualified, ApplePlatform.ios)!.first.isNumeric, isFalse);
+    });
+
+    test('a setting with more than one qualifier makes the value unknown', () {
+      final dir = projectWith('IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*][arch=arm64] = 13.0\n');
+      expect(debugOf(dir).isNumeric, isFalse);
+    });
+
+    test('an xcconfig that exists but cannot be read makes the value unknown', () {
+      final dir = projectWith('IPHONEOS_DEPLOYMENT_TARGET = 16.0\n');
+      final debug = File('${dir.path}/Flutter/Debug.xcconfig');
+      Process.runSync('chmod', ['000', debug.path]);
+      addTearDown(() => Process.runSync('chmod', ['644', debug.path]));
+      try {
+        debug.readAsStringSync();
+        markTestSkipped('the file is still readable (for example as root)');
+        return;
+      } on FileSystemException {
+        // The precondition holds.
+      }
+      expect(debugOf(dir).isNumeric, isFalse);
+    }, testOn: '!windows');
+
+    test('returns null when there is no Runner target', () {
+      final noRunner = _pbxproj.replaceAll('name = Runner;', 'name = App;');
+      expect(runnerConfigurations(noRunner, ApplePlatform.ios), isNull);
+    });
+  });
+
+  group('readXcodeProject', () {
+    late Directory dir;
+    setUp(() => dir = Directory.systemTemp.createTempSync('fma_xcode_'));
+    tearDown(() => dir.deleteSync(recursive: true));
+
+    void write(String path, String content) => File('${dir.path}/$path')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(content);
+
+    test('finds schemes and whether SwiftPM migrated them', () {
+      write('Runner.xcodeproj/project.pbxproj', _pbxproj);
+      write(
+          'Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme',
+          '<Scheme><BuildAction><PreActions><ExecutionAction><ActionContent '
+              'title = "Run Prepare Flutter Framework Script" '
+              'scriptText = "/bin/sh &quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot; prepare&#10;">'
+              '</ActionContent></ExecutionAction></PreActions>'
+              '<BuildableReference BlueprintIdentifier = "97C146ED1CF9000F007C117D" BlueprintName = "Runner">'
+              '</BuildableReference></BuildAction></Scheme>');
+      write('Runner.xcodeproj/xcshareddata/xcschemes/staging.xcscheme', '<Scheme></Scheme>');
+
+      final project = readXcodeProject(dir, ApplePlatform.ios);
+      expect(project.schemes.map((s) => '${s.name}:${s.migrated}:${s.buildsRunner}'),
+          ['Runner:true:true', 'staging:false:false']);
+      expect(project.configurations, hasLength(3));
+    });
+
+    test('readScheme: a prepare script outside the build pre-actions does not count', () {
+      const post = '<Scheme><BuildAction><PostActions><ActionContent scriptText = "xcode_backend.sh prepare">'
+          '</ActionContent></PostActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', post, ApplePlatform.ios);
+      expect(s.migrated, isFalse);
+      expect(s.markerElsewhere, isTrue);
+    });
+
+    test('readScheme: the script and the word prepare in separate commands do not count', () {
+      const separate = '<Scheme><BuildAction><PreActions><ActionContent '
+          'scriptText = "&quot;\$FLUTTER_ROOT/bin/xcode_backend.sh&quot; build&#10;echo prepare&#10;">'
+          '</ActionContent></PreActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', separate, ApplePlatform.ios);
+      expect(s.migrated, isFalse);
+      expect(s.markerElsewhere, isTrue);
+    });
+
+    test('readScheme: matches attributes without spaces around =', () {
+      const tight = '<Scheme><BuildAction><PreActions><ActionContent '
+          'scriptText="&quot;\$FLUTTER_ROOT/bin/xcode_backend.sh&quot; prepare">'
+          '<BuildableReference BlueprintIdentifier="R1"></BuildableReference>'
+          '</ActionContent></PreActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', tight, ApplePlatform.ios, runnerId: 'R1');
+      expect(s.migrated, isTrue);
+      expect(s.buildsRunner, isTrue);
+    });
+
+    test('readScheme: a pre-action that runs the script without prepare does not count', () {
+      const build = '<Scheme><BuildAction><PreActions><ActionContent scriptText = "xcode_backend.sh build">'
+          '</ActionContent></PreActions></BuildAction></Scheme>';
+      expect(readScheme('x', 'x', build, ApplePlatform.ios).migrated, isFalse);
+    });
+
+    test('readScheme: without a Runner id, BlueprintName stands in', () {
+      const scheme = '<Scheme><BuildableReference BlueprintName = "Runner"></BuildableReference></Scheme>';
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios).buildsRunner, isTrue);
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios, runnerId: 'OTHER').buildsRunner, isFalse);
+    });
+
+    String preAction(String script) => '<Scheme><BuildAction><PreActions><ActionContent '
+        'scriptText = "$script"></ActionContent></PreActions></BuildAction></Scheme>';
+
+    test('a macOS scheme counts as migrated only with macos_assemble.sh', () {
+      const quoted = '&quot;\$FLUTTER_ROOT&quot;/packages/flutter_tools/bin';
+      write('Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', preAction('$quoted/xcode_backend.sh prepare'));
+      expect(readXcodeProject(dir, ApplePlatform.macos).schemes.single.migrated, isFalse);
+      write('Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', preAction('$quoted/macos_assemble.sh prepare'));
+      expect(readXcodeProject(dir, ApplePlatform.macos).schemes.single.migrated, isTrue);
+    });
+
+    test('readScheme: only a command that runs the script counts', () {
+      const path = '&quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot;';
+      for (final script in [
+        '$path prepare',
+        '/bin/sh $path prepare&#10;',
+        '  $path prepare # Flutter',
+        '$path prepare; echo ok',
+        'echo Preparing; $path prepare',
+      ]) {
+        expect(readScheme('x', 'x', preAction(script), ApplePlatform.ios).migrated, isTrue, reason: script);
+      }
+      for (final script in ['echo $path prepare', '# /bin/sh $path prepare', 'echo done&#10;# $path prepare']) {
+        final s = readScheme('x', 'x', preAction(script), ApplePlatform.ios);
+        expect(s.migrated, isFalse, reason: script);
+        expect(s.markerElsewhere, isTrue, reason: script);
+      }
+    });
+
+    test('readScheme: a commented-out element does not count', () {
+      const scheme = '<Scheme><!-- <BuildableReference BlueprintIdentifier = "R1"></BuildableReference> -->'
+          '<BuildableReference BlueprintIdentifier = "E1"></BuildableReference></Scheme>';
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios, runnerId: 'R1').buildsRunner, isFalse);
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios, runnerId: 'E1').buildsRunner, isTrue);
+    });
+
+    test('a missing project gives no configurations and no schemes', () {
+      final project = readXcodeProject(dir, ApplePlatform.ios);
+      expect(project.configurations, isNull);
+      expect(project.schemes, isEmpty);
+    });
+  });
+}

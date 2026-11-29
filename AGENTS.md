@@ -25,9 +25,32 @@ trunk fmt                                 # black, isort, prettier, taplo
 trunk check                               # ruff, markdownlint, yamllint, cspell, and others
 ```
 
+The Dart CLI `flutter_migration_audit` (`bin/`, `lib/`, `test/`, `tool/`):
+
+```sh
+dart pub get
+dart analyze
+dart format --set-exit-if-changed bin lib test tool
+dart test                                  # unit and golden tests
+UPDATE_GOLDENS=1 dart test test/cli_test.dart   # rewrite test/goldens/ after an intended output change
+dart run bin/flutter_migration_audit.dart --input <app dir> [--json]
+
+dart run tool/extract_templates.dart       # rewrite lib/src/data/podfile_templates.g.dart from flutter/flutter tags
+dart run tool/generate_sources.dart        # rewrite lib/src/data/sources.g.dart from tool/sources.yaml
+dart run tool/check_sources.dart           # confirm every quote in tool/sources.yaml (network)
+```
+
 `trunk fmt` and `trunk check` are the gate before a commit.
 CI (`.github/workflows/ci.yml`) does not run trunk.
-CI runs only the corpus build, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
+For Python, CI runs the corpus build, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
+For Dart, CI runs analyze, format, tests, the two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
+
+Dart rules to keep:
+
+- `lib/src/data/*.g.dart` are generated; change the generator or `tool/sources.yaml`, not the output.
+- `tool/extract_templates.dart` reads tags up to `newestTag` only, so a new Flutter release does not break CI. To support a newer release, re-verify the rules against its sources, then raise `newestTag` and `rulesVerifiedAgainst` (`lib/src/audit/audit.dart`) in the same change.
+- Every rule cites source ids from `tool/sources.yaml`. A rule without a quotable source gives `needs check` and no action.
+- `test/goldens/` holds the CLI output byte for byte; trunk's prettier skips it on purpose.
 
 ## Test preconditions
 
@@ -63,6 +86,8 @@ Invariants:
 
 ## Conventions
 
-- Report text, CLI help, and docs under `docs/` and `README.md` are in Korean on purpose. Do not translate them. Code, comments, and commit messages are in English.
+- The Python `fma` report text and CLI help, the existing docs under `docs/`, and the Korean part of `README.md` are in Korean on purpose. Do not translate them.
+- The Dart CLI `flutter_migration_audit` is in English: its report text and help, the English section at the top of `README.md`, `docs/spm-check.md`, and the files under `docs/specs/` and `docs/plans/`.
+- Code, comments, and commit messages are in English.
 - The two apps in `samples/` differ only in `styles.xml`. Keep it that way, because the README compares their results.
 - The cspell dictionary is `.cspell/project_terms.txt`. Keep it a flat list, sorted case-insensitively. `cspell@10.5` needs the trunk `node@22.18.0` runtime or later. On an older runtime, trunk reports no issues without checking any file.

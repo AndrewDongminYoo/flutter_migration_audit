@@ -1,0 +1,20 @@
+# The Python package and its data are not part of the Dart package.
+# Leading slashes keep each pattern at the repository root; a bare `src/`
+# would also drop `lib/src/`.
+/.cspell/
+/.github/
+/.trunk/
+/.venv/
+/AGENTS.md
+/CLAUDE.md
+/cspell.config.yaml
+/data/
+/docs/
+/eval/
+/pyproject.toml
+/results/
+/samples/
+/scripts/
+/src/
+/tests/
+/uv.lock

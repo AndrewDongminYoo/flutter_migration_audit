@@ -1,0 +1,99 @@
+flutter_migration_audit 0.1.0: CocoaPods to Swift Package Manager
+App: <app>
+Rules verified against Flutter 3.50.0
+
+iOS: no Podfile
+
+  [affected] ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme
+    Scheme 'Runner' has no Swift Package Manager pre-action
+    Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.
+    Action: With Swift Package Manager turned on, run `flutter build ios --config-only`.
+    Check: The scheme file now contains `xcode_backend.sh`.
+    Sources: [1] [2] [3] [4] [5]
+
+  [affected] ios/Flutter/Debug.xcconfig:1
+    CocoaPods configuration still included
+    The Podfile is gone, but this file still includes a CocoaPods configuration file.
+    Action: Remove this line.
+    Check: No `#include` line of ios/Flutter/Debug.xcconfig has a path under `Pods/`, and the app builds.
+    Sources: [6]
+
+macOS: Podfile present; Swift Package Manager integration not started
+  Closest Flutter Podfile template: 3.47.0/Podfile-macos to 3.50.0/Podfile-macos
+
+  [affected] macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme
+    Scheme 'Runner' has no Swift Package Manager pre-action
+    Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.
+    Action: With Swift Package Manager turned on, run `flutter build macos --config-only`.
+    Check: The scheme file now contains `macos_assemble.sh`.
+    Sources: [1] [7] [8] [4] [5]
+
+  [needs check] macos/Podfile
+    Every plugin must support Swift Package Manager before CocoaPods is removed
+    Flutter falls back to CocoaPods for a plugin without Swift Package Manager support. This tool does not check plugins; `flutter_spm_doctor` (pub.dev) checks them from pubspec.lock.
+    Check: Every plugin in pubspec.lock that has iOS or macOS code has a Package.swift.
+    Sources: [9] [10]
+
+  [not affected] macos/Podfile:31
+    use_modular_headers!
+    This tells CocoaPods to build pods with modular headers. It has no effect outside CocoaPods and goes away with the Podfile.
+    Sources: [11]
+
+Summary: 3 affected, 1 needs check, 1 not affected
+
+Sources
+
+[1] "final String? scheme = projectInfo.schemeFor(_buildInfo);"
+    flutter_tools SwiftPM integration migration (Flutter 3.50.0)
+    Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+    Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+
+[2] "The following steps must be completed for each flavor."
+    Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)
+    Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md
+    Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually
+
+[3] "schemeInfo.schemeContent.contains('xcode_backend.sh')"
+    flutter_tools SwiftPM integration migration (Flutter 3.50.0)
+    Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+    Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+
+[4] "return sentenceCase(buildInfo?.flavor ?? 'runner');"
+    flutter_tools Xcode project info (Flutter 3.50.0)
+    Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart
+    Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart
+
+[5] "return candidate.toLowerCase() == expectedScheme.toLowerCase();"
+    flutter_tools Xcode project info (Flutter 3.50.0)
+    Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart
+    Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart
+
+[6] "remove any `#include` lines referencing `Pods/Target Support Files` or CocoaPods `.xcconfig` files if they are still present."
+    Swift Package Manager for app developers
+    Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+    Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
+
+[7] "The following steps must be completed for each flavor."
+    Swift Package Manager for app developers, adding SwiftPM integration manually (macOS)
+    Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-macos-project-manually.md
+    Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually
+
+[8] "schemeInfo.schemeContent.contains('macos_assemble.sh')"
+    flutter_tools SwiftPM integration migration (Flutter 3.50.0)
+    Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+    Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+
+[9] "Note that Flutter falls back to CocoaPods for dependencies that don't yet support Swift Package Manager."
+    Swift Package Manager for app developers
+    Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+    Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
+
+[10] "Ensure that all plugins in your project support Swift Package Manager before removing CocoaPods."
+    Swift Package Manager for app developers
+    Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+    Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
+
+[11] "Use modular headers for all CocoaPods static libraries."
+    CocoaPods Podfile DSL
+    Pinned: https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb
+    Live: https://guides.cocoapods.org/syntax/podfile.html

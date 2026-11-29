@@ -35,6 +35,11 @@ lint:
     - taplo@0.10.0
     - trufflehog@3.100.1
     - yamllint@1.38.0
+  ignore:
+    # Goldens hold the CLI output byte for byte; formatting them breaks the test.
+    - linters: [prettier]
+      paths:
+        - test/goldens/**
 actions:
   enabled:
     - trunk-announce

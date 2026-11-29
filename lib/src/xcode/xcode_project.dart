@@ -1,0 +1,351 @@
+import 'dart:io';
+
+import '../podfile/podfile_template.dart';
+import 'openstep_plist.dart';
+
+/// One build configuration of the Runner target, for example `Debug-staging`.
+class RunnerConfiguration {
+  const RunnerConfiguration(this.name, this.deploymentTarget);
+
+  final String name;
+
+  /// `IPHONEOS_DEPLOYMENT_TARGET` or `MACOSX_DEPLOYMENT_TARGET` of this
+  /// configuration, or of the project-level configuration with the same name
+  /// when the target does not set it or sets `$(inherited)`. Null when neither
+  /// sets it. It may still be a value the tool cannot compare, such as another
+  /// build setting reference; [isNumeric] tells.
+  final String? deploymentTarget;
+
+  bool get isNumeric => deploymentTarget != null && RegExp(r'^\d+(\.\d+)*$').hasMatch(deploymentTarget!);
+}
+
+/// One shared scheme in `Runner.xcodeproj/xcshareddata/xcschemes/`.
+class SchemeFile {
+  const SchemeFile({
+    required this.name,
+    required this.path,
+    required this.buildsRunner,
+    required this.migrated,
+    required this.markerElsewhere,
+  });
+
+  final String name;
+  final String path;
+
+  /// Whether the scheme builds the Runner target. Flutter's SwiftPM migration
+  /// needs the Runner `BuildableReference` in the scheme, so only such a
+  /// scheme can be migrated with a Flutter command.
+  final bool buildsRunner;
+
+  /// Whether a build pre-action runs `xcode_backend.sh prepare` (iOS) or
+  /// `macos_assemble.sh prepare` (macOS), the pre-action Flutter adds.
+  final bool migrated;
+
+  /// The script name occurs in the scheme, but not in such a pre-action.
+  /// Flutter 3.50.0 counts any occurrence as migrated and then skips the
+  /// scheme, so the pre-action will not be added by a Flutter command.
+  final bool markerElsewhere;
+}
+
+/// What the tool reads from `<platform>/Runner.xcodeproj`.
+class XcodeProject {
+  const XcodeProject({required this.pbxprojPath, required this.configurations, required this.schemes});
+
+  final String pbxprojPath;
+
+  /// Null when `project.pbxproj` is missing or cannot be read.
+  final List<RunnerConfiguration>? configurations;
+
+  final List<SchemeFile> schemes;
+}
+
+String deploymentTargetSetting(ApplePlatform platform) =>
+    platform == ApplePlatform.ios ? 'IPHONEOS_DEPLOYMENT_TARGET' : 'MACOSX_DEPLOYMENT_TARGET';
+
+/// Reads `Runner.xcodeproj` under [platformDir] (`ios` or `macos`).
+XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
+  final projectDir = Directory('${platformDir.path}/Runner.xcodeproj');
+  final pbxproj = File('${projectDir.path}/project.pbxproj');
+  List<RunnerConfiguration>? configurations;
+  String? runnerId;
+  if (pbxproj.existsSync()) {
+    try {
+      final source = pbxproj.readAsStringSync();
+      configurations = runnerConfigurations(source, platform, projectRoot: platformDir.path);
+      runnerId = runnerTargetId(source);
+    } on FormatException {
+      configurations = null;
+    }
+  }
+
+  final schemeDir = Directory('${projectDir.path}/xcshareddata/xcschemes');
+  final schemes = <SchemeFile>[
+    if (schemeDir.existsSync())
+      for (final f in schemeDir.listSync().whereType<File>().where((f) => f.path.endsWith('.xcscheme')))
+        readScheme(
+          f.uri.pathSegments.last.replaceFirst(RegExp(r'\.xcscheme$'), ''),
+          f.path,
+          f.readAsStringSync(),
+          platform,
+          runnerId: runnerId,
+        ),
+  ]..sort((a, b) => a.name.compareTo(b.name));
+
+  return XcodeProject(pbxprojPath: pbxproj.path, configurations: configurations, schemes: schemes);
+}
+
+/// Reads one scheme. [runnerId] is the Runner target's id in
+/// `project.pbxproj`; without it, `BlueprintName = "Runner"` stands in.
+SchemeFile readScheme(String name, String path, String content, ApplePlatform platform, {String? runnerId}) {
+  final marker = platform == ApplePlatform.ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
+  // An XML parser, as Flutter uses, does not see commented-out elements.
+  final elements = content.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
+  final buildAction = RegExp(r'<BuildAction\b.*?</BuildAction>', dotAll: true).firstMatch(elements)?[0] ?? '';
+  final preActions = RegExp(r'<PreActions>.*?</PreActions>', dotAll: true).firstMatch(buildAction)?[0] ?? '';
+  final scripts = RegExp(r'scriptText\s*=\s*"([^"]*)"').allMatches(preActions).map((m) => _decodeXml(m[1]!));
+  final migrated = scripts.any((s) => s.split('\n').any((line) => _isPrepareCall(line, marker)));
+  // Flutter's migration looks for a BuildableReference with the Runner id
+  // anywhere in the scheme, so this does too.
+  final references = RegExp(r'<BuildableReference\b[^>]*>').allMatches(elements).map((m) => m[0]!);
+  final attribute = runnerId != null
+      ? RegExp('\\bBlueprintIdentifier\\s*=\\s*"${RegExp.escape(runnerId)}"')
+      : RegExp(r'\bBlueprintName\s*=\s*"Runner"');
+  final buildsRunner = references.any(attribute.hasMatch);
+  return SchemeFile(
+    name: name,
+    path: path,
+    buildsRunner: buildsRunner,
+    migrated: migrated,
+    markerElsewhere: !migrated && content.contains(marker),
+  );
+}
+
+/// Whether a command on one line of a shell script runs [marker] with
+/// `prepare`, in the forms that Flutter writes:
+/// `"$FLUTTER_ROOT/.../xcode_backend.sh" prepare`,
+/// `"$FLUTTER_ROOT"/.../macos_assemble.sh prepare`, or either after
+/// `/bin/sh`. Any other command, such as `echo ... prepare`, or a comment does
+/// not count.
+bool _isPrepareCall(String line, String marker) {
+  for (final words in _shellCommands(line)) {
+    if (words.isNotEmpty && const {'sh', 'bash', 'zsh', '/bin/sh', '/bin/bash', '/bin/zsh'}.contains(words.first)) {
+      words.removeAt(0);
+    }
+    if (words.length >= 2 && (words[0] == marker || words[0].endsWith('/$marker')) && words[1] == 'prepare') {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The commands on a shell line, split at unquoted `;`, `&` and `|` and ended
+/// by an unquoted `#` at the start of a word. Each command is its words, with
+/// quotes removed. Variables are not expanded.
+List<List<String>> _shellCommands(String line) {
+  final commands = <List<String>>[<String>[]];
+  final word = StringBuffer();
+  var inWord = false;
+  String? quote;
+  void endWord() {
+    if (inWord) commands.last.add(word.toString());
+    word.clear();
+    inWord = false;
+  }
+
+  for (var i = 0; i < line.length; i++) {
+    final ch = line[i];
+    if (quote != null) {
+      if (ch == quote) {
+        quote = null;
+      } else {
+        word.write(ch);
+      }
+    } else if (ch == '"' || ch == "'") {
+      quote = ch;
+      inWord = true;
+    } else if (ch == ' ' || ch == '\t') {
+      endWord();
+    } else if (ch == '#' && !inWord) {
+      break;
+    } else if (ch == ';' || ch == '&' || ch == '|') {
+      endWord();
+      commands.add(<String>[]);
+    } else {
+      word.write(ch);
+      inWord = true;
+    }
+  }
+  endWord();
+  return commands;
+}
+
+String _decodeXml(String text) => text
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&#10;', '\n')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
+
+/// The id of the native target named `Runner`, or null.
+String? runnerTargetId(String pbxprojSource) {
+  final root = parseOpenStepPlist(pbxprojSource);
+  final objects = root is Map<String, Object> ? root['objects'] : null;
+  if (objects is! Map<String, Object>) return null;
+  for (final e in objects.entries) {
+    final o = e.value;
+    if (o is Map<String, Object> && o['isa'] == 'PBXNativeTarget' && o['name'] == 'Runner') return e.key;
+  }
+  return null;
+}
+
+/// The build configurations of the native target named `Runner`, with their
+/// deployment targets. Returns null when the project has no such target.
+///
+/// A value is looked up as Xcode resolves it: the target's build settings,
+/// then the target's base `.xcconfig` (with its `#include` files), then the
+/// project's build settings, then the project's base `.xcconfig`. A level that
+/// says `$(inherited)` passes to the next. The `.xcconfig` levels are read only
+/// when [projectRoot] (the `ios` or `macos` directory) is given; a missing
+/// `.xcconfig` file makes the value unknown rather than skipping the level.
+List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatform platform, {String? projectRoot}) {
+  final root = parseOpenStepPlist(pbxprojSource);
+  if (root is! Map<String, Object>) throw const FormatException('project.pbxproj is not a dictionary');
+  final objects = root['objects'];
+  if (objects is! Map<String, Object>) throw const FormatException('project.pbxproj has no objects');
+
+  Map<String, Object>? object(Object? id) {
+    final o = id is String ? objects[id] : null;
+    return o is Map<String, Object> ? o : null;
+  }
+
+  // Parent group of every object, to build a file reference's path.
+  final parent = <String, String>{};
+  for (final e in objects.entries) {
+    final o = e.value;
+    if (o is Map<String, Object> && o['isa'] == 'PBXGroup' && o['children'] is List<Object>) {
+      for (final child in o['children']! as List<Object>) {
+        if (child is String) parent[child] = e.key;
+      }
+    }
+  }
+
+  /// The path of a file reference relative to [projectRoot], or null when
+  /// the tool cannot place it.
+  String? filePath(Object? id) {
+    final ref = object(id);
+    if (ref == null || id is! String) return null;
+    final parts = <String>[];
+    String? current = id;
+    while (current != null) {
+      final o = object(current);
+      if (o == null) return null;
+      final path = o['path'];
+      final tree = o['sourceTree'];
+      if (path is String) parts.insert(0, path);
+      if (tree == 'SOURCE_ROOT' || (path is String && path.startsWith('/'))) break;
+      if (tree != '<group>') return null;
+      current = parent[current];
+    }
+    return parts.join('/');
+  }
+
+  final key = deploymentTargetSetting(platform);
+  const unknown = Object();
+
+  /// The value of [key] in an `.xcconfig` and its includes: a String, null
+  /// when no line sets it, or [unknown] when a file cannot be read.
+  /// [path] is relative to [projectRoot] or absolute.
+  Object? fromXcconfig(String path, int depth) {
+    if (projectRoot == null) return null;
+    if (depth > 8) return unknown;
+    File fileAt(String p) => File(p.startsWith('/') ? p : '$projectRoot/$p');
+    final file = fileAt(path);
+    if (!file.existsSync()) return unknown;
+    // The directory of [path] with its trailing `/`: `Flutter/` or `/` for a
+    // file at the root.
+    final dir = path.substring(0, path.lastIndexOf('/') + 1);
+    final List<String> lines;
+    try {
+      lines = file.readAsLinesSync();
+    } on FileSystemException {
+      return unknown;
+    }
+    Object? value;
+    for (final raw in lines) {
+      final line = raw.split('//').first.trim();
+      final include = RegExp(r'^#include(\?)?\s+"([^"]+)"').firstMatch(line);
+      if (include != null) {
+        final target = include[2]!;
+        // An include path is relative to the including file, unless absolute.
+        final included = target.startsWith('/') ? target : '$dir$target';
+        final optional = include[1] != null;
+        if (optional && !fileAt(included).existsSync()) continue;
+        final fromInclude = fromXcconfig(included, depth + 1);
+        // Once unknown, the value stays unknown: a later plain assignment
+        // does not undo a conditional one, which still applies to some builds.
+        if (fromInclude != null && !identical(value, unknown)) value = fromInclude;
+        continue;
+      }
+      final assignment = RegExp('^${RegExp.escape(key)}((?:\\[[^\\]]*\\])+)?\\s*=\\s*(.*)\$').firstMatch(line);
+      if (assignment != null && !identical(value, unknown)) {
+        // A conditional setting (`KEY[sdk=...]`) applies to some builds only.
+        value = assignment[1] != null ? unknown : assignment[2]!.trim();
+      }
+    }
+    return value;
+  }
+
+  /// The levels of one configuration list, by configuration name: build
+  /// settings first, then the base `.xcconfig`.
+  Map<String, List<Object?>> levelsByName(Object? listId) {
+    final ids = object(listId)?['buildConfigurations'];
+    final result = <String, List<Object?>>{};
+    if (ids is! List<Object>) return result;
+    for (final id in ids) {
+      final config = object(id);
+      final name = config?['name'];
+      if (name is! String) continue;
+      final settings = config?['buildSettings'];
+      // A conditional setting (`KEY[sdk=...]`) applies to some builds only, so
+      // the level's value is unknown when one exists.
+      final conditional = settings is Map<String, Object> && settings.keys.any((k) => k.startsWith('$key['));
+      final own = conditional ? unknown : (settings is Map<String, Object> ? settings[key] : null);
+      final base = config?['baseConfigurationReference'];
+      Object? xcconfig;
+      if (base != null) {
+        final path = filePath(base);
+        xcconfig = path == null ? unknown : fromXcconfig(path, 0);
+      }
+      result[name] = [identical(own, unknown) ? unknown : (own is String ? own : null), xcconfig];
+    }
+    return result;
+  }
+
+  Map<String, Object>? runner;
+  Map<String, Object>? project;
+  for (final o in objects.values) {
+    if (o is! Map<String, Object>) continue;
+    if (o['isa'] == 'PBXNativeTarget' && o['name'] == 'Runner') runner = o;
+    if (o['isa'] == 'PBXProject') project = o;
+  }
+  if (runner == null) return null;
+
+  final targetLevels = levelsByName(runner['buildConfigurationList']);
+  final projectLevels = levelsByName(project?['buildConfigurationList']);
+  final names = targetLevels.keys.toList();
+  return [
+    for (final name in names)
+      RunnerConfiguration(name, _resolve([...targetLevels[name]!, ...?projectLevels[name]], unknown)),
+  ];
+}
+
+/// The first level that sets a value other than `$(inherited)`. An unknown
+/// level gives a value that no version comparison accepts.
+String? _resolve(List<Object?> levels, Object unknown) {
+  for (final level in levels) {
+    if (identical(level, unknown)) return 'unknown';
+    if (level is String && level != r'$(inherited)') return level;
+  }
+  return null;
+}
