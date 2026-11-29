@@ -105,10 +105,11 @@ List<ReleaseTag> _releaseTags(String repo) {
 }
 
 List<TemplateFile> _templateFiles(String repo, ReleaseTag tag) {
-  final result = Process.runSync('git', ['-C', repo, 'ls-tree', tag.name, '$_templateDir/']);
-  if (result.exitCode != 0) return const [];
+  // A tag without the template directory gives no output and exit code 0. A
+  // non-zero exit means git could not read the tag, and the output would lack
+  // its templates.
   final files = <TemplateFile>[];
-  for (final line in (result.stdout as String).split('\n')) {
+  for (final line in _git(repo, ['ls-tree', tag.name, '$_templateDir/']).split('\n')) {
     // <mode> blob <id>\t<path>
     final tab = line.indexOf('\t');
     if (tab < 0) continue;

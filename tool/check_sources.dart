@@ -33,7 +33,16 @@ Future<void> main(List<String> args) async {
           failures++;
           stderr.writeln('FAIL ${s.id}: quote not found at $pinnedRaw');
         }
-        if (!normalizeQuoteText(await text(doc.liveRaw)).contains(quote)) {
+        // The pinned text decides; a live page that fails to load is only
+        // reported.
+        String? live;
+        try {
+          live = await text(doc.liveRaw);
+        } on IOException catch (e) {
+          warnings++;
+          stdout.writeln('CHANGED ${s.id}: live page could not be read: $e');
+        }
+        if (live != null && !normalizeQuoteText(live).contains(quote)) {
           warnings++;
           stdout.writeln('CHANGED ${s.id}: quote no longer found at ${doc.liveRaw}');
         }
