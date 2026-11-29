@@ -148,8 +148,9 @@ List<Map<String, String>> _startTags(String xml, String name) {
 bool _isPrepareCall(String line, String marker) {
   for (final command in _shellCommands(line)) {
     final rest = command.skipWhile((w) => w.assignment).toList();
-    // An assignment this reader cannot follow hides where the command starts.
-    if (rest.isNotEmpty && rest.first.unreadable) continue;
+    // An assignment this reader cannot follow hides where the command starts,
+    // and where later commands on the line start, so the line is not read.
+    if (rest.isNotEmpty && rest.first.unreadable) return false;
     final words = rest.map((w) => w.text).toList();
     if (words.isNotEmpty && const {'sh', 'bash', 'zsh', '/bin/sh', '/bin/bash', '/bin/zsh'}.contains(words.first)) {
       words.removeAt(0);

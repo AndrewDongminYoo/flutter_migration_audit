@@ -336,6 +336,8 @@ void main() {
         r'FLAGS=$(echo xcode_backend.sh prepare ignored)',
         r'FLAGS=&quot;\&quot; xcode_backend.sh prepare ignored&quot;',
         'FLAGS=`echo` xcode_backend.sh prepare',
+        // Nested quotes in a substitution can look like a later command.
+        r'FLAGS=&quot;$(echo &quot;foo; ARCHS=arm64 xcode_backend.sh prepare bar&quot;)&quot;',
       ]) {
         final s = readScheme('x', 'x', preAction(script), ApplePlatform.ios);
         expect(s.migrated, isFalse, reason: script);
