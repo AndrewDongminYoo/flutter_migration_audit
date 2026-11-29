@@ -17,8 +17,10 @@ Every finding has a verdict (`affected`, `needs check`, `not affected`), the fil
 When no source supports an action, the verdict is `needs check` and the tool says what to find out instead.
 Whether each plugin supports Swift Package Manager is not checked; [`flutter_spm_doctor`](https://pub.dev/packages/flutter_spm_doctor) does that.
 
+The package is not published yet, so activate it from a checkout of this repository:
+
 ```sh
-dart pub global activate flutter_migration_audit   # not published yet
+dart pub global activate --source path .
 flutter_migration_audit --input path/to/app
 flutter_migration_audit --input path/to/app --json
 ```
