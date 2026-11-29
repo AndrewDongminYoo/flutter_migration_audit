@@ -135,6 +135,14 @@ Check: every class has a recorded successful build. A class whose actions do not
 
 Check: CI passes on the PR; `pinact` reports no unpinned action.
 
+## Correction, 2026-11-29: bugfix templates in step 2
+
+Step 2 said the script fails when a bugfix tag's template differs from its `X.Y.0`.
+The real tags make that rule fail on every run: `3.16.6` to `3.16.9` change the commented `# platform :ios` line of `Podfile-ios-objc` and `Podfile-ios-swift` from `'11.0'` to `'12.0'`.
+So the script ships such a template too, and prints each one ("Bugfix release with its own template: ..."); no distinct template is lost, and bugfix releases whose templates equal `X.Y.0` are still skipped.
+The bugfix check applies only from 1.17.0. Before that, `v`-prefixed numbers counted dev builds (88 of the 92 differing bugfix-shaped tags were from that range), so a higher patch number there is not a bugfix release.
+First run: 215 tags read, 42 distinct templates written.
+
 ## Out of this plan
 
 - Publishing to pub.dev (read the Flutter brand guidelines first; ask before publishing). The first version is published by hand with `dart pub publish`; automated publishing over OIDC with tag pattern `v{{version}}` is set up in the pub.dev admin page after that.
