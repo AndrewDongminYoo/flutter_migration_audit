@@ -391,6 +391,107 @@ void main() {
     expect(rule('podfile-unknown'), isEmpty);
   });
 
+  test('a pod in a target nested in an extension target is for the nested target', () {
+    final podfile = [
+      template,
+      "target 'Ext' do",
+      "  pod 'Firebase/Messaging'",
+      "  target 'ExtTests' do",
+      "    pod 'Nimble'",
+      '  end',
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    expect(rule('podfile-target-pods').map((f) => f.title), [
+      "Pods that only CocoaPods gives to target 'Ext': Firebase/Messaging",
+      "Pods that only CocoaPods gives to target 'ExtTests': Nimble",
+    ]);
+    // The `end` of the nested block does not become a finding of its own.
+    expect(rule('podfile-target-settings'), isEmpty);
+  });
+
+  test('a nested target without pods of its own needs a check, as it may inherit them', () {
+    final podfile = [
+      template,
+      "target 'Ext' do",
+      "  pod 'Firebase/Messaging'",
+      "  target 'ExtTests' do",
+      '    inherit! :complete',
+      '  end',
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final f = rule('podfile-nested-target').single;
+    expect(f.verdict, Verdict.needsCheck);
+    expect(f.title, contains("'ExtTests'"));
+    expect(f.action, isNull);
+    expect(rule('podfile-target-settings'), isEmpty);
+  });
+
+  test('settings of the outer target after a nested block are not a nested target', () {
+    final podfile = [
+      template,
+      "target 'Ext' do",
+      "  pod 'Firebase/Messaging'",
+      "  target 'ExtTests' do",
+      "    pod 'Nimble'",
+      '  end',
+      '  use_frameworks!',
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    expect(rule('podfile-nested-target'), isEmpty);
+  });
+
+  test('a nested target with pods of its own also says it may inherit pods', () {
+    final podfile = [
+      template,
+      "target 'Ext' do",
+      "  pod 'Firebase/Messaging'",
+      "  target 'ExtTests' do",
+      "    pod 'Nimble'",
+      '  end',
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final nested = rule('podfile-target-pods').singleWhere((f) => f.title.contains("'ExtTests'"));
+    expect(nested.detail, contains("pods of target 'Ext'"));
+    final outer = rule('podfile-target-pods').singleWhere((f) => f.title.contains("'Ext':"));
+    expect(outer.detail, isNot(contains('nested')));
+  });
+
+  test('a comment above a nested target declaration does not hide it', () {
+    final podfile = template.replaceFirst("target 'Runner' do",
+        "target 'Runner' do\n  # an extra target\n  target 'RunnerExtra' do\n    inherit! :complete\n  end");
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    expect(rule('podfile-nested-target').single.title, contains("'RunnerExtra' is nested in target 'Runner'"));
+  });
+
+  test('a nested target still reports code that no rule knows', () {
+    final podfile = [
+      template,
+      "target 'Ext' do",
+      "  target 'ExtTests' do",
+      "    script_phase :name => 'Hook', :script => 'echo hi'",
+      '  end',
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    expect(rule('podfile-nested-target').single.detail, contains('script_phase'));
+  });
+
   test('an extension target with pods is affected; a test target without pods is not', () {
     final podfile = [
       template,

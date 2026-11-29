@@ -81,13 +81,17 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
     } else if (scriptBlocks != null) {
       key = 'xcodeproj-script';
       if (t.contains('.save')) scriptBlocks = null;
-    } else if (enclosingExtra.isNotEmpty) {
-      key = 'target:${enclosingExtra.last}';
-    } else if (line.isComment) {
-      key = 'comment';
     } else if (_targetLine.firstMatch(t) case final match? when !_flutterTargets.contains(match[1])) {
+      // Checked before the enclosing target, so that a target nested in an
+      // extension target gets its own pods.
       extraTargets.add(match[1]!);
       key = 'target:${match[1]}';
+    } else if (enclosingExtra.isNotEmpty) {
+      // The `end` of a nested block is read outside that block; as a closer
+      // it takes the key of the code above it, which is inside the block.
+      key = _isCloser(t) ? 'closer' : 'target:${enclosingExtra.last}';
+    } else if (line.isComment) {
+      key = 'comment';
     } else if (_platformLine.hasMatch(t)) {
       key = 'platform';
     } else if (t == 'use_modular_headers!') {
@@ -215,6 +219,32 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
       for (final l in codeLines)
         if (!_podLine.hasMatch(l) && !_targetLine.hasMatch(l) && !_knownTargetSetting.hasMatch(l)) l,
     ];
+    // A target nested in another target can get the pods of the outer one,
+    // which this tool does not resolve.
+    // The outer target is read from the block's own declaration, which can
+    // follow a comment in the group. A group that continues the outer block
+    // after a nested one has no declaration and is not a nested target. The
+    // tool does not resolve `inherit!`, so every nested target needs a check.
+    final declaration = g.lines.map((m) => m.line).where((l) => _targetLine.firstMatch(l.trimmed)?[1] == target);
+    final outer = declaration.firstOrNull?.blocks.map(_targetName).whereType<String>().lastOrNull;
+    final inherits = outer == null
+        ? ''
+        : " A nested target can also get the pods of target '$outer' from CocoaPods; the tool does not resolve "
+            'that, so find out which pods it uses before you remove CocoaPods.';
+    if (pods.isEmpty && outer != null) {
+      return Finding(
+        rule: 'podfile-nested-target',
+        file: file,
+        lines: lines,
+        verdict: Verdict.needsCheck,
+        title: "Target '$target' is nested in target '$outer'",
+        detail: "This block adds no pod of its own, but a nested target can get the pods of target '$outer' from "
+            'CocoaPods. The tool does not resolve that. Find out which pods it uses before you remove CocoaPods.'
+            '${unknown.isEmpty ? '' : ' The block also has code that no rule of this tool knows, which stops running '
+                'too; find out what it does: ${unknown.join('; ')}.'}',
+        sources: const ['manual-podfile-edits'],
+      );
+    }
     if (pods.isEmpty && unknown.isNotEmpty) {
       return Finding(
         rule: 'podfile-target-unknown',
@@ -248,7 +278,8 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
           "Target '$target' gets ${pods.length == 1 ? 'this pod' : 'these pods'} from CocoaPods, not from a Flutter "
           'plugin. After CocoaPods is removed, nothing provides ${pods.length == 1 ? 'it' : 'them'}.'
           '${unknown.isEmpty ? '' : ' The block also has code that no rule of this tool knows, which stops running '
-              'too; find out what it does: ${unknown.join('; ')}.'}',
+              'too; find out what it does: ${unknown.join('; ')}.'}'
+          '$inherits',
       action: "In Xcode, add a Swift package that provides each pod to target '$target': select the target, open the "
           'General tab, and under Frameworks, Libraries, and Embedded Content click + > Add Other > Add Package '
           'Dependency. This tool does not know which Swift package provides a pod; the pod\'s own documentation does.',
