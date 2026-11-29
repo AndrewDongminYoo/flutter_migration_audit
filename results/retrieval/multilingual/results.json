@@ -63,6 +63,18 @@
         "hit@3": 0.7333333333333333,
         "mrr@10": 0.5523809523809524,
         "wrong_version@1": 0.06666666666666667
+      },
+      "hybrid+version": {
+        "hit@1": 0.5333333333333333,
+        "hit@3": 0.7333333333333333,
+        "mrr@10": 0.66,
+        "wrong_version@1": 0.06666666666666667
+      },
+      "hybrid-gemma+version": {
+        "hit@1": 0.4,
+        "hit@3": 0.7333333333333333,
+        "mrr@10": 0.5928571428571429,
+        "wrong_version@1": 0.06666666666666667
       }
     },
     "questions": [
@@ -206,6 +218,36 @@
               "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Android",
               "flutter-3.27 release/breaking-changes/index.md › Released in Flutter 3.24",
               "flutter-3.27 release/release-notes/release-notes-3.24.0.md › Android"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:add-to-app/android/add-flutter-screen.md",
+              "heading": "Step 2: Start FlutterActivity with transparency",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 add-to-app/android/add-flutter-screen.md › Step 2: Start FlutterActivity with transparency",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.manual",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersiveSticky"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 3,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/android-java-gradle-migration-guide.md › Notes",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context"
             ]
           }
         }
@@ -351,6 +393,36 @@
               "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Android",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context"
             ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › iOS"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 add-to-app/android/project-setup.md › Depend on the module's source code {:.no_toc}"
+            ]
           }
         }
       },
@@ -494,6 +566,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/android-java-gradle-migration-guide.md › Notes"
+            ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/index.md › Released in Flutter 3.27"
             ]
           }
         }
@@ -639,6 +741,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide"
             ]
+          },
+          "hybrid+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 4,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
           }
         }
       },
@@ -782,6 +914,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/window-singleton.md › Summary"
+            ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/paint-enableDithering.md › Migration guide"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setPreferredOrientations"
             ]
           }
         }
@@ -927,6 +1089,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
             ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/3-7-deprecations.md › `SystemChrome.setEnabledSystemUIOverlays`",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)",
+              "flutter-3.27 release/breaking-changes/3-7-deprecations.md › `SystemChrome.setEnabledSystemUIOverlays`"
+            ]
           }
         }
       },
@@ -1070,6 +1262,36 @@
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersiveSticky",
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersive",
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.manual"
+            ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.immersiveSticky",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersiveSticky",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersive",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.immersiveSticky",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersiveSticky",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersive",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge"
             ]
           }
         }
@@ -1215,6 +1437,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.leanBack"
             ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.leanBack",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.leanBack",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.manual"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.leanBack",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline"
+            ]
           }
         }
       },
@@ -1358,6 +1610,36 @@
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context"
+            ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.edgeToEdge",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.edgeToEdge",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
             ]
           }
         }
@@ -1503,6 +1785,36 @@
               "flutter-3.27 api/services/SystemUiOverlayStyle.md › SystemUiOverlayStyle.systemStatusBarContrastEnforced",
               "flutter-3.27 api/services/SystemChrome.md › SystemChrome.restoreSystemUIOverlays"
             ]
+          },
+          "hybrid+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemChrome.md",
+              "heading": "SystemChrome.setSystemUIOverlayStyle",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setSystemUIOverlayStyle",
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.manual"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemChrome.md",
+              "heading": "SystemChrome.setSystemUIOverlayStyle",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setSystemUIOverlayStyle",
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.manual"
+            ]
           }
         }
       },
@@ -1646,6 +1958,36 @@
               "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
               "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › MediaQuery",
               "flutter-3.27 api/widgets/SafeArea.md › SafeArea.child"
+            ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:ui/adaptive-responsive/safearea-mediaquery.md",
+              "heading": "SafeArea",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
+              "flutter-3.27 api/widgets/SafeArea.md › SafeArea.maintainBottomViewPadding",
+              "flutter-3.27 release/breaking-changes/1-22-deprecations.md › `Scaffold.resizeToAvoidBottomPadding`"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:ui/adaptive-responsive/safearea-mediaquery.md",
+              "heading": "SafeArea",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › MediaQuery",
+              "flutter-3.27 api/widgets/SafeArea.md › SafeArea.maintainBottomViewPadding"
             ]
           }
         }
@@ -1791,6 +2133,36 @@
               "flutter-3.27 api/material/AppBar.md › AppBar.systemOverlayStyle",
               "flutter-3.27 api/material/AppBar.md › AppBar.automaticallyImplyLeading"
             ]
+          },
+          "hybrid+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemChrome.md",
+              "heading": "SystemChrome.setSystemUIOverlayStyle",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setSystemUIOverlayStyle",
+              "flutter-3.27 api/material/AppBar.md › AppBar.primary",
+              "flutter-3.27 api/material/SliverAppBar.md › SliverAppBar.primary"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:api/material/AppBar.md",
+              "heading": "AppBar.systemOverlayStyle",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/material/AppBar.md › AppBar.systemOverlayStyle",
+              "flutter-3.27 api/material/AppBar.md › AppBar.primary",
+              "flutter-3.27 api/material/SliverAppBar.md › SliverAppBar.systemOverlayStyle"
+            ]
           }
         }
       },
@@ -1934,6 +2306,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": true,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": true,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
             ]
           }
         }
@@ -2079,6 +2481,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
             ]
+          },
+          "hybrid+version": {
+            "rank": 5,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 6,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
+            ]
           }
         }
       },
@@ -2223,6 +2655,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
             ]
+          },
+          "hybrid+version": {
+            "rank": 5,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 7,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
+            ]
           }
         }
       }
@@ -2282,6 +2744,18 @@
         "hit@1": 0.3333333333333333,
         "hit@3": 0.6666666666666666,
         "mrr@10": 0.5077777777777778,
+        "wrong_version@1": 0.06666666666666667
+      },
+      "hybrid+version": {
+        "hit@1": 0.2,
+        "hit@3": 0.4,
+        "mrr@10": 0.28888888888888886,
+        "wrong_version@1": 0.06666666666666667
+      },
+      "hybrid-gemma+version": {
+        "hit@1": 0.3333333333333333,
+        "hit@3": 0.5333333333333333,
+        "mrr@10": 0.44841269841269843,
         "wrong_version@1": 0.06666666666666667
       }
     },
@@ -2427,6 +2901,36 @@
               "flutter-3.27 release/release-notes/release-notes-3.24.0.md › Android",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline"
             ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/release-notes/release-notes-3.24.0.md",
+              "heading": "Flutter engine",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/release-notes/release-notes-3.24.0.md › Flutter engine",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Flutter engine",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Documentation"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 4,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/release-notes/release-notes-3.24.0.md › Android",
+              "flutter-3.27 release/breaking-changes/index.md › Released in Flutter 3.24"
+            ]
           }
         }
       },
@@ -2569,6 +3073,36 @@
             "top3": [
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Android",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › New contributors"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/release-notes/release-notes-3.27.0.md",
+              "heading": "Flutter engine",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Flutter engine",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Documentation",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Flutter framework"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/release-notes/release-notes-3.27.0.md › New contributors"
             ]
           }
@@ -2715,6 +3249,36 @@
               "flutter-3.27 deployment/android.md › Properties to adjust in build.gradle",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context"
             ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:deployment/android.md",
+              "heading": "Review or change the Gradle build configuration {:#review-the-gradle-build-configuration}",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 deployment/android.md › Review or change the Gradle build configuration {:#review-the-gradle-build-configuration}",
+              "flutter-3.27 release/breaking-changes/flutter-gradle-plugin-apply.md › android/settings.gradle",
+              "flutter-3.27 release/breaking-changes/android-java-gradle-migration-guide.md › Summary"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:deployment/android.md",
+              "heading": "Properties to adjust in build.gradle",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 deployment/android.md › Properties to adjust in build.gradle",
+              "flutter-3.27 deployment/android.md › Review or change the Gradle build configuration {:#review-the-gradle-build-configuration}",
+              "flutter-3.27 release/breaking-changes/flutter-gradle-plugin-apply.md › android/settings.gradle"
+            ]
           }
         }
       },
@@ -2858,6 +3422,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/release-notes/release-notes-3.27.0.md",
+              "heading": "Flutter engine",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Flutter engine",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Documentation",
+              "flutter-3.27 release/release-notes/release-notes-3.27.0.md › Flutter framework"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 7,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
             ]
           }
         }
@@ -3003,6 +3597,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
             ]
+          },
+          "hybrid+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setPreferredOrientations"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setPreferredOrientations"
+            ]
           }
         }
       },
@@ -3147,6 +3771,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
               "flutter-3.27 release/breaking-changes/3-7-deprecations.md › `SystemChrome.setEnabledSystemUIOverlays`"
             ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemChrome.md › SystemChrome.setEnabledSystemUIMode",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)",
+              "flutter-3.27 release/breaking-changes/3-7-deprecations.md › `SystemChrome.setEnabledSystemUIOverlays`"
+            ]
           }
         }
       },
@@ -3278,6 +3932,36 @@
             ]
           },
           "gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.immersiveSticky",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersiveSticky",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersive",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.manual"
+            ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.immersiveSticky",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersiveSticky",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.immersive",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge"
+            ]
+          },
+          "hybrid-gemma+version": {
             "rank": 1,
             "top1": {
               "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
@@ -3435,6 +4119,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.leanBack"
             ]
+          },
+          "hybrid+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.leanBack",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 3,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Timeline",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.leanBack"
+            ]
           }
         }
       },
@@ -3579,6 +4293,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context"
             ]
+          },
+          "hybrid+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.edgeToEdge",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:api/services/SystemUiMode.md",
+              "heading": "SystemUiMode.edgeToEdge",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode.edgeToEdge",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
           }
         }
       },
@@ -3694,6 +4438,36 @@
             ]
           },
           "gemma+version": {
+            "rank": 2,
+            "top1": {
+              "doc_id": "flutter-3.27:platform-integration/android/restore-state-android.md",
+              "heading": "",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 platform-integration/android/restore-state-android.md › ",
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
+              "flutter-3.27 platform-integration/android/restore-state-android.md › Overview"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:ui/adaptive-responsive/idioms.md",
+              "heading": "Consider expected behavior on each platform",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 ui/adaptive-responsive/idioms.md › Consider expected behavior on each platform",
+              "flutter-3.27 release/breaking-changes/android-kitkat-deprecation.md › Timeline",
+              "flutter-3.27 release/breaking-changes/android-kitkat-deprecation.md › Context"
+            ]
+          },
+          "hybrid-gemma+version": {
             "rank": 2,
             "top1": {
               "doc_id": "flutter-3.27:platform-integration/android/restore-state-android.md",
@@ -3851,6 +4625,36 @@
               "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › MediaQuery",
               "flutter-3.27 api/widgets/SafeArea.md › SafeArea.child"
             ]
+          },
+          "hybrid+version": {
+            "rank": 3,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/1-22-deprecations.md",
+              "heading": "`Scaffold.resizeToAvoidBottomPadding`",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/1-22-deprecations.md › `Scaffold.resizeToAvoidBottomPadding`",
+              "flutter-3.27 api/widgets/SafeArea.md › SafeArea.left",
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": 1,
+            "top1": {
+              "doc_id": "flutter-3.27:ui/adaptive-responsive/safearea-mediaquery.md",
+              "heading": "SafeArea",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › SafeArea",
+              "flutter-3.27 ui/adaptive-responsive/safearea-mediaquery.md › MediaQuery",
+              "flutter-3.27 api/widgets/SafeArea.md › SafeArea.SafeArea"
+            ]
           }
         }
       },
@@ -3994,6 +4798,36 @@
               "flutter-3.27 api/material/AppBar.md › AppBar (class, material library)",
               "flutter-3.27 api/material/AppBar.md › AppBar.flexibleSpace",
               "flutter-3.27 api/material/AppBar.md › AppBar.preferredSize"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:api/material/AppBar.md",
+              "heading": "AppBar.AppBar",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/material/AppBar.md › AppBar.AppBar",
+              "flutter-3.27 api/material/AppBar.md › AppBar.systemOverlayStyle",
+              "flutter-3.27 api/material/AppBar.md › AppBar.clipBehavior"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:api/material/AppBar.md",
+              "heading": "AppBar.flexibleSpace",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 api/material/AppBar.md › AppBar.flexibleSpace",
+              "flutter-3.27 api/material/AppBar.md › AppBar.preferredHeightFor",
+              "flutter-3.27 api/material/AppBar.md › AppBar.automaticallyImplyLeading"
             ]
           }
         }
@@ -4139,6 +4973,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
             ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": true,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/fab-theme-data-accent-properties.md › References",
+              "flutter-3.27 release/breaking-changes/menus-text-style.md › References"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Migration guide",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": true,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/material-3-default.md › Migration guide"
+            ]
           }
         }
       },
@@ -4283,6 +5147,36 @@
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
             ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 release/breaking-changes/3-7-deprecations.md › `SystemChrome.setEnabledSystemUIOverlays`"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Timeline",
+              "flutter-3.27 api/services/SystemUiMode.md › SystemUiMode (enum, services library)"
+            ]
           }
         }
       },
@@ -4425,6 +5319,36 @@
             "top3": [
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
+            ]
+          },
+          "hybrid+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › References",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide"
+            ]
+          },
+          "hybrid-gemma+version": {
+            "rank": null,
+            "top1": {
+              "doc_id": "flutter-3.27:release/breaking-changes/default-systemuimode-edge-to-edge.md",
+              "heading": "Context",
+              "snapshot": "flutter-3.27"
+            },
+            "top1_wrong_version": false,
+            "top1_identical_text": false,
+            "top3": [
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Context",
+              "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Migration guide",
               "flutter-3.27 release/breaking-changes/default-systemuimode-edge-to-edge.md › Summary"
             ]
           }
