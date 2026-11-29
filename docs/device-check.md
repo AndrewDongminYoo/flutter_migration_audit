@@ -70,7 +70,7 @@ CLI 판단(`fma audit --from 3.32.5 --to 3.35.1`)과 비교한 결과입니다.
 
 ## 문서와 실제 동작이 다른 항목
 
-두 구간 모두에서, `immersiveSticky`와 `manual` 모드에 대한 Flutter API 문서의 안내와 실제 동작이 달랐습니다. 문서는 opt-out 없이는(3.27) 또는 Android 16 기기에서는(3.35) 이 모드가 동작하지 않거나 무시된다고 설명합니다. 이 문장은 Flutter 엔진의 `PlatformPlugin.java` 주석과 같은 문장인데, 엔진 코드는 API 버전과 관계없이 시스템 바를 숨기는 플래그를 설정합니다. Android 문서도 immersive 화면은 edge-to-edge 강제의 영향을 대체로 받지 않는다고 안내합니다.
+두 구간 모두에서, `immersiveSticky`와 `manual` 모드에 대한 Flutter API 문서의 안내와 실제 동작이 달랐습니다. 문서는 opt-out 없이는(3.27) 또는 Android 16 기기에서는(3.35) 이 모드가 동작하지 않거나 무시된다고 설명합니다. 이 문장은 Flutter 엔진의 [`PlatformPlugin.java`](https://github.com/flutter/flutter/blob/20f82749394e68bcfbbeee96bad384abaae09c13/engine/src/flutter/shell/platform/android/io/flutter/plugin/platform/PlatformPlugin.java#L316-L338)(Flutter 3.35.1) 주석과 같은 문장입니다. 그런데 같은 곳의 코드는 targetSdk나 API 레벨을 확인하지 않고 시스템 바를 숨기는 플래그를 설정합니다. Android의 [edge-to-edge codelab](https://developer.android.com/codelabs/edge-to-edge)도 "Screens in immersive mode are largely unaffected by the Android 15 edge-to-edge enforcements"라고 안내합니다. 다만 이 안내는 Android 15의 강제에 대한 것이고, Android 16에서 opt-out이 무시되는 경우는 다루지 않습니다. Android 16에서 모드가 동작했다는 것은 이번 에뮬레이터 결과로만 확인한 내용입니다.
 
 CLI는 판정과 근거 문서를 그대로 두고, 이 안내를 사실로 단정하지 않고 문서 인용으로 전달하도록 고쳤습니다(#41, #42). 기기 확인 항목도 결과를 미리 단정하지 않도록, 바를 숨기는 모드는 바가 숨는지와 콘텐츠가 컷아웃 영역까지 그려지는지를, `manual`은 지정한 시스템 바가 보이는지를 확인하게 했습니다.
 

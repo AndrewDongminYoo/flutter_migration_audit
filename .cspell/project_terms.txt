@@ -4,6 +4,7 @@ AOSP
 BAAI
 capsys
 CLDR
+codelab
 conftest
 embeddinggemma
 endtemplate
