@@ -25,9 +25,31 @@ trunk fmt                                 # black, isort, prettier, taplo
 trunk check                               # ruff, markdownlint, yamllint, cspell, and others
 ```
 
+The Dart CLI `flutter_migration_audit` (`bin/`, `lib/`, `test/`, `tool/`):
+
+```sh
+dart pub get
+dart analyze
+dart format --set-exit-if-changed bin lib test tool
+dart test                                  # unit and golden tests
+UPDATE_GOLDENS=1 dart test test/cli_test.dart   # rewrite test/goldens/ after an intended output change
+dart run bin/flutter_migration_audit.dart --input <app dir> [--json]
+
+dart run tool/extract_templates.dart       # rewrite lib/src/data/podfile_templates.g.dart from flutter/flutter tags
+dart run tool/generate_sources.dart        # rewrite lib/src/data/sources.g.dart from tool/sources.yaml
+dart run tool/check_sources.dart           # confirm every quote in tool/sources.yaml (network)
+```
+
 `trunk fmt` and `trunk check` are the gate before a commit.
 CI (`.github/workflows/ci.yml`) does not run trunk.
-CI runs only the corpus build, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
+For Python, CI runs the corpus build, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
+For Dart, CI runs analyze, format, tests, the two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
+
+Dart rules to keep:
+
+- `lib/src/data/*.g.dart` are generated; change the generator or `tool/sources.yaml`, not the output.
+- Every rule cites source ids from `tool/sources.yaml`. A rule without a quotable source gives `needs check` and no action.
+- `test/goldens/` holds the CLI output byte for byte; trunk's prettier skips it on purpose.
 
 ## Test preconditions
 

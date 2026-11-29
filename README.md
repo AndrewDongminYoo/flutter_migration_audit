@@ -1,5 +1,32 @@
 # flutter_migration_audit
 
+## CocoaPods to Swift Package Manager (Dart CLI)
+
+`flutter_migration_audit` reads the iOS and macOS files of a Flutter app and tells you, line by line, what each hand edit in your `Podfile` needs when the app moves from CocoaPods to Swift Package Manager.
+Flutter's guide says only that manual `Podfile` changes "must be manually removed"; this tool says where each one goes, what to do, and how to check that it worked.
+It only reads files and never changes the app.
+
+What it checks:
+
+- Every line of `ios/Podfile` and `macos/Podfile` that no Flutter Podfile template has. The tool ships every distinct template since Flutter 1.0 and compares your `Podfile` with the closest one, because Flutter never rewrites an existing `Podfile` on upgrade.
+- `platform :ios` / `platform :osx` against the Runner target's Minimum Deployments, flavor build configuration maps, `use_modular_headers!`, pod deployment target floors, preprocessor macros, `xcodeproj` scripts, and pods that an app extension target gets only from CocoaPods.
+- Flavor schemes without the "Run Prepare Flutter Framework Script" pre-action. Flutter adds it only to the scheme of the build it runs, so a flavor that was never built with Swift Package Manager on lacks it.
+- `#include` lines in `Flutter/*.xcconfig` that still point at `Pods/` after CocoaPods is removed.
+
+Every finding has a verdict (`affected`, `needs check`, `not affected`), the file and lines, an action and a check where the tool has a source for them, and the exact quoted sentence with a link pinned to a commit.
+When no source supports an action, the verdict is `needs check` and the tool says what to find out instead.
+Whether each plugin supports Swift Package Manager is not checked; [`flutter_spm_doctor`](https://pub.dev/packages/flutter_spm_doctor) does that.
+
+```sh
+dart pub global activate flutter_migration_audit   # not published yet
+flutter_migration_audit --input path/to/app
+flutter_migration_audit --input path/to/app --json
+```
+
+Rules are verified against Flutter 3.50.0. See [docs/spm-check.md](docs/spm-check.md) for the builds that confirm each action.
+
+## Android 시스템 바와 edge-to-edge (Python)
+
 Flutter 업그레이드가 내 앱의 Android 시스템 바와 edge-to-edge 동작을 바꾸는지 판단하는 읽기 전용 CLI입니다. 현재·목표 Flutter 버전과 관련 설정·코드 몇 줄을 받아, 항목마다 다음 세 가지를 붙여 판단합니다.
 
 - 앱에서 찾은 단서 (파일과 줄 번호)
