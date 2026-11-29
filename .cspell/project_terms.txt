@@ -41,6 +41,7 @@ notround
 nowidecg
 oids
 partialclonefilter
+pbxproj
 pinact
 safearea
 subtags
@@ -53,6 +54,10 @@ usematerial
 vecs
 vrheadset
 widecg
+xcodeproj
+xcscheme
+xcschemes
+xcshareddata
 xhdpi
 xlarge
 xxhdpi
