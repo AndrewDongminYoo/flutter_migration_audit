@@ -29,6 +29,33 @@ void main() {
     expect(m.missingTemplateLines, isEmpty);
   });
 
+  test('the template targets are compared under the name of the app target', () {
+    final renamed = ios
+        .replaceFirst("target 'Runner' do", "target 'MaidKit' do")
+        .replaceFirst("target 'RunnerTests' do", "target 'MaidKitTests' do");
+    expect(match(renamed).handEdits.map((l) => l.line.trimmed), ["target 'MaidKit' do", "target 'MaidKitTests' do"]);
+    final m = matchTemplate(readPodfile(renamed), ApplePlatform.ios, appTarget: 'MaidKit');
+    expect(m.changed, isEmpty);
+    expect(m.missingTemplateLines, isEmpty);
+    expect(m.template.origins, contains('3.50.0/Podfile-ios'));
+  });
+
+  test('a RunnerTests target matches the template test target under a renamed app target', () {
+    final renamed = ios.replaceFirst("target 'Runner' do", "target 'MaidKit' do");
+    final m = matchTemplate(readPodfile(renamed), ApplePlatform.ios, appTarget: 'MaidKit');
+    expect(m.changed, isEmpty);
+    expect(m.missingTemplateLines, isEmpty);
+  });
+
+  test('an app target name with a run of spaces matches the template targets', () {
+    final renamed = ios
+        .replaceFirst("target 'Runner' do", "target 'My  App' do")
+        .replaceFirst("target 'RunnerTests' do", "target 'My  AppTests' do");
+    final m = matchTemplate(readPodfile(renamed), ApplePlatform.ios, appTarget: 'My  App');
+    expect(m.changed, isEmpty);
+    expect(m.missingTemplateLines, isEmpty);
+  });
+
   test('indentation changes are not hand edits', () {
     final m = match(ios.replaceAll('  use_frameworks!', '      use_frameworks!'));
     expect(m.handEdits, isEmpty);

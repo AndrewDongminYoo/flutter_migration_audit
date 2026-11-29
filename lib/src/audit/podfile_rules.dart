@@ -23,7 +23,7 @@ List<Finding> podfileFindings({
     return true;
   }
 
-  final keys = _classify(changed, adjacent);
+  final keys = _classify(changed, adjacent, _flutterTargets(project.appTargetName));
   final groups = _group(changed, keys);
   return [
     for (final g in groups) _finding(g, file: file, platform: platform, project: project),
@@ -58,7 +58,11 @@ bool _isOpener(String trimmed) => _wrapperLine.hasMatch(trimmed) && !trimmed.sta
 /// Assigns a rule key to each changed line. Comments and structure lines get
 /// the key of the code they belong to: a closer (`end`, `]`) the code right
 /// above it, an opener (`x.each do |y|`) the code right below it.
-Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine, MatchedLine) adjacent) {
+Map<int, String> _classify(
+  List<MatchedLine> changed,
+  bool Function(MatchedLine, MatchedLine) adjacent,
+  Set<String> flutterTargets,
+) {
   final keys = <int, String>{};
   String? openList;
   // The blocks around the line that started an xcodeproj script. The script
@@ -81,7 +85,7 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
     } else if (scriptBlocks != null) {
       key = 'xcodeproj-script';
       if (t.contains('.save')) scriptBlocks = null;
-    } else if (_targetLine.firstMatch(t) case final match? when !_flutterTargets.contains(match[1])) {
+    } else if (_targetLine.firstMatch(t) case final match? when !flutterTargets.contains(match[1])) {
       // Checked before the enclosing target, so that a target nested in an
       // extension target gets its own pods.
       extraTargets.add(match[1]!);
@@ -112,7 +116,7 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
       // and code after it is not part of a script.
       final inHook = line.blocks.any((b) => b.startsWith('post_install') || b.startsWith('pre_install'));
       if (inHook && !t.contains('.save')) scriptBlocks = line.blocks;
-    } else if (_podLine.hasMatch(t) && targets.isNotEmpty && _flutterTargets.contains(targets.last)) {
+    } else if (_podLine.hasMatch(t) && targets.isNotEmpty && flutterTargets.contains(targets.last)) {
       // The innermost target block gets the pod: a pod in the RunnerTests
       // block inside the Runner block is for RunnerTests.
       key = 'target:${targets.last}';
@@ -148,7 +152,9 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
   return keys;
 }
 
-const _flutterTargets = {'Runner', 'RunnerTests'};
+/// The targets of Flutter's template: the app target and its test target. The
+/// test target keeps the name `RunnerTests` when only the app target is renamed.
+Set<String> _flutterTargets(String appTarget) => {appTarget, '${appTarget}Tests', 'RunnerTests'};
 
 /// Whether [blocks] is [outer] or lies inside it.
 bool _within(List<String> blocks, List<String> outer) {
@@ -342,7 +348,7 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
             'than the app, Xcode stops with an error like the quoted one, and the fix is to raise the Minimum '
             'Deployments of the app target.',
         verification: 'After CocoaPods is removed, the build log has no "requires minimum platform version" error. '
-            'If it has one, raise Minimum Deployments of the Runner target and run `$configOnly`.',
+            'If it has one, raise Minimum Deployments of the ${project.appTargetName} target and run `$configOnly`.',
         sources: ['higher-os-version-error', 'raise-minimum-deployments', regenerate],
       );
     case 'preprocessor':
@@ -427,9 +433,10 @@ Finding _platformFinding(
   final sources = ['podfile-platform', 'raise-minimum-deployments', regenerate];
 
   // A declaration in another target's block, such as RunnerTests, sets that
-  // target's platform. The tool reads only the Runner target.
+  // target's platform. The tool reads only the app target.
+  final app = project.appTargetName;
   final target = declaration.blocks.map(_targetName).whereType<String>().lastOrNull;
-  if (target != null && target != 'Runner') {
+  if (target != null && target != app) {
     return Finding(
       rule: 'podfile-platform',
       file: file,
@@ -437,7 +444,7 @@ Finding _platformFinding(
       verdict: Verdict.needsCheck,
       title: "Podfile platform $version for target '$target'",
       detail: "This declaration builds the pods of target '$target' for $version. The tool reads the deployment "
-          "target of the Runner target only, so it cannot tell whether '$target' already targets $version.",
+          "target of the $app target only, so it cannot tell whether '$target' already targets $version.",
       verification: "In Xcode, the Minimum Deployments of target '$target' is $version or higher.",
       sources: const ['podfile-platform'],
     );
@@ -453,9 +460,9 @@ Finding _platformFinding(
       verdict: Verdict.needsCheck,
       title: 'Podfile platform $version',
       detail: 'The Podfile builds pods for $version. The tool could not read a version number for $setting in every '
-          'Runner build configuration in ${project.pbxprojPath} (a value may be missing or refer to another build '
+          '$app build configuration in ${project.pbxprojPath} (a value may be missing or refer to another build '
           'setting), so it cannot tell whether the app already targets $version.',
-      verification: 'In Xcode, the Minimum Deployments of the Runner target is $version or higher.',
+      verification: 'In Xcode, the Minimum Deployments of the $app target is $version or higher.',
       sources: sources,
     );
   }
@@ -467,7 +474,7 @@ Finding _platformFinding(
       lines: lines,
       verdict: Verdict.notAffected,
       title: 'Podfile platform $version',
-      detail: 'Every Runner build configuration already sets $setting to $version or higher (the lowest is $low). The '
+      detail: 'Every $app build configuration already sets $setting to $version or higher (the lowest is $low). The '
           'line goes away with the Podfile.',
       sources: sources,
     );
@@ -475,20 +482,20 @@ Finding _platformFinding(
   final below = configs.where((c) => compareVersions(c.deploymentTarget!, version) < 0).toList();
   final values = below.map((c) => c.deploymentTarget).toSet();
   final which = below.length == configs.length && values.length == 1
-      ? 'every Runner build configuration (${configs.length}) targets ${values.single}'
-      : 'these Runner build configurations target less: '
+      ? 'every $app build configuration (${configs.length}) targets ${values.single}'
+      : 'these $app build configurations target less: '
           '${below.map((c) => '${c.name} (${c.deploymentTarget})').join(', ')}';
   return Finding(
     rule: 'podfile-platform',
     file: file,
     lines: lines,
     verdict: Verdict.affected,
-    title: 'Podfile platform $version is higher than the Runner target',
+    title: 'Podfile platform $version is higher than the $app target',
     detail: 'The pods are built for $version, but $which. A Swift package that needs $version will not build for '
         '${below.length == 1 ? 'it' : 'them'}.',
-    action: 'In Xcode, set the Minimum Deployments of the Runner target to $version (General tab), then run '
+    action: 'In Xcode, set the Minimum Deployments of the $app target to $version (General tab), then run '
         '`$configOnly`.',
-    verification: 'Every Runner build configuration in ${project.pbxprojPath} sets $setting to $version or higher.',
+    verification: 'Every $app build configuration in ${project.pbxprojPath} sets $setting to $version or higher.',
     sources: sources,
   );
 }

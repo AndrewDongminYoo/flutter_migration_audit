@@ -214,6 +214,15 @@ void main() {
       final renamed = _pbxproj.replaceAll('name = Runner;', 'name = MaidKit;');
       expect(runnerConfigurations(renamed, ApplePlatform.ios)!.map((c) => c.deploymentTarget), ['13.0', '15.0', null]);
       expect(hasFlutterRunnerTarget(renamed, ApplePlatform.ios), isTrue);
+      expect(flutterAppTargetName(renamed, ApplePlatform.ios), 'MaidKit');
+    });
+
+    test('the app target name is Runner without a target with the template id', () {
+      expect(flutterAppTargetName(_pbxproj, ApplePlatform.ios), 'Runner');
+      final otherId = _pbxproj
+          .replaceAll('name = Runner;', 'name = MaidKit;')
+          .replaceAll('97C146ED1CF9000F007C117D', '97C146ED1CF9000F007C1000');
+      expect(flutterAppTargetName(otherId, ApplePlatform.ios), 'Runner');
     });
 
     test('without the template id, a target named Runner stands in for the deployment target', () {
