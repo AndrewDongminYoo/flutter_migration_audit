@@ -85,6 +85,20 @@ Report after the steps: 0 affected, 0 needs check.
 | Runner scheme, Debug, after the steps | BUILD SUCCEEDED (Alamofire 5.12.2 resolved by Swift Package Manager) |
 | Control: same, without the package    | BUILD FAILED: `unable to resolve module dependency: 'Alamofire'`     |
 
+## Fixture C: a pod in the Runner target (iOS)
+
+Setup: `AppDelegate.swift` imports Alamofire and calls it; hand edit `pod 'Alamofire', '~> 5.10'` inside `target 'Runner' do`.
+Before the migration the Runner scheme built with CocoaPods.
+
+Report: 1 affected (pods that only CocoaPods gives to `Runner`: Alamofire), 1 needs check (plugins).
+Steps: add the Swift package `https://github.com/Alamofire/Alamofire.git` (product `Alamofire`) to the `Runner` target, turn Swift Package Manager on, run `flutter build ios --config-only`, remove CocoaPods, and remove the two `Pods/` includes that the report then listed.
+Report after the steps: 0 affected, 0 needs check.
+
+| Build                                 | Result                                                               |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| Runner scheme, Debug, after the steps | BUILD SUCCEEDED (Alamofire 5.12.2 resolved by Swift Package Manager) |
+| Control: same, without the package    | BUILD FAILED: `unable to resolve module dependency: 'Alamofire'`     |
+
 ## What this check does not cover
 
 - Rules with `needs check` and no action (preprocessor macros, `xcodeproj` scripts, unknown hand edits): there is no action to build.
