@@ -143,6 +143,15 @@ So the script ships such a template too, and prints each one ("Bugfix release wi
 The bugfix check applies only from 1.17.0. Before that, `v`-prefixed numbers counted dev builds (88 of the 92 differing bugfix-shaped tags were from that range), so a higher patch number there is not a bugfix release.
 First run: 215 tags read, 42 distinct templates written.
 
+## Correction, 2026-11-29: drift lines still go through the rules (step 3)
+
+The design says lines that occur in another shipped template are template drift with no action.
+The real templates break that: `use_modular_headers!` and `target.build_configurations.each do |config|` are in early templates (`v0.1.0` and later), so a hand edit with that text would get no action.
+So the matcher labels such lines `drift`, but every line that the closest template lacks (`TemplateMatch.changed`) goes through the rules; `drift` only selects the fallback "template difference, no action" when no rule matches.
+
+The same check corrected the survey in the design table: the macOS template from `3.10.0` to `3.27.0` contains `platform :osx, '10.14'` and `use_modular_headers!`, and the iOS templates of that range contain `use_modular_headers!` too.
+The "Seen in" counts of the design table came from a diff against the `3.35.0` template only, so several of the 6 `use_modular_headers!` lines were template lines, not hand edits.
+
 ## Out of this plan
 
 - Publishing to pub.dev (read the Flutter brand guidelines first; ask before publishing). The first version is published by hand with `dart pub publish`; automated publishing over OIDC with tag pattern `v{{version}}` is set up in the pub.dev admin page after that.
