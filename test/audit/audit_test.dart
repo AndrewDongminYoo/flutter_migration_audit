@@ -1,0 +1,257 @@
+import 'package:flutter_migration_audit/src/audit/audit.dart';
+import 'package:flutter_migration_audit/src/audit/finding.dart';
+import 'package:flutter_migration_audit/src/audit/podfile_rules.dart';
+import 'package:flutter_migration_audit/src/data/sources.g.dart';
+import 'package:flutter_migration_audit/src/podfile/podfile_template.dart';
+import 'package:test/test.dart';
+
+import 'fixture_app.dart';
+
+void main() {
+  late FixtureApp app;
+  setUp(() => app = FixtureApp());
+  tearDown(() => app.delete());
+
+  PlatformAudit ios() => audit(app.dir).platforms.singleWhere((p) => p.platform == ApplePlatform.ios);
+  List<Finding> rule(String id) => ios().findings.where((f) => f.rule == id).toList();
+  final template = podfileTemplate('ios');
+
+  test('an unmodified Podfile gives only the plugin reminder', () {
+    app
+      ..iosProject()
+      ..write('ios/Podfile', template);
+    final result = ios();
+    expect(result.stage, MigrationStage.podfileOnly);
+    expect(result.findings.map((f) => f.rule), ['plugins-support-swiftpm']);
+  });
+
+  group('platform', () {
+    String withPlatform(String version) =>
+        template.replaceFirst("# platform :ios, '15.0'", "platform :ios, '$version'");
+
+    test('is affected when a Runner configuration targets less', () {
+      app
+        ..iosProject(deploymentTarget: '13.0')
+        ..write('ios/Podfile', withPlatform('15.0'));
+      final f = rule('podfile-platform').single;
+      expect(f.verdict, Verdict.affected);
+      expect(f.lines, [2]);
+      expect(f.action, contains('Minimum Deployments of the Runner target to 15.0'));
+      expect(f.action, contains('flutter build ios --config-only'));
+      expect(f.detail, contains('Debug (13.0)'));
+    });
+
+    test('is not affected when every configuration already targets it', () {
+      app
+        ..iosProject(deploymentTarget: '15.0')
+        ..write('ios/Podfile', withPlatform('12.0'));
+      final f = rule('podfile-platform').single;
+      expect(f.verdict, Verdict.notAffected);
+      expect(f.action, isNull);
+    });
+
+    test('compares versions as numbers', () {
+      expect(compareVersions('9.0', '12.0'), lessThan(0));
+      expect(compareVersions('12.0', '12'), 0);
+      expect(compareVersions('15.0.1', '15.0'), greaterThan(0));
+    });
+
+    test('needs a check when the project cannot be read', () {
+      app
+        ..iosProject()
+        ..write('ios/Runner.xcodeproj/project.pbxproj', '{ broken')
+        ..write('ios/Podfile', withPlatform('15.0'));
+      expect(rule('podfile-platform').single.verdict, Verdict.needsCheck);
+    });
+  });
+
+  test('flavors: the configuration map, and each scheme without the pre-action', () {
+    final configs = [
+      for (final f in ['development', 'staging', 'production'])
+        for (final b in ['Debug', 'Profile', 'Release']) '$b-$f',
+    ];
+    var podfile = template;
+    for (final c in configs.reversed) {
+      podfile = insertAfter(
+          podfile, "'Release' => :release,", ["  '$c' => :${c.startsWith('Debug') ? 'debug' : 'release'},"]);
+    }
+    app
+      ..iosProject(
+        configurations: ['Debug', 'Release', 'Profile', ...configs],
+        schemes: {
+          'Runner': migratedIosScheme,
+          'development': migratedIosScheme,
+          'staging': plainScheme,
+          'production': plainScheme,
+        },
+      )
+      ..write('ios/Podfile', podfile);
+    final result = ios();
+    expect(result.stage, MigrationStage.podfileAndSwiftPm);
+
+    final map = rule('podfile-build-configurations').single;
+    expect(map.verdict, Verdict.notAffected);
+    expect(map.lines, hasLength(9));
+    expect(map.title, contains('Debug-staging'));
+
+    final schemes = rule('scheme-not-migrated');
+    expect(schemes.map((f) => f.file), [
+      'ios/Runner.xcodeproj/xcshareddata/xcschemes/production.xcscheme',
+      'ios/Runner.xcodeproj/xcshareddata/xcschemes/staging.xcscheme',
+    ]);
+    expect(schemes.last.action, contains('flutter build ios --config-only --flavor staging'));
+    expect(schemes.last.verification, contains('xcode_backend.sh'));
+    expect(rule('scheme-migrated').single.title, contains('Runner, development'));
+  });
+
+  test('use_modular_headers! goes away with the Podfile', () {
+    app
+      ..iosProject()
+      ..write('ios/Podfile', insertAfter(template, 'use_frameworks!', ['  use_modular_headers!']));
+    expect(rule('podfile-modular-headers').single.verdict, Verdict.notAffected);
+  });
+
+  test('a preprocessor list with its comments is one finding that needs a check', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    target.build_configurations.each do |config|',
+      '      # You can remove unused permissions here',
+      "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [",
+      "        '\$(inherited)',",
+      '        ## dart: PermissionGroup.notification',
+      "        'PERMISSION_NOTIFICATIONS=1',",
+      '      ]',
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final f = rule('podfile-preprocessor-definitions').single;
+    expect(f.verdict, Verdict.needsCheck);
+    expect(f.title, contains('PERMISSION_NOTIFICATIONS=1'));
+    expect(f.action, isNull);
+    // The comment and every line of the list belong to the finding. A trailing
+    // `end` may line up with a template `end` instead, so it is not counted.
+    final podfileLines = podfile.split('\n');
+    final covered = [for (final n in f.lines) podfileLines[n - 1].trim()];
+    expect(covered, containsAll(['# You can remove unused permissions here', "'PERMISSION_NOTIFICATIONS=1',", ']']));
+    expect(ios().findings.where((f) => f.rule == 'podfile-comment'), isEmpty);
+  });
+
+  test('a post_install deployment target floor is not affected', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    target.build_configurations.each do |config|',
+      "      if config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'].to_f < 14.0",
+      "        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '14.0'",
+      '      end',
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final f = rule('podfile-pod-deployment-target').single;
+    expect(f.verdict, Verdict.notAffected);
+    final podfileLines = podfile.split('\n');
+    final covered = [for (final n in f.lines) podfileLines[n - 1].trim()];
+    expect(covered, containsAll(["config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '14.0'"]));
+    expect(ios().findings.map((f) => f.rule), isNot(contains('podfile-unknown')));
+  });
+
+  test('an xcodeproj script is one finding that needs a check', () {
+    final podfile = insertAfter(template, 'post_install do |installer|', [
+      "  require 'xcodeproj'",
+      "  project = Xcodeproj::Project.open(File.join(__dir__, 'Runner.xcodeproj'))",
+      "  runner = project.targets.find { |t| t.name == 'Runner' }",
+      '  if runner',
+      "    runner.build_phases.select { |p| p.name == 'Upload Symbols' }.each(&:remove_from_project)",
+      '    project.save',
+      '  end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final f = rule('podfile-xcodeproj-script').single;
+    expect(f.verdict, Verdict.needsCheck);
+    expect(f.lines, hasLength(7));
+    expect(rule('podfile-unknown'), isEmpty);
+  });
+
+  test('an extension target with pods is affected; a test target without pods is not', () {
+    final podfile = [
+      template,
+      "target 'ImageNotification' do",
+      '  use_frameworks! :linkage => :static',
+      "  pod 'GoogleUtilities'",
+      "  pod 'Firebase/Messaging'",
+      'end',
+      "target 'RunnerUITests' do",
+      '  inherit! :complete',
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final pods = rule('podfile-target-pods').single;
+    expect(pods.verdict, Verdict.affected);
+    expect(pods.title, contains('GoogleUtilities, Firebase/Messaging'));
+    expect(pods.action, contains('Add Package Dependency'));
+    expect(pods.lines, hasLength(5));
+    expect(rule('podfile-target-settings').single.title, contains('RunnerUITests'));
+  });
+
+  test('an unknown hand edit needs a check', () {
+    app
+      ..iosProject()
+      ..write('ios/Podfile', insertAfter(template, 'flutter_ios_podfile_setup', [r"$static_framework = ['Thing']"]));
+    final f = rule('podfile-unknown').single;
+    expect(f.verdict, Verdict.needsCheck);
+    expect(f.action, isNull);
+  });
+
+  test('after CocoaPods removal: leftover Pods includes, and schemes without the pre-action', () {
+    app
+      ..iosProject(schemes: {'Runner': plainScheme})
+      ..write('ios/Flutter/Debug.xcconfig',
+          '#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"\n#include "Generated.xcconfig"\n')
+      ..write('ios/Flutter/Release.xcconfig', '#include "Generated.xcconfig"\n');
+    final result = ios();
+    expect(result.stage, MigrationStage.noPodfile);
+    final f = rule('xcconfig-pods-include').single;
+    expect(f.file, 'ios/Flutter/Debug.xcconfig');
+    expect(f.lines, [1]);
+    expect(f.verdict, Verdict.affected);
+    expect(rule('scheme-not-migrated').single.action, contains('`flutter build ios --config-only`'));
+  });
+
+  test('macOS uses its own commands and marker', () {
+    app
+      ..write(
+          'macos/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': '10.15'}, setting: 'MACOSX_DEPLOYMENT_TARGET'))
+      ..write('macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', migratedIosScheme)
+      // The 3.50.0 macOS template already says 12.0, so 13.0 is the hand edit.
+      ..write('macos/Podfile', podfileTemplate('macos').replaceFirst("platform :osx, '12.0'", "platform :osx, '13.0'"));
+    final mac = audit(app.dir).platforms.singleWhere((p) => p.platform == ApplePlatform.macos);
+    final platform = mac.findings.singleWhere((f) => f.rule == 'podfile-platform');
+    expect(platform.verdict, Verdict.affected);
+    expect(platform.action, contains('flutter build macos --config-only'));
+    expect(mac.stage, MigrationStage.podfileOnly, reason: 'xcode_backend.sh does not migrate a macOS scheme');
+  });
+
+  test('an app without Xcode projects gives no findings', () {
+    expect(audit(app.dir).platforms.map((p) => p.stage), everyElement(MigrationStage.noXcodeProject));
+  });
+
+  test('every source id that a finding cites exists', () {
+    final podfile = [
+      insertAfter(template, 'use_frameworks!', ['  use_modular_headers!', "  pod 'Extra'"]),
+      "target 'Ext' do",
+      "  pod 'A'",
+      'end',
+    ].join('\n');
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile.replaceFirst("# platform :ios, '15.0'", "platform :ios, '15.0'"));
+    final cited = {for (final f in ios().findings) ...f.sources};
+    expect(cited, isNotEmpty);
+    expect(sources.keys, containsAll(cited));
+  });
+}

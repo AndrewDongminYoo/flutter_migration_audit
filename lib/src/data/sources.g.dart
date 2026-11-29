@@ -39,6 +39,17 @@ const _flutterToolsCocoapods = SourceDocument(
       'https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/macos/cocoapods.dart',
 );
 
+const _flutterToolsXcodeproj = SourceDocument(
+  id: 'flutter-tools-xcodeproj',
+  title: 'flutter_tools Xcode project info (Flutter 3.50.0)',
+  pinned:
+      'https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/flutter/flutter/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart',
+  live: 'https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart',
+  liveRaw: 'https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart',
+);
+
 const _cocoapodsPodfileDsl = SourceDocument(
   id: 'cocoapods-podfile-dsl',
   title: 'CocoaPods Podfile DSL',
@@ -66,6 +77,11 @@ const sources = <String, Source>{
       document: _flutterSpmAppDevelopers,
       quote:
           'If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins, you must manually remove those changes.'),
+  'cocoapods-fallback': Source(
+      id: 'cocoapods-fallback',
+      document: _flutterSpmAppDevelopers,
+      quote:
+          'Note that Flutter falls back to CocoaPods for dependencies that don\'t yet support Swift Package Manager.'),
   'all-plugins-support-spm': Source(
       id: 'all-plugins-support-spm',
       document: _flutterSpmAppDevelopers,
@@ -106,6 +122,14 @@ const sources = <String, Source>{
       id: 'scheme-migrated-macos',
       document: _flutterToolsSpmMigration,
       quote: 'schemeInfo.schemeContent.contains(\'macos_assemble.sh\')'),
+  'flavor-selects-scheme': Source(
+      id: 'flavor-selects-scheme',
+      document: _flutterToolsXcodeproj,
+      quote: 'return sentenceCase(buildInfo?.flavor ?? \'runner\');'),
+  'scheme-match-ignores-case': Source(
+      id: 'scheme-match-ignores-case',
+      document: _flutterToolsXcodeproj,
+      quote: 'return candidate.toLowerCase() == expectedScheme.toLowerCase();'),
   'existing-podfile-kept': Source(
       id: 'existing-podfile-kept',
       document: _flutterToolsCocoapods,
@@ -118,6 +142,12 @@ const sources = <String, Source>{
       id: 'modular-headers',
       document: _cocoapodsPodfileDsl,
       quote: 'Use modular headers for all CocoaPods static libraries.'),
+  'build-configuration-presets': Source(
+      id: 'build-configuration-presets',
+      document: _cocoapodsPodfileDsl,
+      quote:
+          'It is possible also to specify whether the build settings of your custom build configurations should be modelled after the release or the debug presets.'),
+  'specs-source': Source(id: 'specs-source', document: _cocoapodsPodfileDsl, quote: 'Specifies the location of specs'),
   'add-package-to-target': Source(
       id: 'add-package-to-target',
       document: _appleAddPackageDependencies,

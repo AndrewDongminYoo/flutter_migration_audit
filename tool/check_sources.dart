@@ -6,7 +6,8 @@
 // text is checked too, and a miss there is only reported, so that a changed
 // page is noticed. For a document without a pinned version, the live text must
 // contain the quote. Markdown and source files are compared as text; a JSON
-// document (Apple's documentation) is compared on the strings it contains.
+// document (Apple's documentation) is compared on the strings it contains; a
+// Ruby file is compared with the `#` of its comment lines removed.
 import 'dart:convert';
 import 'dart:io';
 
@@ -69,6 +70,11 @@ Future<String> _fetchText(HttpClient client, String url) async {
 
     collect(jsonDecode(body));
     return strings.join(' ');
+  }
+  if (url.endsWith('.rb')) {
+    // Documentation comments: drop the leading `#` of each line, so that a
+    // sentence spanning comment lines can be quoted.
+    return body.replaceAll(RegExp(r'^[ \t]*# ?', multiLine: true), '');
   }
   return body;
 }

@@ -13,6 +13,7 @@ evalset
 fastembed
 hdpi
 highdr
+infoplist
 intfloat
 iphoneos
 josa
@@ -21,6 +22,7 @@ keysexposed
 keyshidden
 keyssoft
 layoutdir
+ldflags
 ldltr
 ldpi
 ldrtl
@@ -42,12 +44,14 @@ notouch
 notround
 nowidecg
 oids
+openstep
 partialclonefilter
 pbxproj
 pinact
 pubignore
 safearea
 subtags
+swiftpm
 systemuimode
 taplo
 testpaths
