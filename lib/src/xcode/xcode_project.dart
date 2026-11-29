@@ -234,7 +234,10 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
       final name = config?['name'];
       if (name is! String) continue;
       final settings = config?['buildSettings'];
-      final own = settings is Map<String, Object> ? settings[key] : null;
+      // A conditional setting (`KEY[sdk=...]`) applies to some builds only, so
+      // the level's value is unknown when one exists.
+      final conditional = settings is Map<String, Object> && settings.keys.any((k) => k.startsWith('$key['));
+      final own = conditional ? unknown : (settings is Map<String, Object> ? settings[key] : null);
       final base = config?['baseConfigurationReference'];
       Object? xcconfig;
       if (base != null) {

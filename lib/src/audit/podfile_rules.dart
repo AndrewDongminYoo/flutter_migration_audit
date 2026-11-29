@@ -40,6 +40,10 @@ class _Group {
 final _platformLine = RegExp(r'''^platform\s+:(ios|osx)\s*,\s*['"]([0-9.]+)['"]''');
 final _targetLine = RegExp(r'''^target\s+['"]([^'"]+)['"]\s+do\b''');
 
+/// CocoaPods settings inside a target block that only change how CocoaPods
+/// builds it, plus the closing `end`.
+final _knownTargetSetting = RegExp(r'^(end|use_frameworks!.*|use_modular_headers!|inherit!\s+:\w+|platform\s+:\w+.*)$');
+
 /// `pod 'Name'` or `pod('Name')`; group 1 is the pod name.
 final _podLine = RegExp(r'''^pod\s*\(?\s*['"]([^'"]+)['"]''');
 final _configMapLine = RegExp(r'''^['"][^'"]+['"]\s*=>\s*:(debug|release)\s*,?$''');
@@ -180,6 +184,24 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
       for (final l in codeLines)
         if (_podLine.firstMatch(l) case final m?) m[1]!,
     ];
+    // Lines that are neither a pod nor a known CocoaPods target setting, for
+    // example `script_phase` or plain Ruby: the tool cannot say what they do.
+    final unknown = [
+      for (final l in codeLines)
+        if (!_podLine.hasMatch(l) && !_targetLine.hasMatch(l) && !_knownTargetSetting.hasMatch(l)) l,
+    ];
+    if (pods.isEmpty && unknown.isNotEmpty) {
+      return Finding(
+        rule: 'podfile-target-unknown',
+        file: file,
+        lines: lines,
+        verdict: Verdict.needsCheck,
+        title: "Hand edit in the CocoaPods block of target '$target'",
+        detail: "This block adds no pod but has code that no rule of this tool knows: ${unknown.join('; ')}. It stops "
+            'running when CocoaPods is removed. Find out what it does before you remove CocoaPods.',
+        sources: const ['manual-podfile-edits'],
+      );
+    }
     if (pods.isEmpty) {
       return Finding(
         rule: 'podfile-target-settings',
@@ -199,7 +221,9 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
       title: "Pods that only CocoaPods gives to target '$target': ${pods.join(', ')}",
       detail:
           "Target '$target' gets ${pods.length == 1 ? 'this pod' : 'these pods'} from CocoaPods, not from a Flutter "
-          'plugin. After CocoaPods is removed, nothing provides ${pods.length == 1 ? 'it' : 'them'}.',
+          'plugin. After CocoaPods is removed, nothing provides ${pods.length == 1 ? 'it' : 'them'}.'
+          '${unknown.isEmpty ? '' : ' The block also has code that no rule of this tool knows, which stops running '
+              'too; find out what it does: ${unknown.join('; ')}.'}',
       action: "In Xcode, add a Swift package that provides each pod to target '$target': select the target, open the "
           'General tab, and under Frameworks, Libraries, and Embedded Content click + > Add Other > Add Package '
           'Dependency. This tool does not know which Swift package provides a pod; the pod\'s own documentation does.',
@@ -303,6 +327,7 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
         verdict: Verdict.notAffected,
         title: 'Comment',
         detail: 'A comment that no Flutter template has. It goes away with the Podfile.',
+        sources: const ['manual-podfile-edits'],
       );
     case 'drift':
       return Finding(

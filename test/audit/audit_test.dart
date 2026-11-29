@@ -25,6 +25,53 @@ void main() {
     expect(result.findings.map((f) => f.rule), ['plugins-support-swiftpm', 'scheme-not-migrated']);
   });
 
+  group('hosted review findings', () {
+    test('every finding of a Podfile cites a source', () {
+      final podfile = [
+        insertAfter(template, 'flutter_ios_podfile_setup', ['# a hand-written note']),
+        "target 'Ext' do",
+        "  script_phase :name => 'Hook', :script => 'echo hi'",
+        'end',
+      ].join('\n');
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      for (final f in ios().findings) {
+        expect(f.sources, isNotEmpty, reason: f.rule);
+      }
+    });
+
+    test('a target block with unknown code and no pod needs a check', () {
+      final podfile = [
+        template,
+        "target 'Ext' do",
+        '  use_frameworks!',
+        "  script_phase :name => 'Hook', :script => 'echo hi'",
+        'end',
+      ].join('\n');
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      final f = rule('podfile-target-unknown').single;
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.detail, contains('script_phase'));
+      expect(rule('podfile-target-settings'), isEmpty);
+    });
+
+    test('a conditional deployment target in the project needs a check', () {
+      final withPlatform = template.replaceFirst("# platform :ios, '15.0'", "platform :ios, '15.0'");
+      final conditional = pbxproj({'Debug': '16.0'}).replaceFirst(
+          'IPHONEOS_DEPLOYMENT_TARGET = 16.0;',
+          'IPHONEOS_DEPLOYMENT_TARGET = 16.0; '
+              '"IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*]" = 13.0;');
+      app
+        ..write('ios/Runner.xcodeproj/project.pbxproj', conditional)
+        ..write('ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', plainScheme)
+        ..write('ios/Podfile', withPlatform);
+      expect(rule('podfile-platform').single.verdict, Verdict.needsCheck);
+    });
+  });
+
   group('review findings', () {
     test('pod with parentheses is a pod, in an extension target and in Runner', () {
       final podfile = [
