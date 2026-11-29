@@ -48,6 +48,7 @@ For Dart, CI runs analyze, format, tests, the two generators followed by `git di
 Dart rules to keep:
 
 - `lib/src/data/*.g.dart` are generated; change the generator or `tool/sources.yaml`, not the output.
+- `tool/extract_templates.dart` reads tags up to `newestTag` only, so a new Flutter release does not break CI. To support a newer release, re-verify the rules against its sources, then raise `newestTag` and `rulesVerifiedAgainst` (`lib/src/audit/audit.dart`) in the same change.
 - Every rule cites source ids from `tool/sources.yaml`. A rule without a quotable source gives `needs check` and no action.
 - `test/goldens/` holds the CLI output byte for byte; trunk's prettier skips it on purpose.
 
