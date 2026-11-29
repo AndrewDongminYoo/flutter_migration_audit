@@ -50,11 +50,16 @@ class TemplateMatch {
 String normalizeLine(String line) => line.trim().replaceAll(RegExp(r'\s+'), ' ');
 
 /// Matches [podfile] against every shipped template of [platform] and labels
-/// each line.
+/// each line. [appTarget] is the name of the app target: the templates'
+/// `target 'Runner' do` and `target 'RunnerTests' do` lines are compared as
+/// if they named [appTarget] and `<appTarget>Tests`. A podfile line
+/// `target 'RunnerTests' do` also matches the test target line, because
+/// renaming the app target in Xcode leaves the test target's name as it was.
 TemplateMatch matchTemplate(
   List<PodfileLine> podfile,
   ApplePlatform platform, {
   List<PodfileTemplate> templates = podfileTemplates,
+  String appTarget = 'Runner',
 }) {
   final candidates = templates.where((t) => t.platform == platform).toList();
   if (candidates.isEmpty) throw ArgumentError('No template for $platform.');
@@ -63,7 +68,22 @@ TemplateMatch matchTemplate(
     for (final l in podfile)
       if (!l.isBlank) l
   ];
-  final appKeys = [for (final l in appLines) normalizeLine(l.text)];
+  const runnerTests = "target 'RunnerTests' do";
+  // Normalized like the podfile lines, so that a name with a run of spaces
+  // still matches.
+  final testsTarget = normalizeLine("target '${appTarget}Tests' do");
+  final renamed = {"target 'Runner' do": normalizeLine("target '$appTarget' do"), runnerTests: testsTarget};
+  String templateKey(String line) {
+    final key = normalizeLine(line);
+    return renamed[key] ?? key;
+  }
+
+  String appKey(String line) {
+    final key = normalizeLine(line);
+    return key == runnerTests ? testsTarget : key;
+  }
+
+  final appKeys = [for (final l in appLines) appKey(l.text)];
 
   PodfileTemplate? best;
   Set<int>? bestMatched;
@@ -72,7 +92,7 @@ TemplateMatch matchTemplate(
   for (final template in candidates) {
     final templateKeys = [
       for (final l in template.text.split('\n'))
-        if (l.trim().isNotEmpty) normalizeLine(l),
+        if (l.trim().isNotEmpty) templateKey(l),
     ];
     final pairs = _lcs(appKeys, templateKeys);
     final cost = (appKeys.length - pairs.length) + (templateKeys.length - pairs.length);
@@ -93,7 +113,7 @@ TemplateMatch matchTemplate(
     for (final t in candidates)
       if (!identical(t, best))
         for (final l in t.text.split('\n'))
-          if (l.trim().isNotEmpty) normalizeLine(l),
+          if (l.trim().isNotEmpty) templateKey(l),
   };
 
   final indexOf = {for (var i = 0; i < appLines.length; i++) appLines[i].number: i};
@@ -105,7 +125,7 @@ TemplateMatch matchTemplate(
             ? LineOrigin.blank
             : bestMatched!.contains(indexOf[line.number])
                 ? LineOrigin.template
-                : otherKeys.contains(normalizeLine(line.text))
+                : otherKeys.contains(appKey(line.text))
                     ? LineOrigin.drift
                     : LineOrigin.handEdit,
       ),

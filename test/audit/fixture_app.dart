@@ -95,14 +95,17 @@ class FixtureApp {
     ..writeAsStringSync(content);
 
   /// An iOS app with a project named [name] at [deploymentTarget] for each of
-  /// [configurations], and the given schemes.
+  /// [configurations], and the given schemes. The app target, with the
+  /// template id, is named [targetName].
   void iosProject({
     List<String> configurations = const ['Debug', 'Release', 'Profile'],
     String deploymentTarget = '13.0',
     Map<String, String> schemes = const {'Runner': plainScheme},
     String name = 'Runner',
+    String targetName = 'Runner',
   }) {
-    write('ios/$name.xcodeproj/project.pbxproj', pbxproj({for (final c in configurations) c: deploymentTarget}));
+    write('ios/$name.xcodeproj/project.pbxproj',
+        pbxproj({for (final c in configurations) c: deploymentTarget}, targetName: targetName));
     schemes.forEach((scheme, content) => write('ios/$name.xcodeproj/xcshareddata/xcschemes/$scheme.xcscheme', content));
   }
 

@@ -176,6 +176,101 @@ void main() {
       expect(f.action, contains('--flavor MaidKit'));
     });
 
+    // A public app (see #59): the app target and its test target use the new
+    // name in the Podfile too.
+    String maidKitPodfile() => template
+        .replaceFirst("target 'Runner' do", "target 'MaidKit' do")
+        .replaceFirst("target 'RunnerTests' do", "target 'MaidKitTests' do");
+
+    test('a renamed app target and its test target in the Podfile are the template targets', () {
+      app
+        ..iosProject(name: 'MaidKit', targetName: 'MaidKit', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', maidKitPodfile());
+      expect(ios().findings.map((f) => f.rule), ['plugins-support-swiftpm', 'scheme-not-migrated']);
+    });
+
+    test('a renamed app target with the test target still named RunnerTests is the template target', () {
+      // Renaming the app target in Xcode leaves the test target's name as it was.
+      app
+        ..iosProject(name: 'MaidKit', targetName: 'MaidKit', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', template.replaceFirst("target 'Runner' do", "target 'MaidKit' do"));
+      expect(ios().findings.map((f) => f.rule), ['plugins-support-swiftpm', 'scheme-not-migrated']);
+    });
+
+    test('a pod in a RunnerTests block under a renamed app target is for RunnerTests', () {
+      final podfile = template
+          .replaceFirst("target 'Runner' do", "target 'MaidKit' do")
+          .replaceFirst('    inherit! :search_paths', "    inherit! :search_paths\n    pod 'Nimble'");
+      app
+        ..iosProject(name: 'MaidKit', targetName: 'MaidKit', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', podfile);
+      expect(
+          rule('podfile-target-pods').single.title, "Pods that only CocoaPods gives to target 'RunnerTests': Nimble");
+      expect(rule('podfile-nested-target'), isEmpty);
+    });
+
+    test('a pod in the renamed test target is for that target', () {
+      final podfile =
+          maidKitPodfile().replaceFirst('    inherit! :search_paths', "    inherit! :search_paths\n    pod 'Nimble'");
+      app
+        ..iosProject(name: 'MaidKit', targetName: 'MaidKit', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', podfile);
+      final f = rule('podfile-target-pods').single;
+      expect(f.title, "Pods that only CocoaPods gives to target 'MaidKitTests': Nimble");
+      // Only the pod line: the target declaration is a template line.
+      expect(f.lines, hasLength(1));
+      expect(f.detail, isNot(contains('nested target')));
+      expect(rule('podfile-nested-target'), isEmpty);
+    });
+
+    test('the platform finding names the renamed app target', () {
+      final podfile = maidKitPodfile().replaceFirst("# platform :ios, '15.0'", "platform :ios, '15.0'");
+      app
+        ..iosProject(name: 'MaidKit', targetName: 'MaidKit', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', podfile);
+      final f = rule('podfile-platform').single;
+      expect(f.verdict, Verdict.affected);
+      expect(f.title, 'Podfile platform 15.0 is higher than the MaidKit target');
+      expect(f.action, contains('Minimum Deployments of the MaidKit target to 15.0'));
+      expect(f.detail, contains('every MaidKit build configuration (3) targets 13.0'));
+      expect('${f.detail} ${f.action} ${f.verification}', isNot(contains('Runner')));
+    });
+
+    test('a platform declaration in the renamed app target block is compared with that target', () {
+      final podfile =
+          maidKitPodfile().replaceFirst("target 'MaidKit' do", "target 'MaidKit' do\n  platform :ios, '16.0'");
+      app
+        ..iosProject(name: 'MaidKit', targetName: 'MaidKit', deploymentTarget: '15.0', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', podfile);
+      expect(rule('podfile-platform').single.verdict, Verdict.affected);
+    });
+
+    test('a renamed app target without a test target in the Podfile is the template target', () {
+      // chaldea-center/chaldea: `target 'Chaldea' do` and no test target.
+      final podfile = template
+          .replaceFirst("target 'Runner' do", "target 'Chaldea' do")
+          .replaceFirst(RegExp(r"  target 'RunnerTests' do\n.*?\n  end\n", dotAll: true), '');
+      expect(podfile, isNot(contains('RunnerTests')));
+      app
+        ..iosProject(name: 'Chaldea', targetName: 'Chaldea', schemes: {'Runner': plainScheme})
+        ..write('ios/Podfile', podfile);
+      expect(ios().findings.where((f) => f.rule.startsWith('podfile-target') || f.rule == 'podfile-nested-target'),
+          isEmpty);
+    });
+
+    test('scheme findings name the renamed app target', () {
+      app
+        ..iosProject(
+          name: 'MaidKit',
+          targetName: 'MaidKit',
+          schemes: {'Runner': plainScheme, 'ImageNotification': extensionScheme},
+        )
+        ..write('ios/Podfile', maidKitPodfile());
+      final f = rule('scheme-without-runner').single;
+      expect(f.title, 'Schemes that do not build the MaidKit target: ImageNotification');
+      expect(f.detail, contains('BuildableReference to the MaidKit target'));
+    });
+
     test('more than one Xcode project needs a check', () {
       app
         ..iosProject()

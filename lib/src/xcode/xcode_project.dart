@@ -55,10 +55,15 @@ class XcodeProject {
     required this.schemes,
     this.name = 'Runner',
     this.hasRunnerTarget,
+    this.appTargetName = 'Runner',
   });
 
   /// The project name, the `.xcodeproj` basename: `Runner` unless renamed.
   final String name;
+
+  /// The name of the app target that [configurations] come from: `Runner`
+  /// unless the target with the template id has another name.
+  final String appTargetName;
 
   final String pbxprojPath;
 
@@ -101,11 +106,13 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform, {St
   final pbxproj = File('${projectDir.path}/project.pbxproj');
   List<RunnerConfiguration>? configurations;
   bool? hasRunnerTarget;
+  var appTargetName = 'Runner';
   if (pbxproj.existsSync()) {
     try {
       final source = pbxproj.readAsStringSync();
       configurations = runnerConfigurations(source, platform, projectRoot: platformDir.path);
       hasRunnerTarget = hasFlutterRunnerTarget(source, platform);
+      appTargetName = flutterAppTargetName(source, platform);
     } on FormatException {
       configurations = null;
     }
@@ -132,6 +139,7 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform, {St
     configurations: configurations,
     schemes: schemes,
     hasRunnerTarget: hasRunnerTarget,
+    appTargetName: appTargetName,
   );
 }
 
@@ -290,6 +298,17 @@ bool hasFlutterRunnerTarget(String pbxprojSource, ApplePlatform platform) {
   final objects = root is Map<String, Object> ? root['objects'] : null;
   final target = objects is Map<String, Object> ? objects[flutterRunnerTargetId(platform)] : null;
   return target is Map<String, Object> && target['isa'] == 'PBXNativeTarget';
+}
+
+/// The name of the app target, chosen as [runnerConfigurations] chooses it:
+/// the name of the native target with [flutterRunnerTargetId], or `Runner`
+/// when there is none or it has no name.
+String flutterAppTargetName(String pbxprojSource, ApplePlatform platform) {
+  final root = parseOpenStepPlist(pbxprojSource);
+  final objects = root is Map<String, Object> ? root['objects'] : null;
+  final target = objects is Map<String, Object> ? objects[flutterRunnerTargetId(platform)] : null;
+  final name = target is Map<String, Object> && target['isa'] == 'PBXNativeTarget' ? target['name'] : null;
+  return name is String && name.isNotEmpty ? name : 'Runner';
 }
 
 /// The build configurations of the app target, with their deployment targets.

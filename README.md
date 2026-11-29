@@ -9,7 +9,7 @@ It only reads files and never changes the app.
 What it checks:
 
 - Every line of `ios/Podfile` and `macos/Podfile` that no Flutter Podfile template has. The tool ships every distinct template from the first release tag (`v0.1.0`) to Flutter 3.50.1 and compares your `Podfile` with the closest one, because Flutter never rewrites an existing `Podfile` on upgrade.
-- `platform :ios` / `platform :osx` against the Runner target's Minimum Deployments, flavor build configuration maps, `use_modular_headers!`, pod deployment target floors, preprocessor macros, `xcodeproj` scripts, and pods that an app extension target gets only from CocoaPods.
+- `platform :ios` / `platform :osx` against the app target's Minimum Deployments, flavor build configuration maps, `use_modular_headers!`, pod deployment target floors, preprocessor macros, `xcodeproj` scripts, and pods that an app extension target gets only from CocoaPods.
 - Flavor schemes without the "Run Prepare Flutter Framework Script" pre-action. Flutter adds it only to the scheme of the build it runs, so a flavor that was never built with Swift Package Manager on lacks it.
 - `#include` lines in `Flutter/*.xcconfig` that still point at `Pods/` after CocoaPods is removed.
 

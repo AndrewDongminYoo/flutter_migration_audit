@@ -78,6 +78,7 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
     configurations: project.configurations,
     schemes: project.schemes,
     hasRunnerTarget: project.hasRunnerTarget,
+    appTargetName: project.appTargetName,
   );
   final podfile = File('${platformDir.path}/Podfile');
   // Without the app target that Flutter's migration looks for, the tool cannot
@@ -95,7 +96,7 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
   final findings = <Finding>[];
   TemplateMatch? match;
   if (podfile.existsSync()) {
-    match = matchTemplate(readPodfile(podfile.readAsStringSync()), platform);
+    match = matchTemplate(readPodfile(podfile.readAsStringSync()), platform, appTarget: project.appTargetName);
     findings
       ..add(_pluginsFinding('$dir/Podfile'))
       ..addAll(podfileFindings(file: '$dir/Podfile', platform: platform, match: match, project: shown));
@@ -192,7 +193,7 @@ List<Finding> _schemeFindings(String projectPath, ApplePlatform platform, XcodeP
           'scheme runs `$marker prepare`. Find out what the existing $marker reference does, and add the pre-action '
           "by hand as Flutter's manual steps describe if the scheme needs it.",
       verification: 'Under Build > Pre-actions of this scheme, a Run Script action with "Provide build settings from" '
-          'set to Runner runs the quoted prepare command.',
+          'set to ${project.appTargetName} runs the quoted prepare command.',
       sources: [
         ios ? 'scheme-migrated-ios' : 'scheme-migrated-macos',
         ios ? 'pre-action-script-ios' : 'pre-action-script-macos',
@@ -229,9 +230,9 @@ List<Finding> _schemeFindings(String projectPath, ApplePlatform platform, XcodeP
       rule: 'scheme-without-runner',
       file: '$projectPath/xcshareddata/xcschemes',
       verdict: Verdict.notAffected,
-      title: 'Schemes that do not build the Runner target: ${others.join(', ')}',
+      title: 'Schemes that do not build the ${project.appTargetName} target: ${others.join(', ')}',
       detail: "Flutter's Swift Package Manager migration adds the pre-action only to a scheme that has a "
-          'BuildableReference to the Runner target, and these schemes have none. The tool does not check them.',
+          'BuildableReference to the ${project.appTargetName} target, and these schemes have none. The tool does not check them.',
       sources: const ['migration-needs-runner-reference'],
     ));
   }
