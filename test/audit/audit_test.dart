@@ -38,7 +38,18 @@ void main() {
       expect(f.lines, [2]);
       expect(f.action, contains('Minimum Deployments of the Runner target to 15.0'));
       expect(f.action, contains('flutter build ios --config-only'));
-      expect(f.detail, contains('Debug (13.0)'));
+      expect(f.detail, contains('every Runner build configuration (3) targets 13.0'));
+    });
+
+    test('names only the configurations below the Podfile platform', () {
+      app
+        ..write('ios/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': '13.0', 'Release': '16.0'}))
+        ..write('ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', plainScheme)
+        ..write('ios/Podfile', withPlatform('15.0'));
+      final f = rule('podfile-platform').single;
+      expect(f.verdict, Verdict.affected);
+      expect(f.detail, contains('target less: Debug (13.0)'));
+      expect(f.detail, isNot(contains('Release')));
     });
 
     test('is not affected when every configuration already targets it', () {

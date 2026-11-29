@@ -1,0 +1,303 @@
+{
+  "tool": "flutter_migration_audit",
+  "version": "0.1.0",
+  "rulesVerifiedAgainst": "Flutter 3.50.0",
+  "app": "<app>",
+  "platforms": [
+    {
+      "platform": "ios",
+      "stage": "podfileAndSwiftPm",
+      "stageLabel": "Podfile present; Swift Package Manager integration started",
+      "closestTemplate": [
+        "3.47.0/Podfile-ios",
+        "3.50.0/Podfile-ios"
+      ],
+      "findings": [
+        {
+          "rule": "podfile-platform",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            2
+          ],
+          "title": "Podfile platform 15.0 is higher than the Runner target",
+          "detail": "The pods are built for 15.0, but every Runner build configuration (12) targets 13.0. A Swift package that needs 15.0 will not build for them.",
+          "action": "In Xcode, set the Minimum Deployments of the Runner target to 15.0 (General tab), then run `flutter build ios --config-only`.",
+          "verification": "Every Runner build configuration in ios/Runner.xcodeproj/project.pbxproj sets IPHONEOS_DEPLOYMENT_TARGET to 15.0 or higher.",
+          "sources": [
+            {
+              "id": "podfile-platform",
+              "quote": "Specifies the platform for which a static library should be built.",
+              "document": "CocoaPods Podfile DSL",
+              "pinned": "https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb",
+              "live": "https://guides.cocoapods.org/syntax/podfile.html"
+            },
+            {
+              "id": "raise-minimum-deployments",
+              "quote": "Increase your app's target **Minimum Deployments**.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            },
+            {
+              "id": "regenerate-ios-config",
+              "quote": "If you updated your iOS app's **Minimum Deployments**, regenerate the iOS project's configuration files:",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            }
+          ]
+        },
+        {
+          "rule": "podfile-target-pods",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            60,
+            61,
+            62
+          ],
+          "title": "Pods that only CocoaPods gives to target 'ImageNotification': Firebase/Messaging",
+          "detail": "Target 'ImageNotification' gets this pod from CocoaPods, not from a Flutter plugin. After CocoaPods is removed, nothing provides it.",
+          "action": "In Xcode, add a Swift package that provides each pod to target 'ImageNotification': select the target, open the General tab, and under Frameworks, Libraries, and Embedded Content click + > Add Other > Add Package Dependency. This tool does not know which Swift package provides a pod; the pod's own documentation does.",
+          "verification": "After CocoaPods is removed, target 'ImageNotification' builds and the code that uses the pod still links.",
+          "sources": [
+            {
+              "id": "manual-podfile-edits",
+              "quote": "If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins, you must manually remove those changes.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            },
+            {
+              "id": "add-package-to-target",
+              "quote": "You can also navigate to your target’s General pane, and in the “Frameworks, Libraries, and Embedded Content” section, click the + button, select Add Other, and choose Add Package Dependency.",
+              "document": "Adding package dependencies to your app (Apple Developer Documentation)",
+              "pinned": null,
+              "live": "https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app"
+            }
+          ]
+        },
+        {
+          "rule": "scheme-not-migrated",
+          "verdict": "affected",
+          "file": "ios/Runner.xcodeproj/xcshareddata/xcschemes/production.xcscheme",
+          "lines": [],
+          "title": "Scheme 'production' has no Swift Package Manager pre-action",
+          "detail": "Flutter adds the \"Run Prepare Flutter Framework Script\" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails to link the plugins.",
+          "action": "With Swift Package Manager turned on, run `flutter build ios --config-only --flavor production`.",
+          "verification": "The scheme file now contains `xcode_backend.sh`.",
+          "sources": [
+            {
+              "id": "migration-reads-one-scheme",
+              "quote": "final String? scheme = projectInfo.schemeFor(_buildInfo);",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "scheme-migrated-ios",
+              "quote": "schemeInfo.schemeContent.contains('xcode_backend.sh')",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "flavor-selects-scheme",
+              "quote": "return sentenceCase(buildInfo?.flavor ?? 'runner');",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            },
+            {
+              "id": "scheme-match-ignores-case",
+              "quote": "return candidate.toLowerCase() == expectedScheme.toLowerCase();",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            }
+          ]
+        },
+        {
+          "rule": "scheme-not-migrated",
+          "verdict": "affected",
+          "file": "ios/Runner.xcodeproj/xcshareddata/xcschemes/staging.xcscheme",
+          "lines": [],
+          "title": "Scheme 'staging' has no Swift Package Manager pre-action",
+          "detail": "Flutter adds the \"Run Prepare Flutter Framework Script\" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails to link the plugins.",
+          "action": "With Swift Package Manager turned on, run `flutter build ios --config-only --flavor staging`.",
+          "verification": "The scheme file now contains `xcode_backend.sh`.",
+          "sources": [
+            {
+              "id": "migration-reads-one-scheme",
+              "quote": "final String? scheme = projectInfo.schemeFor(_buildInfo);",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "scheme-migrated-ios",
+              "quote": "schemeInfo.schemeContent.contains('xcode_backend.sh')",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "flavor-selects-scheme",
+              "quote": "return sentenceCase(buildInfo?.flavor ?? 'runner');",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            },
+            {
+              "id": "scheme-match-ignores-case",
+              "quote": "return candidate.toLowerCase() == expectedScheme.toLowerCase();",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            }
+          ]
+        },
+        {
+          "rule": "plugins-support-swiftpm",
+          "verdict": "needs check",
+          "file": "ios/Podfile",
+          "lines": [],
+          "title": "Every plugin must support Swift Package Manager before CocoaPods is removed",
+          "detail": "Flutter falls back to CocoaPods for a plugin without Swift Package Manager support. This tool does not check plugins; `flutter_spm_doctor` (pub.dev) checks them from pubspec.lock.",
+          "action": null,
+          "verification": "Every plugin in pubspec.lock that has iOS or macOS code has a Package.swift.",
+          "sources": [
+            {
+              "id": "cocoapods-fallback",
+              "quote": "Note that Flutter falls back to CocoaPods for dependencies that don't yet support Swift Package Manager.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            },
+            {
+              "id": "all-plugins-support-spm",
+              "quote": "Ensure that all plugins in your project support Swift Package Manager before removing CocoaPods.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            }
+          ]
+        },
+        {
+          "rule": "podfile-preprocessor-definitions",
+          "verdict": "needs check",
+          "file": "ios/Podfile",
+          "lines": [
+            51,
+            52,
+            53,
+            54,
+            55
+          ],
+          "title": "post_install sets preprocessor macros for pods: PERMISSION_NOTIFICATIONS=1",
+          "detail": "A plugin may read these macros to turn features on or off. Under Swift Package Manager this CocoaPods build setting no longer reaches the plugin. Find the plugin that reads them and how it takes this setting under Swift Package Manager, before you remove CocoaPods.",
+          "action": null,
+          "verification": "After CocoaPods is removed, the features that these macros turned on still work on a device.",
+          "sources": [
+            {
+              "id": "manual-podfile-edits",
+              "quote": "If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins, you must manually remove those changes.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            }
+          ]
+        },
+        {
+          "rule": "podfile-build-configurations",
+          "verdict": "not affected",
+          "file": "ios/Podfile",
+          "lines": [
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+          ],
+          "title": "Build configurations mapped for CocoaPods: Debug-development, Profile-development, Release-development, Debug-staging, Profile-staging, Release-staging, Debug-production, Profile-production, Release-production",
+          "detail": "This map tells CocoaPods whether each custom build configuration builds pods like Debug or like Release. It goes away with the Podfile. The flavors behind these configurations still need their schemes migrated; see the scheme findings.",
+          "action": null,
+          "verification": null,
+          "sources": [
+            {
+              "id": "build-configuration-presets",
+              "quote": "It is possible also to specify whether the build settings of your custom build configurations should be modelled after the release or the debug presets.",
+              "document": "CocoaPods Podfile DSL",
+              "pinned": "https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb",
+              "live": "https://guides.cocoapods.org/syntax/podfile.html"
+            },
+            {
+              "id": "migration-reads-one-scheme",
+              "quote": "final String? scheme = projectInfo.schemeFor(_buildInfo);",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            }
+          ]
+        },
+        {
+          "rule": "scheme-migrated",
+          "verdict": "not affected",
+          "file": "ios/Runner.xcodeproj/xcshareddata/xcschemes",
+          "lines": [],
+          "title": "Schemes with the Swift Package Manager pre-action: Runner, development",
+          "detail": "These schemes already run the \"Run Prepare Flutter Framework Script\" pre-action.",
+          "action": null,
+          "verification": null,
+          "sources": [
+            {
+              "id": "migration-reads-one-scheme",
+              "quote": "final String? scheme = projectInfo.schemeFor(_buildInfo);",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "scheme-migrated-ios",
+              "quote": "schemeInfo.schemeContent.contains('xcode_backend.sh')",
+              "document": "flutter_tools SwiftPM integration migration (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart"
+            },
+            {
+              "id": "flavor-selects-scheme",
+              "quote": "return sentenceCase(buildInfo?.flavor ?? 'runner');",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            },
+            {
+              "id": "scheme-match-ignores-case",
+              "quote": "return candidate.toLowerCase() == expectedScheme.toLowerCase();",
+              "document": "flutter_tools Xcode project info (Flutter 3.50.0)",
+              "pinned": "https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart",
+              "live": "https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "platform": "macos",
+      "stage": "noXcodeProject",
+      "stageLabel": "no Xcode project",
+      "closestTemplate": null,
+      "findings": []
+    }
+  ],
+  "summary": {
+    "affected": 4,
+    "not affected": 2,
+    "needs check": 2
+  }
+}

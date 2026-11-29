@@ -44,12 +44,13 @@ final _configMapLine = RegExp(r'''^['"][^'"]+['"]\s*=>\s*:(debug|release)\s*,?$'
 /// A call that only opens a block, such as `target.build_configurations.each do |config|`.
 final _wrapperLine = RegExp(r'^[\w.]+\s+do(\s*\|[^|]*\|)?$');
 
-bool _isStructure(String trimmed) =>
-    const {'end', ']', '}', ')'}.contains(trimmed) ||
-    (_wrapperLine.hasMatch(trimmed) && !trimmed.startsWith('post_install'));
+bool _isCloser(String trimmed) => const {'end', ']', '}', ')'}.contains(trimmed);
 
-/// Assigns a rule key to each changed line. Comments and structure lines
-/// (`end`, `]`, a bare `... do |x|`) get the key of the code they belong to.
+bool _isOpener(String trimmed) => _wrapperLine.hasMatch(trimmed) && !trimmed.startsWith('post_install');
+
+/// Assigns a rule key to each changed line. Comments and structure lines get
+/// the key of the code they belong to: a closer (`end`, `]`) the code right
+/// above it, an opener (`x.each do |y|`) the code right below it.
 Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine, MatchedLine) adjacent) {
   final keys = <int, String>{};
   String? openList;
@@ -94,38 +95,34 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
       inScript = !t.contains('.save');
     } else if (t.startsWith('pod ') && line.blocks.contains("target 'Runner'")) {
       key = 'target:Runner';
-    } else if (_isStructure(t)) {
-      key = 'structure';
+    } else if (_isCloser(t)) {
+      key = 'closer';
+    } else if (_isOpener(t)) {
+      key = 'opener';
     } else {
       key = m.origin == LineOrigin.drift ? 'drift' : 'unknown';
     }
     keys[line.number] = key;
   }
 
-  // A comment directly above code explains that code; a structure line goes
-  // with the code before it (or after it, at the start of a run).
+  bool isCode(String key) => !const {'comment', 'closer', 'opener'}.contains(key);
+
+  // Openers and comments take the key of the code right below them. Walking
+  // upwards lets a comment above an opener reach the code below both.
   for (var i = changed.length - 1; i >= 0; i--) {
     final n = changed[i].line.number;
-    if (keys[n] == 'comment' && i + 1 < changed.length && adjacent(changed[i], changed[i + 1])) {
+    final key = keys[n]!;
+    if ((key == 'opener' || key == 'comment') && i + 1 < changed.length && adjacent(changed[i], changed[i + 1])) {
       final next = keys[changed[i + 1].line.number]!;
-      if (next != 'comment' && next != 'structure') keys[n] = next;
+      if (isCode(next)) keys[n] = next;
     }
   }
-  for (var i = 0; i < changed.length; i++) {
+  // Closers take the key of the code right above them.
+  for (var i = 1; i < changed.length; i++) {
     final n = changed[i].line.number;
-    if (keys[n] != 'structure') continue;
-    if (i > 0 && adjacent(changed[i - 1], changed[i]) && keys[changed[i - 1].line.number] != 'structure') {
-      keys[n] = keys[changed[i - 1].line.number]!;
-    }
-  }
-  for (var i = changed.length - 1; i >= 0; i--) {
-    final n = changed[i].line.number;
-    if (keys[n] != 'structure') continue;
-    if (i + 1 < changed.length &&
-        adjacent(changed[i], changed[i + 1]) &&
-        keys[changed[i + 1].line.number] != 'structure') {
-      keys[n] = keys[changed[i + 1].line.number]!;
-    }
+    if (keys[n] != 'closer') continue;
+    final previous = keys[changed[i - 1].line.number]!;
+    if (adjacent(changed[i - 1], changed[i]) && isCode(previous)) keys[n] = previous;
   }
   return keys;
 }
@@ -138,7 +135,9 @@ List<_Group> _group(List<MatchedLine> changed, Map<int, String> keys) {
   final groups = <_Group>[];
   for (final m in changed) {
     final key = keys[m.line.number]!;
-    if (key == 'structure') continue; // a lone `end` with no code around it
+    // A lone `end` or `x.each do` with no code next to it belongs to code
+    // that the closest template has; it adds nothing to report.
+    if (key == 'closer' || key == 'opener') continue;
     final last = groups.isEmpty ? null : groups.last;
     final sameRun = last != null && last.key == key && _sameRun(last.lines.last, m, keys, changed);
     if (sameRun) {
@@ -368,18 +367,20 @@ Finding _platformFinding(
       sources: sources,
     );
   }
-  final below = [
-    for (final c in configs)
-      if (compareVersions(c.deploymentTarget!, version) < 0) '${c.name} (${c.deploymentTarget})',
-  ];
+  final below = configs.where((c) => compareVersions(c.deploymentTarget!, version) < 0).toList();
+  final values = below.map((c) => c.deploymentTarget).toSet();
+  final which = below.length == configs.length && values.length == 1
+      ? 'every Runner build configuration (${configs.length}) targets ${values.single}'
+      : 'these Runner build configurations target less: '
+          '${below.map((c) => '${c.name} (${c.deploymentTarget})').join(', ')}';
   return Finding(
     rule: 'podfile-platform',
     file: file,
     lines: lines,
     verdict: Verdict.affected,
     title: 'Podfile platform $version is higher than the Runner target',
-    detail: 'The pods are built for $version, but these Runner build configurations target less: ${below.join(', ')}. '
-        'A Swift package that needs $version will not build for them.',
+    detail: 'The pods are built for $version, but $which. A Swift package that needs $version will not build for '
+        '${below.length == 1 ? 'it' : 'them'}.',
     action: 'In Xcode, set the Minimum Deployments of the Runner target to $version (General tab), then run '
         '`$configOnly`.',
     verification: 'Every Runner build configuration in ${project.pbxprojPath} sets $setting to $version or higher.',
