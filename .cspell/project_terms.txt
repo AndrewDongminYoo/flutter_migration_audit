@@ -13,6 +13,7 @@ fastembed
 hdpi
 highdr
 intfloat
+iphoneos
 josa
 keepdims
 keysexposed
@@ -43,6 +44,7 @@ oids
 partialclonefilter
 pbxproj
 pinact
+pubignore
 safearea
 subtags
 systemuimode
