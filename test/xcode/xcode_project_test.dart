@@ -311,6 +311,67 @@ void main() {
       }
     });
 
+    test('readScheme: variable assignments before the command are skipped', () {
+      const path = '&quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot;';
+      // A form seen in a public app (see #56).
+      const assigned = 'ARCHS=&quot;\${ARCHS_STANDARD:-\$ARCHS}&quot; ONLY_ACTIVE_ARCH=NO /bin/sh $path prepare';
+      expect(readScheme('x', 'x', preAction(assigned), ApplePlatform.ios).migrated, isTrue);
+      final echo = readScheme('x', 'x', preAction('FOO=1 echo $path prepare'), ApplePlatform.ios);
+      expect(echo.migrated, isFalse);
+      expect(echo.markerElsewhere, isTrue);
+      // A quoted word is a command name, not an assignment.
+      final quoted = readScheme('x', 'x', preAction('&quot;FOO=1&quot; /bin/sh $path prepare'), ApplePlatform.ios);
+      expect(quoted.migrated, isFalse);
+    });
+
+    test('readScheme: a backslash outside quotes escapes the next character', () {
+      const path = '&quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot;';
+      // The escaped space keeps the path in the value of FLAGS.
+      for (final script in [
+        r'FLAGS=foo\ '
+            '$path prepare',
+        r'echo ignored\; xcode_backend.sh prepare',
+        // An assignment with a command substitution, a backtick or a
+        // backslash is not skipped; the scheme then needs a check.
+        r'FLAGS=$(echo xcode_backend.sh prepare ignored)',
+        r'FLAGS=&quot;\&quot; xcode_backend.sh prepare ignored&quot;',
+        'FLAGS=`echo` xcode_backend.sh prepare',
+        // Nested quotes in a substitution can look like a later command.
+        r'FLAGS=&quot;$(echo &quot;foo; ARCHS=arm64 xcode_backend.sh prepare bar&quot;)&quot;',
+        // So can a separator in a parameter expansion.
+        r'FLAGS=${FLAGS:-foo; ARCHS=arm64 xcode_backend.sh prepare bar}',
+        r'FLAGS=&quot;${X:-&quot;a; ARCHS=1 xcode_backend.sh prepare&quot;}&quot;',
+      ]) {
+        final s = readScheme('x', 'x', preAction(script), ApplePlatform.ios);
+        expect(s.migrated, isFalse, reason: script);
+        expect(s.markerElsewhere, isTrue, reason: script);
+      }
+    });
+
+    test('readScheme: text inside another attribute value is not an attribute', () {
+      const inTitle = '<Scheme><BuildAction><PreActions><ActionContent '
+          "title = \"scriptText='/bin/sh xcode_backend.sh prepare'\" scriptText = \"echo hi\">"
+          '<BuildableReference BuildableName = "BlueprintIdentifier=\'R1\'" BlueprintIdentifier = "E1">'
+          '</BuildableReference></ActionContent></PreActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', inTitle, ApplePlatform.ios, runnerId: 'R1');
+      expect(s.migrated, isFalse);
+      expect(s.buildsRunner, isFalse);
+    });
+
+    test('readScheme: attributes in single quotes are read', () {
+      // A form seen in a public app (see #56).
+      const scheme = "<Scheme><BuildAction buildImplicitDependencies='YES'><PreActions><ExecutionAction>"
+          "<ActionContent title='Run Prepare Flutter Framework Script' scriptText='/bin/sh "
+          "&quot;\$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh&quot; prepare&#10;'>"
+          "<EnvironmentBuildable><BuildableReference BuildableIdentifier='primary' BlueprintIdentifier='R1' "
+          "BlueprintName='Runner'> </BuildableReference></EnvironmentBuildable>"
+          '</ActionContent></ExecutionAction></PreActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', scheme, ApplePlatform.ios, runnerId: 'R1');
+      expect(s.migrated, isTrue);
+      expect(s.buildsRunner, isTrue);
+      expect(readScheme('x', 'x', scheme, ApplePlatform.ios).buildsRunner, isTrue, reason: 'BlueprintName fallback');
+    });
+
     test('readScheme: a commented-out element does not count', () {
       const scheme = '<Scheme><!-- <BuildableReference BlueprintIdentifier = "R1"></BuildableReference> -->'
           '<BuildableReference BlueprintIdentifier = "E1"></BuildableReference></Scheme>';

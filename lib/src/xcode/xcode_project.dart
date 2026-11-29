@@ -102,15 +102,13 @@ SchemeFile readScheme(String name, String path, String content, ApplePlatform pl
   final elements = content.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
   final buildAction = RegExp(r'<BuildAction\b.*?</BuildAction>', dotAll: true).firstMatch(elements)?[0] ?? '';
   final preActions = RegExp(r'<PreActions>.*?</PreActions>', dotAll: true).firstMatch(buildAction)?[0] ?? '';
-  final scripts = RegExp(r'scriptText\s*=\s*"([^"]*)"').allMatches(preActions).map((m) => _decodeXml(m[1]!));
+  final scripts = _startTags(preActions, 'ActionContent').map((a) => a['scriptText']).whereType<String>();
   final migrated = scripts.any((s) => s.split('\n').any((line) => _isPrepareCall(line, marker)));
   // Flutter's migration looks for a BuildableReference with the Runner id
   // anywhere in the scheme, so this does too.
-  final references = RegExp(r'<BuildableReference\b[^>]*>').allMatches(elements).map((m) => m[0]!);
-  final attribute = runnerId != null
-      ? RegExp('\\bBlueprintIdentifier\\s*=\\s*"${RegExp.escape(runnerId)}"')
-      : RegExp(r'\bBlueprintName\s*=\s*"Runner"');
-  final buildsRunner = references.any(attribute.hasMatch);
+  final references = _startTags(elements, 'BuildableReference');
+  final buildsRunner =
+      references.any((a) => runnerId != null ? a['BlueprintIdentifier'] == runnerId : a['BlueprintName'] == 'Runner');
   return SchemeFile(
     name: name,
     path: path,
@@ -120,14 +118,40 @@ SchemeFile readScheme(String name, String path, String content, ApplePlatform pl
   );
 }
 
+/// The attributes of each `<name ...>` start tag in [xml], with values
+/// decoded. Attributes are read one after another, so text inside a value is
+/// never read as another attribute. XML allows a value in double or single
+/// quotes.
+List<Map<String, String>> _startTags(String xml, String name) {
+  final attribute = RegExp('\\s*([A-Za-z_][\\w:.-]*)\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\')');
+  final tags = <Map<String, String>>[];
+  for (final start in RegExp('<${RegExp.escape(name)}(?=[\\s/>])').allMatches(xml)) {
+    final attributes = <String, String>{};
+    var i = start.end;
+    while (true) {
+      final m = attribute.matchAsPrefix(xml, i);
+      if (m == null) break;
+      attributes[m[1]!] = _decodeXml(m[2] ?? m[3]!);
+      i = m.end;
+    }
+    tags.add(attributes);
+  }
+  return tags;
+}
+
 /// Whether a command on one line of a shell script runs [marker] with
 /// `prepare`, in the forms that Flutter writes:
 /// `"$FLUTTER_ROOT/.../xcode_backend.sh" prepare`,
 /// `"$FLUTTER_ROOT"/.../macos_assemble.sh prepare`, or either after
-/// `/bin/sh`. Any other command, such as `echo ... prepare`, or a comment does
-/// not count.
+/// `/bin/sh` and after variable assignments such as `ONLY_ACTIVE_ARCH=NO`.
+/// Any other command, such as `echo ... prepare`, or a comment does not count.
 bool _isPrepareCall(String line, String marker) {
-  for (final words in _shellCommands(line)) {
+  for (final command in _shellCommands(line)) {
+    final rest = command.skipWhile((w) => w.assignment).toList();
+    // An assignment this reader cannot follow hides where the command starts,
+    // and where later commands on the line start, so the line is not read.
+    if (rest.isNotEmpty && rest.first.unreadable) return false;
+    final words = rest.map((w) => w.text).toList();
     if (words.isNotEmpty && const {'sh', 'bash', 'zsh', '/bin/sh', '/bin/bash', '/bin/zsh'}.contains(words.first)) {
       words.removeAt(0);
     }
@@ -138,18 +162,45 @@ bool _isPrepareCall(String line, String marker) {
   return false;
 }
 
+/// A word that starts like a shell variable assignment: a name and `=`
+/// outside quotes. `"FOO=1"` is a command name.
+final _assignmentStart = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*=');
+
+/// The assignments this reader skips, by the shape of the whole word as
+/// written: a plain value (`ONLY_ACTIVE_ARCH=NO`) or one double-quoted value
+/// with no quote, backtick, backslash or separator inside
+/// (`ARCHS="${ARCHS_STANDARD:-$ARCHS}"`). Any other assignment is unreadable,
+/// because the reader does not model where its value ends, so a scheme with
+/// one needs a check instead of counting as migrated.
+final _simpleAssignment = RegExp('^[A-Za-z_][A-Za-z0-9_]*=([A-Za-z0-9_./:@%+,-]*|"[^"\'`\\\\;&|]*")\$');
+
 /// The commands on a shell line, split at unquoted `;`, `&` and `|` and ended
 /// by an unquoted `#` at the start of a word. Each command is its words, with
 /// quotes removed. Variables are not expanded.
-List<List<String>> _shellCommands(String line) {
-  final commands = <List<String>>[<String>[]];
+List<List<({String text, bool assignment, bool unreadable})>> _shellCommands(String line) {
+  final commands = <List<({String text, bool assignment, bool unreadable})>>[[]];
   final word = StringBuffer();
   var inWord = false;
+  // Where the word starts in [line], to read its shape as written.
+  var start = 0;
   String? quote;
-  void endWord() {
-    if (inWord) commands.last.add(word.toString());
+  void endWord(int end) {
+    if (inWord) {
+      final raw = line.substring(start, end);
+      final simple = _simpleAssignment.hasMatch(raw);
+      commands.last.add((
+        text: word.toString(),
+        assignment: simple,
+        unreadable: !simple && _assignmentStart.hasMatch(raw),
+      ));
+    }
     word.clear();
     inWord = false;
+  }
+
+  void beginWord(int i) {
+    if (!inWord) start = i;
+    inWord = true;
   }
 
   for (var i = 0; i < line.length; i++) {
@@ -160,22 +211,27 @@ List<List<String>> _shellCommands(String line) {
       } else {
         word.write(ch);
       }
+    } else if (ch == r'\' && i + 1 < line.length) {
+      // Outside quotes a backslash makes the next character literal, so an
+      // escaped space or `;` neither ends a word nor a command.
+      beginWord(i);
+      word.write(line[++i]);
     } else if (ch == '"' || ch == "'") {
+      beginWord(i);
       quote = ch;
-      inWord = true;
     } else if (ch == ' ' || ch == '\t') {
-      endWord();
+      endWord(i);
     } else if (ch == '#' && !inWord) {
       break;
     } else if (ch == ';' || ch == '&' || ch == '|') {
-      endWord();
-      commands.add(<String>[]);
+      endWord(i);
+      commands.add([]);
     } else {
+      beginWord(i);
       word.write(ch);
-      inWord = true;
     }
   }
-  endWord();
+  endWord(line.length);
   return commands;
 }
 
