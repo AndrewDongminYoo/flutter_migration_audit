@@ -61,7 +61,9 @@ bool _isOpener(String trimmed) => _wrapperLine.hasMatch(trimmed) && !trimmed.sta
 Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine, MatchedLine) adjacent) {
   final keys = <int, String>{};
   String? openList;
-  var inScript = false;
+  // The blocks around the line that started an xcodeproj script. The script
+  // ends at `.save` or when a line leaves those blocks.
+  List<String>? scriptBlocks;
   final extraTargets = <String>{};
 
   for (final m in changed) {
@@ -69,14 +71,16 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
     final t = line.trimmed;
     String key;
 
-    final enclosingExtra = line.blocks.map(_targetName).whereType<String>().where(extraTargets.contains).toList();
+    final targets = line.blocks.map(_targetName).whereType<String>().toList();
+    final enclosingExtra = targets.where(extraTargets.contains).toList();
+    if (scriptBlocks != null && !_within(line.blocks, scriptBlocks)) scriptBlocks = null;
 
     if (openList != null) {
       key = openList;
       if (t.startsWith(']')) openList = null;
-    } else if (inScript) {
+    } else if (scriptBlocks != null) {
       key = 'xcodeproj-script';
-      if (t.contains('.save')) inScript = false;
+      if (t.contains('.save')) scriptBlocks = null;
     } else if (enclosingExtra.isNotEmpty) {
       key = 'target:${enclosingExtra.last}';
     } else if (line.isComment) {
@@ -99,9 +103,13 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
       key = 'deployment-floor';
     } else if (t.contains("require 'xcodeproj'") || t.contains('Xcodeproj::')) {
       key = 'xcodeproj-script';
-      inScript = !t.contains('.save');
-    } else if (_podLine.hasMatch(t) && line.blocks.contains("target 'Runner'")) {
-      key = 'target:Runner';
+      // A top-level `require 'xcodeproj'` is one line; code after it is not
+      // part of a script.
+      if (line.blocks.isNotEmpty && !t.contains('.save')) scriptBlocks = line.blocks;
+    } else if (_podLine.hasMatch(t) && targets.isNotEmpty && _flutterTargets.contains(targets.last)) {
+      // The innermost target block gets the pod: a pod in the RunnerTests
+      // block inside the Runner block is for RunnerTests.
+      key = 'target:${targets.last}';
     } else if (_isCloser(t)) {
       key = 'closer';
     } else if (_isOpener(t)) {
@@ -136,6 +144,15 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
 
 const _flutterTargets = {'Runner', 'RunnerTests'};
 
+/// Whether [blocks] is [outer] or lies inside it.
+bool _within(List<String> blocks, List<String> outer) {
+  if (blocks.length < outer.length) return false;
+  for (var i = 0; i < outer.length; i++) {
+    if (blocks[i] != outer[i]) return false;
+  }
+  return true;
+}
+
 String? _targetName(String blockHeader) => RegExp(r'''^target\s+['"]([^'"]+)['"]''').firstMatch(blockHeader)?[1];
 
 List<_Group> _group(List<MatchedLine> changed, Map<int, String> keys) {
@@ -146,7 +163,13 @@ List<_Group> _group(List<MatchedLine> changed, Map<int, String> keys) {
     // that the closest template has; it adds nothing to report.
     if (key == 'closer' || key == 'opener') continue;
     final last = groups.isEmpty ? null : groups.last;
-    final sameRun = last != null && last.key == key && _sameRun(last.lines.last, m, keys, changed);
+    // Each platform declaration is its own finding: a global one and one in a
+    // target block can set different versions.
+    // A comment takes the key of the code below it, so a platform-keyed line
+    // after a declaration belongs to the next declaration.
+    final secondPlatform =
+        key == 'platform' && last != null && last.lines.any((l) => _platformLine.hasMatch(l.line.trimmed));
+    final sameRun = last != null && last.key == key && !secondPlatform && _sameRun(last.lines.last, m, keys, changed);
     if (sameRun) {
       last.lines.add(m);
     } else {
@@ -363,11 +386,28 @@ Finding _platformFinding(
   required String regenerate,
 }) {
   final lines = [for (final m in g.lines) m.line.number];
-  final code = g.lines.map((m) => m.line.trimmed).firstWhere(_platformLine.hasMatch);
-  final version = _platformLine.firstMatch(code)![2]!;
+  final declaration = g.lines.firstWhere((m) => _platformLine.hasMatch(m.line.trimmed)).line;
+  final version = _platformLine.firstMatch(declaration.trimmed)![2]!;
   final setting = deploymentTargetSetting(platform);
   final configs = project.configurations;
   final sources = ['podfile-platform', 'raise-minimum-deployments', regenerate];
+
+  // A declaration in another target's block, such as RunnerTests, sets that
+  // target's platform. The tool reads only the Runner target.
+  final target = declaration.blocks.map(_targetName).whereType<String>().lastOrNull;
+  if (target != null && target != 'Runner') {
+    return Finding(
+      rule: 'podfile-platform',
+      file: file,
+      lines: lines,
+      verdict: Verdict.needsCheck,
+      title: "Podfile platform $version for target '$target'",
+      detail: "This declaration builds the pods of target '$target' for $version. The tool reads the deployment "
+          "target of the Runner target only, so it cannot tell whether '$target' already targets $version.",
+      verification: "In Xcode, the Minimum Deployments of target '$target' is $version or higher.",
+      sources: const ['podfile-platform'],
+    );
+  }
 
   // A missing value, or one the tool cannot compare (another build setting
   // reference), is never read as 0.

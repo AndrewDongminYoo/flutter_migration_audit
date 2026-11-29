@@ -64,7 +64,7 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
     schemes: project.schemes,
   );
   final podfile = File('${platformDir.path}/Podfile');
-  final anyMigrated = project.schemes.any((s) => s.migrated);
+  final anyMigrated = project.schemes.any((s) => s.buildsRunner && s.migrated);
   final stage = !podfile.existsSync()
       ? MigrationStage.noPodfile
       : anyMigrated
@@ -179,6 +179,9 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
   return findings;
 }
 
+/// `#include "path"` or `#include? "path"`; group 1 is the path.
+final _includePath = RegExp(r'^#include\??\s+"([^"]+)"');
+
 List<Finding> _xcconfigFindings(String dir, Directory platformDir) {
   final flutterDir = Directory('${platformDir.path}/Flutter');
   if (!flutterDir.existsSync()) return const [];
@@ -190,7 +193,7 @@ List<Finding> _xcconfigFindings(String dir, Directory platformDir) {
     final lines = f.readAsLinesSync();
     final hits = [
       for (var i = 0; i < lines.length; i++)
-        if (lines[i].trimLeft().startsWith('#include') && lines[i].contains('Pods/')) i + 1,
+        if (_includePath.firstMatch(lines[i].trim())?[1]?.contains('Pods/') ?? false) i + 1,
     ];
     if (hits.isEmpty) continue;
     findings.add(Finding(
@@ -201,7 +204,7 @@ List<Finding> _xcconfigFindings(String dir, Directory platformDir) {
       title: 'CocoaPods configuration still included',
       detail: 'The Podfile is gone, but this file still includes a CocoaPods configuration file.',
       action: 'Remove ${hits.length == 1 ? 'this line' : 'these lines'}.',
-      verification: 'No line of $dir/Flutter/$name mentions `Pods/`, and the app builds.',
+      verification: 'No `#include` line of $dir/Flutter/$name has a path under `Pods/`, and the app builds.',
       sources: const ['remove-pods-xcconfig-includes'],
     ));
   }

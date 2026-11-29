@@ -72,6 +72,79 @@ void main() {
     });
   });
 
+  group('second hosted review findings', () {
+    test('only a Runner scheme with the pre-action starts SwiftPM integration', () {
+      final migratedExtension = migratedIosScheme
+          .replaceAll('T00000000000000000000000', 'E00000000000000000000000')
+          .replaceAll('BlueprintName = "Runner"', 'BlueprintName = "ImageNotification"');
+      app
+        ..iosProject(schemes: {'Runner': plainScheme, 'ImageNotification': migratedExtension})
+        ..write('ios/Podfile', template);
+      expect(ios().stage, MigrationStage.podfileOnly);
+    });
+
+    test('a Pods path in a comment of an include line is not a CocoaPods include', () {
+      app
+        ..iosProject()
+        ..write('ios/Flutter/Debug.xcconfig', '#include "Generated.xcconfig" // Replaces Pods/Old.xcconfig\n');
+      expect(rule('xcconfig-pods-include'), isEmpty);
+    });
+
+    test('a top-level xcodeproj import does not swallow a later pod', () {
+      final podfile = insertAfter(template, 'flutter_ios_podfile_setup', ["require 'xcodeproj'"])
+          .replaceFirst("target 'Runner' do", "target 'Runner' do\n  pod 'Nimble'");
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      expect(rule('podfile-xcodeproj-script').single.lines, hasLength(1));
+      expect(rule('podfile-target-pods').single.title, contains("target 'Runner': Nimble"));
+    });
+
+    test('a pod in the RunnerTests block is for RunnerTests', () {
+      final podfile =
+          template.replaceFirst('    inherit! :search_paths', "    inherit! :search_paths\n    pod 'Nimble'");
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      expect(rule('podfile-target-pods').single.title, contains("target 'RunnerTests': Nimble"));
+    });
+
+    test('each platform declaration is compared on its own', () {
+      final podfile = template
+          .replaceFirst("# platform :ios, '15.0'", "platform :ios, '13.0'")
+          .replaceFirst("target 'Runner' do", "target 'Runner' do\n  platform :ios, '16.0'");
+      app
+        ..iosProject(deploymentTarget: '15.0')
+        ..write('ios/Podfile', podfile);
+      expect(rule('podfile-platform').map((f) => f.verdict), unorderedEquals([Verdict.notAffected, Verdict.affected]));
+    });
+
+    test('a comment between two platform declarations goes with the second', () {
+      final podfile = insertAfter(template, 'flutter_ios_podfile_setup', [
+        "platform :ios, '12.0'",
+        '# bump',
+        "platform :ios, '13.0'",
+      ]);
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      final lines = rule('podfile-platform').map((f) => f.lines.length).toList();
+      expect(lines, [1, 2]);
+    });
+
+    test('a platform declaration in the RunnerTests block is not compared with Runner', () {
+      final podfile =
+          template.replaceFirst('    inherit! :search_paths', "    inherit! :search_paths\n    platform :ios, '16.0'");
+      app
+        ..iosProject(deploymentTarget: '15.0')
+        ..write('ios/Podfile', podfile);
+      final f = rule('podfile-platform').single;
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.title, contains('RunnerTests'));
+      expect(f.action, isNull);
+    });
+  });
+
   group('review findings', () {
     test('pod with parentheses is a pod, in an extension target and in Runner', () {
       final podfile = [

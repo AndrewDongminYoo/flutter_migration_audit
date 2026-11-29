@@ -15,7 +15,7 @@ iOS: no Podfile
     CocoaPods configuration still included
     The Podfile is gone, but this file still includes a CocoaPods configuration file.
     Action: Remove this line.
-    Check: No line of ios/Flutter/Debug.xcconfig mentions `Pods/`, and the app builds.
+    Check: No `#include` line of ios/Flutter/Debug.xcconfig has a path under `Pods/`, and the app builds.
     Sources: [6]
 
 macOS: Podfile present; Swift Package Manager integration not started

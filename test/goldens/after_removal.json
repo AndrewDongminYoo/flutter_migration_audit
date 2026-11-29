@@ -67,7 +67,7 @@
           "title": "CocoaPods configuration still included",
           "detail": "The Podfile is gone, but this file still includes a CocoaPods configuration file.",
           "action": "Remove this line.",
-          "verification": "No line of ios/Flutter/Debug.xcconfig mentions `Pods/`, and the app builds.",
+          "verification": "No `#include` line of ios/Flutter/Debug.xcconfig has a path under `Pods/`, and the app builds.",
           "sources": [
             {
               "id": "remove-pods-xcconfig-includes",

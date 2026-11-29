@@ -82,7 +82,11 @@ class _Parser {
       }
       list.add(value());
       skipSpace();
-      if (!atEnd && s[i] == ',') i++;
+      if (!atEnd && s[i] == ',') {
+        i++;
+      } else if (atEnd || s[i] != ')') {
+        throw error('Expected "," or ")"');
+      }
     }
   }
 
@@ -92,6 +96,13 @@ class _Parser {
     while (!atEnd && s[i] != '"') {
       if (s[i] == r'\' && i + 1 < s.length) {
         final next = s[i + 1];
+        // `\U` and four hexadecimal digits is one UTF-16 code unit.
+        final hex = next == 'U' && i + 6 <= s.length ? s.substring(i + 2, i + 6) : null;
+        if (hex != null && RegExp(r'^[0-9A-Fa-f]{4}$').hasMatch(hex)) {
+          out.writeCharCode(int.parse(hex, radix: 16));
+          i += 6;
+          continue;
+        }
         out.write(switch (next) {
           'n' => '\n',
           't' => '\t',

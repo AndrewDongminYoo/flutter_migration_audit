@@ -1,9 +1,23 @@
+import 'package:flutter_migration_audit/src/data/podfile_templates.g.dart';
 import 'package:flutter_migration_audit/src/podfile/podfile_reader.dart';
 import 'package:test/test.dart';
 
 void main() {
   List<String> blocksOf(List<PodfileLine> lines, String contains) =>
       lines.firstWhere((l) => l.text.contains(contains)).blocks;
+
+  test('every Flutter template closes all its blocks', () {
+    for (final t in podfileTemplates) {
+      final lines = readPodfile(t.text);
+      final last = lines.lastWhere((l) => !l.isBlank);
+      // The closing `end` of the last block is read outside that block.
+      expect(last.blocks, isEmpty, reason: '${t.origins.first}: $last');
+      final install = lines.where((l) => l.text.contains('flutter_install_all_'));
+      for (final l in install) {
+        expect(l.blocks, contains("target 'Runner'"), reason: '${t.origins.first}: $l');
+      }
+    }
+  });
 
   test('keeps line numbers and text', () {
     final lines = readPodfile('a\n\nb\n');
@@ -74,8 +88,19 @@ end
   test('a one-line block opens and closes', () {
     final lines = readPodfile('''
 def noop; end
+if ENV['CI'] then puts 'CI' end
 after
 ''');
     expect(blocksOf(lines, 'after'), isEmpty);
+  });
+
+  test('a quote in a regex does not open a string for later lines', () {
+    final lines = readPodfile('''
+pattern = /"/
+target 'Runner' do
+  pod 'Extra'
+end
+''');
+    expect(blocksOf(lines, "pod 'Extra'"), ["target 'Runner'"]);
   });
 }

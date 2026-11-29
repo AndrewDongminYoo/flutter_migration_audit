@@ -98,18 +98,19 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
 /// `project.pbxproj`; without it, `BlueprintName = "Runner"` stands in.
 SchemeFile readScheme(String name, String path, String content, ApplePlatform platform, {String? runnerId}) {
   final marker = platform == ApplePlatform.ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
-  // The backend script called with `prepare` as its argument, as Flutter
-  // writes it: `.../xcode_backend.sh" prepare` or `.../macos_assemble.sh prepare`.
-  final prepareCall = RegExp('${RegExp.escape(marker)}["\']?\\s+prepare\\b');
-  final buildAction = RegExp(r'<BuildAction\b.*?</BuildAction>', dotAll: true).firstMatch(content)?[0] ?? '';
+  // An XML parser, as Flutter uses, does not see commented-out elements.
+  final elements = content.replaceAll(RegExp(r'<!--.*?-->', dotAll: true), '');
+  final buildAction = RegExp(r'<BuildAction\b.*?</BuildAction>', dotAll: true).firstMatch(elements)?[0] ?? '';
   final preActions = RegExp(r'<PreActions>.*?</PreActions>', dotAll: true).firstMatch(buildAction)?[0] ?? '';
   final scripts = RegExp(r'scriptText\s*=\s*"([^"]*)"').allMatches(preActions).map((m) => _decodeXml(m[1]!));
-  final migrated = scripts.any(prepareCall.hasMatch);
+  final migrated = scripts.any((s) => s.split('\n').any((line) => _isPrepareCall(line, marker)));
   // Flutter's migration looks for a BuildableReference with the Runner id
   // anywhere in the scheme, so this does too.
-  final buildsRunner = runnerId != null
-      ? RegExp('BlueprintIdentifier\\s*=\\s*"${RegExp.escape(runnerId)}"').hasMatch(content)
-      : RegExp(r'BlueprintName\s*=\s*"Runner"').hasMatch(content);
+  final references = RegExp(r'<BuildableReference\b[^>]*>').allMatches(elements).map((m) => m[0]!);
+  final attribute = runnerId != null
+      ? RegExp('\\bBlueprintIdentifier\\s*=\\s*"${RegExp.escape(runnerId)}"')
+      : RegExp(r'\bBlueprintName\s*=\s*"Runner"');
+  final buildsRunner = references.any(attribute.hasMatch);
   return SchemeFile(
     name: name,
     path: path,
@@ -117,6 +118,65 @@ SchemeFile readScheme(String name, String path, String content, ApplePlatform pl
     migrated: migrated,
     markerElsewhere: !migrated && content.contains(marker),
   );
+}
+
+/// Whether a command on one line of a shell script runs [marker] with
+/// `prepare`, in the forms that Flutter writes:
+/// `"$FLUTTER_ROOT/.../xcode_backend.sh" prepare`,
+/// `"$FLUTTER_ROOT"/.../macos_assemble.sh prepare`, or either after
+/// `/bin/sh`. Any other command, such as `echo ... prepare`, or a comment does
+/// not count.
+bool _isPrepareCall(String line, String marker) {
+  for (final words in _shellCommands(line)) {
+    if (words.isNotEmpty && const {'sh', 'bash', 'zsh', '/bin/sh', '/bin/bash', '/bin/zsh'}.contains(words.first)) {
+      words.removeAt(0);
+    }
+    if (words.length >= 2 && (words[0] == marker || words[0].endsWith('/$marker')) && words[1] == 'prepare') {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// The commands on a shell line, split at unquoted `;`, `&` and `|` and ended
+/// by an unquoted `#` at the start of a word. Each command is its words, with
+/// quotes removed. Variables are not expanded.
+List<List<String>> _shellCommands(String line) {
+  final commands = <List<String>>[<String>[]];
+  final word = StringBuffer();
+  var inWord = false;
+  String? quote;
+  void endWord() {
+    if (inWord) commands.last.add(word.toString());
+    word.clear();
+    inWord = false;
+  }
+
+  for (var i = 0; i < line.length; i++) {
+    final ch = line[i];
+    if (quote != null) {
+      if (ch == quote) {
+        quote = null;
+      } else {
+        word.write(ch);
+      }
+    } else if (ch == '"' || ch == "'") {
+      quote = ch;
+      inWord = true;
+    } else if (ch == ' ' || ch == '\t') {
+      endWord();
+    } else if (ch == '#' && !inWord) {
+      break;
+    } else if (ch == ';' || ch == '&' || ch == '|') {
+      endWord();
+      commands.add(<String>[]);
+    } else {
+      word.write(ch);
+      inWord = true;
+    }
+  }
+  endWord();
+  return commands;
 }
 
 String _decodeXml(String text) => text
@@ -195,26 +255,35 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
 
   /// The value of [key] in an `.xcconfig` and its includes: a String, null
   /// when no line sets it, or [unknown] when a file cannot be read.
-  Object? fromXcconfig(String relative, int depth) {
+  /// [path] is relative to [projectRoot] or absolute.
+  Object? fromXcconfig(String path, int depth) {
     if (projectRoot == null) return null;
     if (depth > 8) return unknown;
-    final file = File('$projectRoot/$relative');
+    File fileAt(String p) => File(p.startsWith('/') ? p : '$projectRoot/$p');
+    final file = fileAt(path);
     if (!file.existsSync()) return unknown;
-    final dir = relative.contains('/') ? relative.substring(0, relative.lastIndexOf('/')) : '';
+    final dir = path.contains('/') ? path.substring(0, path.lastIndexOf('/')) : '';
+    final List<String> lines;
+    try {
+      lines = file.readAsLinesSync();
+    } on FileSystemException {
+      return unknown;
+    }
     Object? value;
-    for (final raw in file.readAsLinesSync()) {
+    for (final raw in lines) {
       final line = raw.split('//').first.trim();
       final include = RegExp(r'^#include(\?)?\s+"([^"]+)"').firstMatch(line);
       if (include != null) {
         final target = include[2]!;
-        final path = target.startsWith('/') ? target : (dir.isEmpty ? target : '$dir/$target');
+        // An include path is relative to the including file, unless absolute.
+        final included = target.startsWith('/') ? target : (dir.isEmpty ? target : '$dir/$target');
         final optional = include[1] != null;
-        if (optional && !File('$projectRoot/$path').existsSync()) continue;
-        final included = fromXcconfig(path, depth + 1);
-        if (included != null) value = included;
+        if (optional && !fileAt(included).existsSync()) continue;
+        final fromInclude = fromXcconfig(included, depth + 1);
+        if (fromInclude != null) value = fromInclude;
         continue;
       }
-      final assignment = RegExp('^${RegExp.escape(key)}(\\[[^\\]]*\\])?\\s*=\\s*(.*)\$').firstMatch(line);
+      final assignment = RegExp('^${RegExp.escape(key)}((?:\\[[^\\]]*\\])+)?\\s*=\\s*(.*)\$').firstMatch(line);
       if (assignment != null) {
         // A conditional setting (`KEY[sdk=...]`) applies to some builds only.
         value = assignment[1] != null ? unknown : assignment[2]!.trim();

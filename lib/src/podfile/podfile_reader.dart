@@ -51,7 +51,10 @@ List<PodfileLine> readPodfile(String source) {
 
 final _openKeyword = RegExp(r'^(def|if|unless|case|while|until|begin|class|module)\b');
 final _doKeyword = RegExp(r'\bdo\b(\s*\|[^|]*\|)?\s*$');
-final _endKeyword = RegExp(r'(^|;\s*)end\b');
+
+/// An `end` that closes a statement on the same line: `def f; end` or
+/// `if x then y end`.
+final _endKeyword = RegExp(r'(^|;\s*)end\b|\send\s*$');
 
 final _leadingEnd = RegExp(r'^end\b');
 
@@ -88,7 +91,9 @@ String _header(String code) {
 
 /// The line without a trailing comment. With [keepStrings] false, string
 /// contents are dropped too, so that `do`, `end`, `{` and `}` inside them are
-/// not counted.
+/// not counted. Each line is scanned on its own: a string that spans lines is
+/// not tracked, so that a quote in a Ruby regex such as `/"/` cannot open a
+/// string for the rest of the file.
 String _scan(String line, {required bool keepStrings}) {
   final out = StringBuffer();
   String? quote;
@@ -108,7 +113,9 @@ String _scan(String line, {required bool keepStrings}) {
       }
       continue;
     }
-    if (ch == '#') break;
+    // `#{` is interpolation, as in the regex `/^\s*#{symbol}/` of early
+    // Flutter templates, not the start of a comment.
+    if (ch == '#' && !line.startsWith('#{', i)) break;
     if (ch == "'" || ch == '"') {
       quote = ch;
       out.write(ch);
