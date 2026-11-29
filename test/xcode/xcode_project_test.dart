@@ -210,8 +210,22 @@ void main() {
       expect(debugOf(dir).isNumeric, isFalse);
     }, testOn: '!windows');
 
+    test('finds the app target by the template id, even when it is renamed', () {
+      final renamed = _pbxproj.replaceAll('name = Runner;', 'name = MaidKit;');
+      expect(runnerConfigurations(renamed, ApplePlatform.ios)!.map((c) => c.deploymentTarget), ['13.0', '15.0', null]);
+      expect(hasFlutterRunnerTarget(renamed, ApplePlatform.ios), isTrue);
+    });
+
+    test('without the template id, a target named Runner stands in for the deployment target', () {
+      final otherId = _pbxproj.replaceAll('97C146ED1CF9000F007C117D', '97C146ED1CF9000F007C1000');
+      expect(runnerConfigurations(otherId, ApplePlatform.ios), hasLength(3));
+      expect(hasFlutterRunnerTarget(otherId, ApplePlatform.ios), isFalse);
+    });
+
     test('returns null when there is no Runner target', () {
-      final noRunner = _pbxproj.replaceAll('name = Runner;', 'name = App;');
+      final noRunner = _pbxproj
+          .replaceAll('name = Runner;', 'name = App;')
+          .replaceAll('97C146ED1CF9000F007C117D', '97C146ED1CF9000F007C1000');
       expect(runnerConfigurations(noRunner, ApplePlatform.ios), isNull);
     });
   });
@@ -383,6 +397,38 @@ void main() {
       final project = readXcodeProject(dir, ApplePlatform.ios);
       expect(project.configurations, isNull);
       expect(project.schemes, isEmpty);
+    });
+
+    test('xcodeProjectNames lists the projects that Flutter can pick, without hidden ones', () {
+      write('MaidKit.xcodeproj/project.pbxproj', _pbxproj);
+      write('.Old.xcodeproj/project.pbxproj', _pbxproj);
+      expect(xcodeProjectNames(dir), ['MaidKit']);
+      // Flutter lists files too, so a file with the extension is a candidate.
+      write('notes.xcodeproj', 'a file, not a project');
+      expect(xcodeProjectNames(dir), ['MaidKit', 'notes']);
+    });
+
+    test('a renamed project is read under its own name', () {
+      write('MaidKit.xcodeproj/project.pbxproj', _pbxproj.replaceAll('name = Runner;', 'name = MaidKit;'));
+      write('MaidKit.xcodeproj/xcshareddata/xcschemes/MaidKit.xcscheme',
+          '<Scheme><BuildableReference BlueprintIdentifier = "97C146ED1CF9000F007C117D"></BuildableReference></Scheme>');
+      final project = readXcodeProject(dir, ApplePlatform.ios, name: 'MaidKit');
+      expect(project.pbxprojPath, endsWith('MaidKit.xcodeproj/project.pbxproj'));
+      expect(project.configurations, hasLength(3));
+      expect(project.hasRunnerTarget, isTrue);
+      expect(project.schemes.single.buildsRunner, isTrue);
+    });
+
+    test('a scheme builds Runner only through the template id, as Flutter reads it', () {
+      write('Runner.xcodeproj/project.pbxproj',
+          _pbxproj.replaceAll('97C146ED1CF9000F007C117D', '97C146ED1CF9000F007C1000'));
+      write(
+          'Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme',
+          '<Scheme><BuildableReference BlueprintIdentifier = "97C146ED1CF9000F007C1000" BlueprintName = "Runner">'
+              '</BuildableReference></Scheme>');
+      final project = readXcodeProject(dir, ApplePlatform.ios);
+      expect(project.hasRunnerTarget, isFalse);
+      expect(project.schemes.single.buildsRunner, isFalse);
     });
   });
 }

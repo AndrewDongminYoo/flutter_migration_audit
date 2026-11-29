@@ -13,8 +13,12 @@ const rulesVerifiedAgainst = 'Flutter 3.50.0';
 /// Where one platform of the app stands in the migration.
 enum MigrationStage {
   noXcodeProject('no Xcode project'),
+  severalXcodeProjects('more than one Xcode project; the one Flutter uses is not known'),
   podfileOnly('Podfile present; Swift Package Manager integration not started'),
   podfileAndSwiftPm('Podfile present; Swift Package Manager integration started'),
+  podfileAndUnknownIntegration(
+      'Podfile present; whether Swift Package Manager integration started is not known (no app target with the '
+      'Flutter template id)'),
   noPodfile('no Podfile');
 
   const MigrationStage(this.label);
@@ -54,22 +58,39 @@ String _dirName(ApplePlatform p) => p == ApplePlatform.ios ? 'ios' : 'macos';
 PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
   final dir = _dirName(platform);
   final platformDir = Directory('${appDir.path}/$dir');
-  if (!Directory('${platformDir.path}/Runner.xcodeproj').existsSync()) {
+  // Flutter uses the `.xcodeproj` in the platform directory, whatever its name.
+  final names = xcodeProjectNames(platformDir);
+  if (names.isEmpty) {
     return PlatformAudit(platform: platform, stage: MigrationStage.noXcodeProject, findings: const []);
   }
-  final project = readXcodeProject(platformDir, platform);
+  if (names.length > 1) {
+    return PlatformAudit(
+      platform: platform,
+      stage: MigrationStage.severalXcodeProjects,
+      findings: [_severalProjectsFinding(dir, names)],
+    );
+  }
+  final project = readXcodeProject(platformDir, platform, name: names.single);
+  final projectPath = '$dir/${project.name}.xcodeproj';
   final shown = XcodeProject(
-    pbxprojPath: '$dir/Runner.xcodeproj/project.pbxproj',
+    name: project.name,
+    pbxprojPath: '$projectPath/project.pbxproj',
     configurations: project.configurations,
     schemes: project.schemes,
+    hasRunnerTarget: project.hasRunnerTarget,
   );
   final podfile = File('${platformDir.path}/Podfile');
+  // Without the app target that Flutter's migration looks for, the tool cannot
+  // tell which target is the app, so whether integration started is not known.
+  final noRunnerTarget = project.hasRunnerTarget == false;
   final anyMigrated = project.schemes.any((s) => s.buildsRunner && s.migrated);
   final stage = !podfile.existsSync()
       ? MigrationStage.noPodfile
-      : anyMigrated
-          ? MigrationStage.podfileAndSwiftPm
-          : MigrationStage.podfileOnly;
+      : noRunnerTarget
+          ? MigrationStage.podfileAndUnknownIntegration
+          : anyMigrated
+              ? MigrationStage.podfileAndSwiftPm
+              : MigrationStage.podfileOnly;
 
   final findings = <Finding>[];
   TemplateMatch? match;
@@ -80,9 +101,13 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
       ..addAll(podfileFindings(file: '$dir/Podfile', platform: platform, match: match, project: shown));
   }
 
-  // Every scheme is checked at every stage: whether a flavor exists is read
-  // from the Xcode project, not from the Podfile.
-  findings.addAll(_schemeFindings(dir, platform, project));
+  if (noRunnerTarget) {
+    findings.add(_runnerTargetFinding(projectPath, platform));
+  } else {
+    // Every scheme is checked at every stage: whether a flavor exists is read
+    // from the Xcode project, not from the Podfile.
+    findings.addAll(_schemeFindings(projectPath, platform, project));
+  }
   if (stage == MigrationStage.noPodfile) {
     findings.addAll(_xcconfigFindings(dir, platformDir));
   }
@@ -100,7 +125,41 @@ Finding _pluginsFinding(String file) => Finding(
       sources: const ['cocoapods-fallback', 'all-plugins-support-spm'],
     );
 
-List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject project) {
+Finding _severalProjectsFinding(String dir, List<String> names) => Finding(
+      rule: 'xcode-project-ambiguous',
+      file: dir,
+      verdict: Verdict.needsCheck,
+      title: 'More than one Xcode project in $dir',
+      detail: 'Flutter uses the first .xcodeproj that it lists in $dir, and this directory has '
+          '${names.map((n) => '$n.xcodeproj').join(', ')}. The tool cannot tell which one Flutter uses, so it does '
+          'not audit this platform. Keep only the project of the app.',
+      verification: '$dir has one .xcodeproj.',
+      sources: const ['host-app-project-name'],
+    );
+
+Finding _runnerTargetFinding(String projectPath, ApplePlatform platform) {
+  final id = flutterRunnerTargetId(platform);
+  return Finding(
+    rule: 'runner-target-not-found',
+    file: '$projectPath/project.pbxproj',
+    verdict: Verdict.needsCheck,
+    title: 'No app target with the id of the Flutter template',
+    detail: "When Flutter's Swift Package Manager migration has to add the integration, it finds the app target by "
+        'the id $id, not by name, and this project has no native target with that id. The migration then stops '
+        "with an error, and the integration must be added by hand as Flutter's manual steps describe. If the scheme "
+        'and the project are already migrated, Flutter skips the migration and this does not apply. The tool '
+        'cannot tell which target is the app, so it does not check the schemes.',
+    verification: 'The app target has Swift Package Manager integration (added by Flutter or by hand), and the app '
+        'builds.',
+    sources: [
+      platform == ApplePlatform.ios ? 'runner-target-id-ios' : 'runner-target-id-macos',
+      'migration-needs-runner-reference',
+      'migration-skips-migrated-project',
+    ],
+  );
+}
+
+List<Finding> _schemeFindings(String projectPath, ApplePlatform platform, XcodeProject project) {
   final configOnly =
       platform == ApplePlatform.ios ? 'flutter build ios --config-only' : 'flutter build macos --config-only';
   final ios = platform == ApplePlatform.ios;
@@ -125,7 +184,7 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
   for (final s in runnerSchemes.where((s) => s.markerElsewhere)) {
     findings.add(Finding(
       rule: 'scheme-marker-without-pre-action',
-      file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes/${s.name}.xcscheme',
+      file: '$projectPath/xcshareddata/xcschemes/${s.name}.xcscheme',
       verdict: Verdict.needsCheck,
       title: "Scheme '${s.name}' names $marker but has no prepare pre-action",
       detail: 'Flutter counts a scheme as migrated when $marker occurs anywhere in it, so a Flutter command will not '
@@ -144,7 +203,7 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
     final command = s.name == 'Runner' ? configOnly : '$configOnly --flavor ${s.name}';
     findings.add(Finding(
       rule: 'scheme-not-migrated',
-      file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes/${s.name}.xcscheme',
+      file: '$projectPath/xcshareddata/xcschemes/${s.name}.xcscheme',
       verdict: Verdict.affected,
       title: "Scheme '${s.name}' has no Swift Package Manager pre-action",
       detail: 'Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it '
@@ -158,7 +217,7 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
   if (migrated.isNotEmpty) {
     findings.add(Finding(
       rule: 'scheme-migrated',
-      file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes',
+      file: '$projectPath/xcshareddata/xcschemes',
       verdict: Verdict.notAffected,
       title: 'Schemes with the Swift Package Manager pre-action: ${migrated.join(', ')}',
       detail: 'These schemes already run the "Run Prepare Flutter Framework Script" pre-action.',
@@ -168,7 +227,7 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
   if (others.isNotEmpty) {
     findings.add(Finding(
       rule: 'scheme-without-runner',
-      file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes',
+      file: '$projectPath/xcshareddata/xcschemes',
       verdict: Verdict.notAffected,
       title: 'Schemes that do not build the Runner target: ${others.join(', ')}',
       detail: "Flutter's Swift Package Manager migration adds the pre-action only to a scheme that has a "

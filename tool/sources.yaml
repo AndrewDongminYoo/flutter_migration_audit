@@ -55,6 +55,13 @@ documents:
     live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart
     live_raw: https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart
 
+  flutter-tools-xcode-project:
+    title: flutter_tools Xcode-based project (Flutter 3.50.0)
+    pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/xcode_project.dart
+    pinned_raw: https://raw.githubusercontent.com/flutter/flutter/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/xcode_project.dart
+    live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/xcode_project.dart
+    live_raw: https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/xcode_project.dart
+
   cocoapods-podfile-dsl:
     title: CocoaPods Podfile DSL
     pinned: https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb
@@ -129,6 +136,22 @@ sources:
   migration-reads-one-scheme:
     document: flutter-tools-spm-migration
     quote: final String? scheme = projectInfo.schemeFor(_buildInfo);
+
+  host-app-project-name:
+    document: flutter-tools-xcode-project
+    quote: final Directory? xcodeProjectDirectory = _xcodeDirectoryWithExtension('.xcodeproj');
+
+  runner-target-id-ios:
+    document: flutter-tools-spm-migration
+    quote: static const _iosRunnerNativeTargetIdentifier = '97C146ED1CF9000F007C117D';
+
+  runner-target-id-macos:
+    document: flutter-tools-spm-migration
+    quote: static const _macosRunnerNativeTargetIdentifier = '33CC10EC2044A3C60003C045';
+
+  migration-skips-migrated-project:
+    document: flutter-tools-spm-migration
+    quote: if (isSchemeMigrated && isPbxprojMigrated && isOptionalFilesMigrated) {
 
   migration-needs-runner-reference:
     document: flutter-tools-spm-migration
