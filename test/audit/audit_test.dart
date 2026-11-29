@@ -176,8 +176,8 @@ void main() {
       expect(f.action, contains('--flavor MaidKit'));
     });
 
-    // Solsynth/MaidKit: the app target and its test target use the new name
-    // in the Podfile too.
+    // A public app (see #59): the app target and its test target use the new
+    // name in the Podfile too.
     String maidKitPodfile() => template
         .replaceFirst("target 'Runner' do", "target 'MaidKit' do")
         .replaceFirst("target 'RunnerTests' do", "target 'MaidKitTests' do");
