@@ -90,6 +90,25 @@ void main() {
       expect(rule('xcconfig-pods-include'), isEmpty);
     });
 
+    test('an xcodeproj import in the Runner block does not swallow a later pod', () {
+      final podfile =
+          template.replaceFirst("target 'Runner' do", "target 'Runner' do\n  require 'xcodeproj'\n  pod 'Nimble'");
+      app
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      expect(rule('podfile-xcodeproj-script').single.lines, hasLength(1));
+      expect(rule('podfile-target-pods').single.title, contains("target 'Runner': Nimble"));
+    });
+
+    test('a hand-written comment needs a check and gives no action', () {
+      app
+        ..iosProject()
+        ..write('ios/Podfile', insertAfter(template, 'flutter_ios_podfile_setup', ['', '# a hand-written note', '']));
+      final f = rule('podfile-comment').single;
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.action, isNull);
+    });
+
     test('a top-level xcodeproj import does not swallow a later pod', () {
       final podfile = insertAfter(template, 'flutter_ios_podfile_setup', ["require 'xcodeproj'"])
           .replaceFirst("target 'Runner' do", "target 'Runner' do\n  pod 'Nimble'");

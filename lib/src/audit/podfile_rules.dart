@@ -103,9 +103,11 @@ Map<int, String> _classify(List<MatchedLine> changed, bool Function(MatchedLine,
       key = 'deployment-floor';
     } else if (t.contains("require 'xcodeproj'") || t.contains('Xcodeproj::')) {
       key = 'xcodeproj-script';
-      // A top-level `require 'xcodeproj'` is one line; code after it is not
-      // part of a script.
-      if (line.blocks.isNotEmpty && !t.contains('.save')) scriptBlocks = line.blocks;
+      // A script runs in a `pre_install` or `post_install` hook. Elsewhere,
+      // such as at the top level or in a target block, the line is one line
+      // and code after it is not part of a script.
+      final inHook = line.blocks.any((b) => b.startsWith('post_install') || b.startsWith('pre_install'));
+      if (inHook && !t.contains('.save')) scriptBlocks = line.blocks;
     } else if (_podLine.hasMatch(t) && targets.isNotEmpty && _flutterTargets.contains(targets.last)) {
       // The innermost target block gets the pod: a pod in the RunnerTests
       // block inside the Runner block is for RunnerTests.
@@ -347,9 +349,10 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
         rule: 'podfile-comment',
         file: file,
         lines: lines,
-        verdict: Verdict.notAffected,
+        verdict: Verdict.needsCheck,
         title: 'Comment',
-        detail: 'A comment that no Flutter template has. It goes away with the Podfile.',
+        detail: 'A comment that no Flutter template has and no code next to it. The tool has no source on comments, so '
+            'it cannot say more. Read it: it may describe a hand edit elsewhere that must be removed with CocoaPods.',
         sources: const ['manual-podfile-edits'],
       );
     case 'drift':

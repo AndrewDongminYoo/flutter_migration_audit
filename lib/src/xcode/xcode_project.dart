@@ -262,7 +262,9 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
     File fileAt(String p) => File(p.startsWith('/') ? p : '$projectRoot/$p');
     final file = fileAt(path);
     if (!file.existsSync()) return unknown;
-    final dir = path.contains('/') ? path.substring(0, path.lastIndexOf('/')) : '';
+    // The directory of [path] with its trailing `/`: `Flutter/` or `/` for a
+    // file at the root.
+    final dir = path.substring(0, path.lastIndexOf('/') + 1);
     final List<String> lines;
     try {
       lines = file.readAsLinesSync();
@@ -276,15 +278,17 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
       if (include != null) {
         final target = include[2]!;
         // An include path is relative to the including file, unless absolute.
-        final included = target.startsWith('/') ? target : (dir.isEmpty ? target : '$dir/$target');
+        final included = target.startsWith('/') ? target : '$dir$target';
         final optional = include[1] != null;
         if (optional && !fileAt(included).existsSync()) continue;
         final fromInclude = fromXcconfig(included, depth + 1);
-        if (fromInclude != null) value = fromInclude;
+        // Once unknown, the value stays unknown: a later plain assignment
+        // does not undo a conditional one, which still applies to some builds.
+        if (fromInclude != null && !identical(value, unknown)) value = fromInclude;
         continue;
       }
       final assignment = RegExp('^${RegExp.escape(key)}((?:\\[[^\\]]*\\])+)?\\s*=\\s*(.*)\$').firstMatch(line);
-      if (assignment != null) {
+      if (assignment != null && !identical(value, unknown)) {
         // A conditional setting (`KEY[sdk=...]`) applies to some builds only.
         value = assignment[1] != null ? unknown : assignment[2]!.trim();
       }
@@ -313,7 +317,7 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
         final path = filePath(base);
         xcconfig = path == null ? unknown : fromXcconfig(path, 0);
       }
-      result[name] = [own is String ? own : null, xcconfig];
+      result[name] = [identical(own, unknown) ? unknown : (own is String ? own : null), xcconfig];
     }
     return result;
   }

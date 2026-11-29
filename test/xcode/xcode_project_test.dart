@@ -176,6 +176,20 @@ void main() {
       expect(debugOf(projectWith('#include "${shared.path}/Shared.xcconfig"\n')).deploymentTarget, '14.0');
     });
 
+    test('a conditional setting stays unknown after a later plain assignment', () {
+      final dir = projectWith('IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*] = 13.0\nIPHONEOS_DEPLOYMENT_TARGET = 16.0\n');
+      expect(debugOf(dir).isNumeric, isFalse);
+    });
+
+    test('a conditional setting in the target is not replaced by the project value', () {
+      // Runner's Debug has no plain value; the project's Debug says 13.0.
+      final qualified = _pbxproj.replaceFirst(
+        'PRODUCT_BUNDLE_IDENTIFIER = com.example.app;',
+        'PRODUCT_BUNDLE_IDENTIFIER = com.example.app; "IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*]" = 12.0;',
+      );
+      expect(runnerConfigurations(qualified, ApplePlatform.ios)!.first.isNumeric, isFalse);
+    });
+
     test('a setting with more than one qualifier makes the value unknown', () {
       final dir = projectWith('IPHONEOS_DEPLOYMENT_TARGET[sdk=iphoneos*][arch=arm64] = 13.0\n');
       expect(debugOf(dir).isNumeric, isFalse);
