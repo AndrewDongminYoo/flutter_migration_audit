@@ -152,6 +152,13 @@ So the matcher labels such lines `drift`, but every line that the closest templa
 The same check corrected the survey in the design table: the macOS template from `3.10.0` to `3.27.0` contains `platform :osx, '10.14'` and `use_modular_headers!`, and the iOS templates of that range contain `use_modular_headers!` too.
 The "Seen in" counts of the design table came from a diff against the `3.35.0` template only, so several of the 6 `use_modular_headers!` lines were template lines, not hand edits.
 
+## Correction, 2026-11-29: scheme migration test at 3.50.0 (step 6)
+
+Step 6 asked to confirm the scheme migration logic at tag `3.50.0` before writing the check.
+It differs from `3.35.0`: `_isSchemeMigrated` no longer looks for the title `Run Prepare Flutter Framework Script`; it returns true when the scheme contains `xcode_backend.sh` or `macos_assemble.sh`.
+The migration still reads one scheme only (`projectInfo.schemeFor(_buildInfo)`), and the pre-action it adds still has that title and runs `xcode_backend.sh prepare` (iOS) or `macos_assemble.sh prepare` (macOS).
+So the flavor scheme check uses the `3.50.0` test, and the design's "Flavor schemes" section, which quotes the `3.35.0` test, is superseded on this point.
+
 ## Out of this plan
 
 - Publishing to pub.dev (read the Flutter brand guidelines first; ask before publishing). The first version is published by hand with `dart pub publish`; automated publishing over OIDC with tag pattern `v{{version}}` is set up in the pub.dev admin page after that.

@@ -1,0 +1,116 @@
+# Sources that rules cite. Edit this file, then run
+#   dart run tool/generate_sources.dart
+# to write lib/src/data/sources.g.dart, and
+#   dart run tool/check_sources.dart
+# to confirm that every quote occurs in its document.
+#
+# A document has:
+#   pinned / pinned_raw: the file at a fixed commit (null when the publisher
+#     has no versioned source, as for Apple's documentation).
+#   live / live_raw: the page for readers, and the current text behind it.
+# The check compares text after collapsing runs of whitespace, so a quote may
+# span line breaks of the source.
+
+documents:
+  flutter-spm-app-developers:
+    title: Swift Package Manager for app developers
+    pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+    pinned_raw: https://raw.githubusercontent.com/flutter/website/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+    live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
+    live_raw: https://raw.githubusercontent.com/flutter/website/main/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+
+  flutter-tools-spm-migration:
+    title: flutter_tools SwiftPM integration migration (Flutter 3.50.0)
+    pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+    pinned_raw: https://raw.githubusercontent.com/flutter/flutter/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+    live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+    live_raw: https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
+
+  flutter-tools-cocoapods:
+    title: flutter_tools CocoaPods setup (Flutter 3.50.0)
+    pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/macos/cocoapods.dart
+    pinned_raw: https://raw.githubusercontent.com/flutter/flutter/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/macos/cocoapods.dart
+    live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/macos/cocoapods.dart
+    live_raw: https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/macos/cocoapods.dart
+
+  cocoapods-podfile-dsl:
+    title: CocoaPods Podfile DSL
+    pinned: https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb
+    pinned_raw: https://raw.githubusercontent.com/CocoaPods/Core/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb
+    live: https://guides.cocoapods.org/syntax/podfile.html
+    live_raw: https://raw.githubusercontent.com/CocoaPods/Core/master/lib/cocoapods-core/podfile/dsl.rb
+
+  apple-add-package-dependencies:
+    title: Adding package dependencies to your app (Apple Developer Documentation)
+    pinned: null
+    pinned_raw: null
+    live: https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app
+    live_raw: https://developer.apple.com/tutorials/data/documentation/xcode/adding-package-dependencies-to-your-app.json
+
+sources:
+  manual-podfile-edits:
+    document: flutter-spm-app-developers
+    quote: >-
+      If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins,
+      you must manually remove those changes.
+
+  all-plugins-support-spm:
+    document: flutter-spm-app-developers
+    quote: Ensure that all plugins in your project support Swift Package Manager before removing CocoaPods.
+
+  remove-pods-xcconfig-includes:
+    document: flutter-spm-app-developers
+    quote: >-
+      remove any `#include` lines referencing `Pods/Target Support Files` or CocoaPods `.xcconfig` files if they are
+      still present.
+
+  raise-minimum-deployments:
+    document: flutter-spm-app-developers
+    quote: Increase your app's target **Minimum Deployments**.
+
+  regenerate-ios-config:
+    document: flutter-spm-app-developers
+    quote: >-
+      If you updated your iOS app's **Minimum Deployments**, regenerate the iOS project's configuration files:
+
+  regenerate-macos-config:
+    document: flutter-spm-app-developers
+    quote: >-
+      If you updated your macOS app's **Minimum Deployments**, regenerate the macOS project's configuration files:
+
+  higher-os-version-error:
+    document: flutter-spm-app-developers
+    quote: >-
+      Target Integrity (Xcode): The package product 'plugin_name_ios' requires minimum platform version 14.0 for the
+      iOS platform, but this target supports 12.0
+
+  migration-reads-one-scheme:
+    document: flutter-tools-spm-migration
+    quote: final String? scheme = projectInfo.schemeFor(_buildInfo);
+
+  scheme-migrated-ios:
+    document: flutter-tools-spm-migration
+    quote: schemeInfo.schemeContent.contains('xcode_backend.sh')
+
+  scheme-migrated-macos:
+    document: flutter-tools-spm-migration
+    quote: schemeInfo.schemeContent.contains('macos_assemble.sh')
+
+  existing-podfile-kept:
+    document: flutter-tools-cocoapods
+    quote: >-
+      if (podfile.existsSync()) { addPodsDependencyToFlutterXcconfig(xcodeProject); return; }
+
+  podfile-platform:
+    document: cocoapods-podfile-dsl
+    quote: Specifies the platform for which a static library should be built.
+
+  modular-headers:
+    document: cocoapods-podfile-dsl
+    quote: Use modular headers for all CocoaPods static libraries.
+
+  add-package-to-target:
+    document: apple-add-package-dependencies
+    quote: >-
+      You can also navigate to your target’s General pane, and in the “Frameworks, Libraries, and Embedded Content”
+      section, click the + button, select Add Other, and choose Add Package Dependency.
