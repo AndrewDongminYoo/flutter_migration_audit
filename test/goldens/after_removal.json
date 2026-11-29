@@ -16,7 +16,7 @@
           "file": "ios/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme",
           "lines": [],
           "title": "Scheme 'Runner' has no Swift Package Manager pre-action",
-          "detail": "Flutter adds the \"Run Prepare Flutter Framework Script\" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails to link the plugins.",
+          "detail": "Flutter adds the \"Run Prepare Flutter Framework Script\" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.",
           "action": "With Swift Package Manager turned on, run `flutter build ios --config-only`.",
           "verification": "The scheme file now contains `xcode_backend.sh`.",
           "sources": [

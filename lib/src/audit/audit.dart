@@ -125,7 +125,7 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
       title: "Scheme '${s.name}' has no Swift Package Manager pre-action",
       detail: 'Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it '
           'runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started '
-          'from Xcode with this scheme fails to link the plugins.',
+          "from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.",
       action: 'With Swift Package Manager turned on, run `$command`.',
       verification: 'The scheme file now contains `$marker`.',
       sources: sources,

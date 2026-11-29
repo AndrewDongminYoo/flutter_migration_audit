@@ -21,14 +21,14 @@ iOS: Podfile present; Swift Package Manager integration started
 
   [affected] ios/Runner.xcodeproj/xcshareddata/xcschemes/production.xcscheme
     Scheme 'production' has no Swift Package Manager pre-action
-    Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails to link the plugins.
+    Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.
     Action: With Swift Package Manager turned on, run `flutter build ios --config-only --flavor production`.
     Check: The scheme file now contains `xcode_backend.sh`.
     Sources: [6] [7] [8] [9]
 
   [affected] ios/Runner.xcodeproj/xcshareddata/xcschemes/staging.xcscheme
     Scheme 'staging' has no Swift Package Manager pre-action
-    Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails to link the plugins.
+    Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.
     Action: With Swift Package Manager turned on, run `flutter build ios --config-only --flavor staging`.
     Check: The scheme file now contains `xcode_backend.sh`.
     Sources: [6] [7] [8] [9]
