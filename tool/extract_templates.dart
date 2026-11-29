@@ -125,7 +125,7 @@ List<TemplateFile> _templateFiles(String repo, ReleaseTag tag) {
 String _git(String repo, List<String> args) {
   final result = Process.runSync('git', ['-C', repo, ...args]);
   if (result.exitCode != 0) {
-    throw StateError('git ${args.first} failed: ${result.stderr}');
+    throw StateError('git ${args.join(' ')} failed: ${result.stderr}');
   }
   return result.stdout as String;
 }
