@@ -7,7 +7,7 @@ Methods (2 x 2, plus the experiments in docs/retrieval-comparison.md):
   embedding+version    dense search restricted to the target snapshot
 
 The multilingual run (#15) asks the same questions in English and Korean
-(eval/questions_ko.jsonl) and adds two multilingual embedding models.
+(eval/questions_ko.jsonl) and adds three multilingual embedding models.
 
 Scoring rules (gold chunk, wrong version) live in fma.evalset.
 
@@ -25,7 +25,7 @@ import json
 from pathlib import Path
 
 from fma.corpus import Chunk, Index, load_chunks
-from fma.dense import MODEL, Dense
+from fma.dense import GEMMA, MODEL, Dense
 from fma.evalset import (
     RRF_DEPTH,
     TARGET,
@@ -48,11 +48,18 @@ ML_OUT = OUT / "multilingual"
 TOP_K = 10
 
 # Multilingual embedding models (#15). MiniLM costs about the same as MODEL
-# but reads only 128 tokens; mpnet reads 512 tokens, as MODEL does.
+# but reads only 128 tokens; mpnet reads 512 tokens, as MODEL does. Both are
+# paraphrase models.
 ML_MODELS = {
     "minilm": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
     "mpnet": "sentence-transformers/paraphrase-multilingual-mpnet-base-v2",
 }
+# A multilingual model trained for retrieval, with task prefixes (#46, see
+# fma.dense.query_text). A first timing under heavy load estimated 9.5 hours
+# for the whole corpus, so only the target snapshot is embedded and only the
+# +version method is compared. Scores are per section, so this ranks like a
+# filtered full index.
+TARGET_ONLY_MODELS = {"gemma": GEMMA}
 LANGUAGES = {"en": "영어 질문", "ko": "한국어 질문"}
 
 
@@ -231,15 +238,20 @@ def render(rows, summary, names) -> str:
 
 
 def render_multilingual(runs, names) -> str:
-    models = ", ".join(
-        f"`{name}`은 `{model}`"
-        for name, model in {"embedding": MODEL, **ML_MODELS}.items()
-    )
+    models = {"embedding": MODEL, **ML_MODELS, **TARGET_ONLY_MODELS}
     out = [
         "# 다국어 검색 비교",
         "",
-        f"같은 질문 15개를 영어와 한국어로 묻고, 같은 정답으로 채점했습니다. 목표 버전 스냅샷은 `{TARGET}`입니다. "
-        f"임베딩 모델은 {models}입니다. BM25는 `fma.corpus.Index`입니다.",
+        f"같은 질문 15개를 영어와 한국어로 묻고, 같은 정답으로 채점했습니다. 목표 버전 스냅샷은 `{TARGET}`이고, "
+        "BM25는 `fma.corpus.Index`입니다. 방식 이름에 들어간 임베딩 모델은 다음과 같습니다.",
+        "",
+        *(f"- `{name}`: `{model}`" for name, model in models.items()),
+        "",
+        *(
+            f"`{name}+version` 열은 목표 버전 스냅샷만 임베딩한 인덱스로 계산했습니다. "
+            f"그래서 필터가 없는 `{name}` 열은 없습니다."
+            for name in TARGET_ONLY_MODELS
+        ),
         "",
     ]
     for lang, label in LANGUAGES.items():
@@ -320,6 +332,10 @@ def main() -> None:
     }
     for name, model in ML_MODELS.items():
         ml_methods |= with_version(name, Dense(chunks, model=model).search, target)
+    target_chunks = [c for c in chunks if c.snapshot_id == TARGET]
+    for name, model in TARGET_ONLY_MODELS.items():
+        search = Dense(target_chunks, model=model).search
+        ml_methods[f"{name}+version"] = lambda q, search=search: search(q, top_k=TOP_K)
     names = list(ml_methods)
     runs = {}
     for lang, qs in (("en", questions), ("ko", load_questions_ko())):
@@ -329,7 +345,8 @@ def main() -> None:
         ML_OUT / "results.json",
         {
             "target": TARGET,
-            "models": {"embedding": MODEL, **ML_MODELS},
+            "models": {"embedding": MODEL, **ML_MODELS, **TARGET_ONLY_MODELS},
+            "target_only_models": sorted(TARGET_ONLY_MODELS),
             "top_k": TOP_K,
             **runs,
         },

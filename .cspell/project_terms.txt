@@ -5,6 +5,7 @@ BAAI
 capsys
 CLDR
 conftest
+embeddinggemma
 endtemplate
 evalset
 fastembed
