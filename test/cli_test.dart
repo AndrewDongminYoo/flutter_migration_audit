@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:test/test.dart';
@@ -74,7 +75,12 @@ void main() {
         addTearDown(app.delete);
         final result = await run(['--input', app.dir.path, if (json) '--json']);
         expect(result.exitCode, 0, reason: '${result.stderr}');
-        final output = (result.stdout as String).replaceAll(app.dir.path, '<app>');
+        // JSON escapes the backslashes of a Windows path, so replace the
+        // encoded form there (without its quotes, as the path can start a
+        // longer string).
+        final encoded = jsonEncode(app.dir.path);
+        final path = json ? encoded.substring(1, encoded.length - 1) : app.dir.path;
+        final output = (result.stdout as String).replaceAll(path, '<app>');
         expectGolden('$name.${json ? 'json' : 'txt'}', output);
       });
     }
