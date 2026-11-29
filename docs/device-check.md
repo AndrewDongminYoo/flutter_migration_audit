@@ -32,7 +32,7 @@ top 여백은 모든 경우에 50.3이었습니다.
 error: style attribute 'android:attr/windowOptOutEdgeToEdgeEnforcement' not found.
 ```
 
-그래서 3.24에서 미리 opt-out을 넣어 둔 앱은 compileSdk를 35 이상으로 올려야 합니다. 비교 이미지의 `player_opt_out-3.24.5-compileSdk35`는 compileSdk만 35로 바꾼 빌드이고(targetSdk는 34), 화면은 3.24.5 `player_default`와 같았습니다. Flutter의 breaking change 문서는 이 조건을 언급하지 않고, CLI도 compileSdk를 읽지 않습니다. CLI가 이 조건을 다룰지는 #49에서 정합니다.
+그래서 3.24에서 미리 opt-out을 넣어 둔 앱은 compileSdk를 35 이상으로 올려야 합니다. 비교 이미지의 `player_opt_out-3.24.5-compileSdk35`는 compileSdk만 35로 바꾼 빌드이고(targetSdk는 34), 화면은 3.24.5 `player_default`와 같았습니다. Flutter의 breaking change 문서는 이 조건을 언급하지 않고, CLI도 compileSdk를 읽지 않습니다. 판단마다 공식 문서 근거를 다는 CLI의 원칙에 따라, 근거 문서가 없는 이 조건은 CLI에서 다루지 않기로 했습니다(#49).
 
 CLI 판단(`fma audit --from 3.24.5 --to 3.27.1`)과 비교한 결과입니다.
 
