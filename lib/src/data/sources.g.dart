@@ -156,6 +156,10 @@ const sources = <String, Source>{
       id: 'migration-reads-one-scheme',
       document: _flutterToolsSpmMigration,
       quote: 'final String? scheme = projectInfo.schemeFor(_buildInfo);'),
+  'migration-needs-runner-reference': Source(
+      id: 'migration-needs-runner-reference',
+      document: _flutterToolsSpmMigration,
+      quote: 'if (ref.getAttribute(\'BlueprintIdentifier\') == _runnerNativeTargetIdentifier) {'),
   'scheme-migrated-ios': Source(
       id: 'scheme-migrated-ios',
       document: _flutterToolsSpmMigration,

@@ -167,7 +167,9 @@ A cross-review of the branch found five cases where the tool would give a wrong 
 - Only schemes that build the Runner target get a Flutter command. Flutter's migration copies the Runner `BuildableReference` from the scheme (`_migrateScheme` at `3.50.0`), so a scheme that builds only an app extension is listed as not checked.
 - A scheme counts as migrated only when a build pre-action runs `xcode_backend.sh prepare` (or `macos_assemble.sh prepare`). Flutter itself counts any occurrence of the script name, so a scheme that names it elsewhere gets `needs check`: a Flutter command would skip it.
 - `pod('Name')` counts as a pod like `pod 'Name'`.
-- A Runner deployment target of `$(inherited)` takes the project-level value; any other value that is not a version number gives `needs check` instead of being compared as 0.
+- The Runner deployment target is resolved as Xcode does: target settings, the target's base `.xcconfig` with its `#include` files, project settings, the project's base `.xcconfig`; `$(inherited)` passes to the next level. A missing `.xcconfig`, a conditional setting, or any value that is not a version number gives `needs check` instead of being compared as 0.
+- A pre-action counts only when its decoded script calls the backend script with `prepare` as its argument; the two words in separate commands do not count.
+- Scheme attributes match with or without spaces around `=`. Whether a scheme builds Runner follows Flutter's own test: a `BuildableReference` with the Runner id anywhere in the scheme (`_migrateScheme` at `3.50.0`), not only in `BuildActionEntries`.
 
 Flutter's manual migration steps say "The following steps must be completed for each flavor." (the include file `migrate-ios-project-manually.md`), which is now a source of the scheme findings.
 

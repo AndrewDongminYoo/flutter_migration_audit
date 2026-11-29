@@ -130,6 +130,10 @@ sources:
     document: flutter-tools-spm-migration
     quote: final String? scheme = projectInfo.schemeFor(_buildInfo);
 
+  migration-needs-runner-reference:
+    document: flutter-tools-spm-migration
+    quote: if (ref.getAttribute('BlueprintIdentifier') == _runnerNativeTargetIdentifier) {
+
   scheme-migrated-ios:
     document: flutter-tools-spm-migration
     quote: schemeInfo.schemeContent.contains('xcode_backend.sh')

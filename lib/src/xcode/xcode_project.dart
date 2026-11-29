@@ -71,7 +71,7 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
   if (pbxproj.existsSync()) {
     try {
       final source = pbxproj.readAsStringSync();
-      configurations = runnerConfigurations(source, platform);
+      configurations = runnerConfigurations(source, platform, projectRoot: platformDir.path);
       runnerId = runnerTargetId(source);
     } on FormatException {
       configurations = null;
@@ -98,13 +98,18 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
 /// `project.pbxproj`; without it, `BlueprintName = "Runner"` stands in.
 SchemeFile readScheme(String name, String path, String content, ApplePlatform platform, {String? runnerId}) {
   final marker = platform == ApplePlatform.ios ? 'xcode_backend.sh' : 'macos_assemble.sh';
+  // The backend script called with `prepare` as its argument, as Flutter
+  // writes it: `.../xcode_backend.sh" prepare` or `.../macos_assemble.sh prepare`.
+  final prepareCall = RegExp('${RegExp.escape(marker)}["\']?\\s+prepare\\b');
   final buildAction = RegExp(r'<BuildAction\b.*?</BuildAction>', dotAll: true).firstMatch(content)?[0] ?? '';
   final preActions = RegExp(r'<PreActions>.*?</PreActions>', dotAll: true).firstMatch(buildAction)?[0] ?? '';
-  final scripts = RegExp(r'scriptText\s*=\s*"([^"]*)"').allMatches(preActions).map((m) => m[1]!);
-  final migrated = scripts.any((s) => s.contains(marker) && s.contains('prepare'));
+  final scripts = RegExp(r'scriptText\s*=\s*"([^"]*)"').allMatches(preActions).map((m) => _decodeXml(m[1]!));
+  final migrated = scripts.any(prepareCall.hasMatch);
+  // Flutter's migration looks for a BuildableReference with the Runner id
+  // anywhere in the scheme, so this does too.
   final buildsRunner = runnerId != null
-      ? content.contains('BlueprintIdentifier = "$runnerId"')
-      : content.contains('BlueprintName = "Runner"');
+      ? RegExp('BlueprintIdentifier\\s*=\\s*"${RegExp.escape(runnerId)}"').hasMatch(content)
+      : RegExp(r'BlueprintName\s*=\s*"Runner"').hasMatch(content);
   return SchemeFile(
     name: name,
     path: path,
@@ -113,6 +118,14 @@ SchemeFile readScheme(String name, String path, String content, ApplePlatform pl
     markerElsewhere: !migrated && content.contains(marker),
   );
 }
+
+String _decodeXml(String text) => text
+    .replaceAll('&quot;', '"')
+    .replaceAll('&apos;', "'")
+    .replaceAll('&#10;', '\n')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&');
 
 /// The id of the native target named `Runner`, or null.
 String? runnerTargetId(String pbxprojSource) {
@@ -128,7 +141,14 @@ String? runnerTargetId(String pbxprojSource) {
 
 /// The build configurations of the native target named `Runner`, with their
 /// deployment targets. Returns null when the project has no such target.
-List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatform platform) {
+///
+/// A value is looked up as Xcode resolves it: the target's build settings,
+/// then the target's base `.xcconfig` (with its `#include` files), then the
+/// project's build settings, then the project's base `.xcconfig`. A level that
+/// says `$(inherited)` passes to the next. The `.xcconfig` levels are read only
+/// when [projectRoot] (the `ios` or `macos` directory) is given; a missing
+/// `.xcconfig` file makes the value unknown rather than skipping the level.
+List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatform platform, {String? projectRoot}) {
   final root = parseOpenStepPlist(pbxprojSource);
   if (root is! Map<String, Object>) throw const FormatException('project.pbxproj is not a dictionary');
   final objects = root['objects'];
@@ -139,33 +159,93 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
     return o is Map<String, Object> ? o : null;
   }
 
-  Map<String, String> settingsByName(Object? listId, String key) {
-    final list = object(listId);
-    final ids = list?['buildConfigurations'];
-    final result = <String, String>{};
+  // Parent group of every object, to build a file reference's path.
+  final parent = <String, String>{};
+  for (final e in objects.entries) {
+    final o = e.value;
+    if (o is Map<String, Object> && o['isa'] == 'PBXGroup' && o['children'] is List<Object>) {
+      for (final child in o['children']! as List<Object>) {
+        if (child is String) parent[child] = e.key;
+      }
+    }
+  }
+
+  /// The path of a file reference relative to [projectRoot], or null when
+  /// the tool cannot place it.
+  String? filePath(Object? id) {
+    final ref = object(id);
+    if (ref == null || id is! String) return null;
+    final parts = <String>[];
+    String? current = id;
+    while (current != null) {
+      final o = object(current);
+      if (o == null) return null;
+      final path = o['path'];
+      final tree = o['sourceTree'];
+      if (path is String) parts.insert(0, path);
+      if (tree == 'SOURCE_ROOT' || (path is String && path.startsWith('/'))) break;
+      if (tree != '<group>') return null;
+      current = parent[current];
+    }
+    return parts.join('/');
+  }
+
+  final key = deploymentTargetSetting(platform);
+  const unknown = Object();
+
+  /// The value of [key] in an `.xcconfig` and its includes: a String, null
+  /// when no line sets it, or [unknown] when a file cannot be read.
+  Object? fromXcconfig(String relative, int depth) {
+    if (projectRoot == null) return null;
+    if (depth > 8) return unknown;
+    final file = File('$projectRoot/$relative');
+    if (!file.existsSync()) return unknown;
+    final dir = relative.contains('/') ? relative.substring(0, relative.lastIndexOf('/')) : '';
+    Object? value;
+    for (final raw in file.readAsLinesSync()) {
+      final line = raw.split('//').first.trim();
+      final include = RegExp(r'^#include(\?)?\s+"([^"]+)"').firstMatch(line);
+      if (include != null) {
+        final target = include[2]!;
+        final path = target.startsWith('/') ? target : (dir.isEmpty ? target : '$dir/$target');
+        final optional = include[1] != null;
+        if (optional && !File('$projectRoot/$path').existsSync()) continue;
+        final included = fromXcconfig(path, depth + 1);
+        if (included != null) value = included;
+        continue;
+      }
+      final assignment = RegExp('^${RegExp.escape(key)}(\\[[^\\]]*\\])?\\s*=\\s*(.*)\$').firstMatch(line);
+      if (assignment != null) {
+        // A conditional setting (`KEY[sdk=...]`) applies to some builds only.
+        value = assignment[1] != null ? unknown : assignment[2]!.trim();
+      }
+    }
+    return value;
+  }
+
+  /// The levels of one configuration list, by configuration name: build
+  /// settings first, then the base `.xcconfig`.
+  Map<String, List<Object?>> levelsByName(Object? listId) {
+    final ids = object(listId)?['buildConfigurations'];
+    final result = <String, List<Object?>>{};
     if (ids is! List<Object>) return result;
     for (final id in ids) {
       final config = object(id);
       final name = config?['name'];
+      if (name is! String) continue;
       final settings = config?['buildSettings'];
-      if (name is String && settings is Map<String, Object>) {
-        final value = settings[key];
-        if (value is String) result[name] = value;
+      final own = settings is Map<String, Object> ? settings[key] : null;
+      final base = config?['baseConfigurationReference'];
+      Object? xcconfig;
+      if (base != null) {
+        final path = filePath(base);
+        xcconfig = path == null ? unknown : fromXcconfig(path, 0);
       }
+      result[name] = [own is String ? own : null, xcconfig];
     }
     return result;
   }
 
-  List<String> namesOf(Object? listId) {
-    final ids = object(listId)?['buildConfigurations'];
-    if (ids is! List<Object>) return const [];
-    return [
-      for (final id in ids)
-        if (object(id)?['name'] case final String name) name,
-    ];
-  }
-
-  final key = deploymentTargetSetting(platform);
   Map<String, Object>? runner;
   Map<String, Object>? project;
   for (final o in objects.values) {
@@ -175,15 +255,21 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
   }
   if (runner == null) return null;
 
-  final targetSettings = settingsByName(runner['buildConfigurationList'], key);
-  final projectSettings = settingsByName(project?['buildConfigurationList'], key);
+  final targetLevels = levelsByName(runner['buildConfigurationList']);
+  final projectLevels = levelsByName(project?['buildConfigurationList']);
+  final names = targetLevels.keys.toList();
   return [
-    for (final name in namesOf(runner['buildConfigurationList']))
-      RunnerConfiguration(
-        name,
-        targetSettings[name] == null || targetSettings[name] == r'$(inherited)'
-            ? projectSettings[name]
-            : targetSettings[name],
-      ),
+    for (final name in names)
+      RunnerConfiguration(name, _resolve([...targetLevels[name]!, ...?projectLevels[name]], unknown)),
   ];
+}
+
+/// The first level that sets a value other than `$(inherited)`. An unknown
+/// level gives a value that no version comparison accepts.
+String? _resolve(List<Object?> levels, Object unknown) {
+  for (final level in levels) {
+    if (identical(level, unknown)) return 'unknown';
+    if (level is String && level != r'$(inherited)') return level;
+  }
+  return null;
 }

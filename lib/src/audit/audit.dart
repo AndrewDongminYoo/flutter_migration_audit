@@ -171,9 +171,9 @@ List<Finding> _schemeFindings(String dir, ApplePlatform platform, XcodeProject p
       file: '$dir/Runner.xcodeproj/xcshareddata/xcschemes',
       verdict: Verdict.notAffected,
       title: 'Schemes that do not build the Runner target: ${others.join(', ')}',
-      detail: "Flutter's Swift Package Manager migration and `--flavor` apply only to schemes that build Runner, so "
-          'these schemes are not checked.',
-      sources: const ['migration-reads-one-scheme'],
+      detail: "Flutter's Swift Package Manager migration adds the pre-action only to a scheme that has a "
+          'BuildableReference to the Runner target, and these schemes have none. The tool does not check them.',
+      sources: const ['migration-needs-runner-reference'],
     ));
   }
   return findings;

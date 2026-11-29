@@ -120,6 +120,35 @@ void main() {
       expect(configs.map((c) => c.deploymentTarget), ['13.0', '15.0', null]);
     });
 
+    test('reads the target xcconfig before the project level, and an unreadable one is unknown', () {
+      final dir = Directory.systemTemp.createTempSync('fma_xcconfig_');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      // The Debug configuration of Runner gets a base xcconfig that includes
+      // another file setting the deployment target.
+      final withBase = _pbxproj
+          .replaceFirst(
+            '97C147061CF9000F007C117D /* Debug */ = {',
+            '97C147061CF9000F007C117D /* Debug */ = { baseConfigurationReference = F1;',
+          )
+          .replaceFirst(
+            '/* Begin PBXNativeTarget section */',
+            'G1 = { isa = PBXGroup; children = ( F1 ); name = Flutter; sourceTree = "<group>"; };\n'
+                'F1 = { isa = PBXFileReference; path = Flutter/Debug.xcconfig; sourceTree = "<group>"; };\n'
+                '/* Begin PBXNativeTarget section */',
+          );
+      File('${dir.path}/Flutter/Debug.xcconfig')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('#include? "Pods/missing.xcconfig"\n#include "Extra.xcconfig"\n');
+      File('${dir.path}/Flutter/Extra.xcconfig').writeAsStringSync('IPHONEOS_DEPLOYMENT_TARGET = 16.0 // pods\n');
+
+      final configs = runnerConfigurations(withBase, ApplePlatform.ios, projectRoot: dir.path)!;
+      expect(configs.first.deploymentTarget, '16.0', reason: 'target xcconfig beats the project level (13.0)');
+
+      File('${dir.path}/Flutter/Extra.xcconfig').deleteSync();
+      final unreadable = runnerConfigurations(withBase, ApplePlatform.ios, projectRoot: dir.path)!;
+      expect(unreadable.first.isNumeric, isFalse, reason: 'a missing #include makes the value unknown');
+    });
+
     test('returns null when there is no Runner target', () {
       final noRunner = _pbxproj.replaceAll('name = Runner;', 'name = App;');
       expect(runnerConfigurations(noRunner, ApplePlatform.ios), isNull);
@@ -159,6 +188,25 @@ void main() {
       final s = readScheme('x', 'x', post, ApplePlatform.ios);
       expect(s.migrated, isFalse);
       expect(s.markerElsewhere, isTrue);
+    });
+
+    test('readScheme: the script and the word prepare in separate commands do not count', () {
+      const separate = '<Scheme><BuildAction><PreActions><ActionContent '
+          'scriptText = "&quot;\$FLUTTER_ROOT/bin/xcode_backend.sh&quot; build&#10;echo prepare&#10;">'
+          '</ActionContent></PreActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', separate, ApplePlatform.ios);
+      expect(s.migrated, isFalse);
+      expect(s.markerElsewhere, isTrue);
+    });
+
+    test('readScheme: matches attributes without spaces around =', () {
+      const tight = '<Scheme><BuildAction><PreActions><ActionContent '
+          'scriptText="&quot;\$FLUTTER_ROOT/bin/xcode_backend.sh&quot; prepare">'
+          '<BuildableReference BlueprintIdentifier="R1"></BuildableReference>'
+          '</ActionContent></PreActions></BuildAction></Scheme>';
+      final s = readScheme('x', 'x', tight, ApplePlatform.ios, runnerId: 'R1');
+      expect(s.migrated, isTrue);
+      expect(s.buildsRunner, isTrue);
     });
 
     test('readScheme: a pre-action that runs the script without prepare does not count', () {
