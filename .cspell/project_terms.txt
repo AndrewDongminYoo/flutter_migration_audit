@@ -6,6 +6,7 @@ capsys
 CLDR
 codelab
 conftest
+dongmin
 embeddinggemma
 endtemplate
 evalset

@@ -63,6 +63,8 @@ Invariants:
 
 ## Conventions
 
-- Report text, CLI help, and docs under `docs/` and `README.md` are in Korean on purpose. Do not translate them. Code, comments, and commit messages are in English.
+- The Python `fma` report text and CLI help, the existing docs under `docs/`, and the Korean part of `README.md` are in Korean on purpose. Do not translate them.
+- The Dart CLI `flutter_migration_audit` is in English: its report text and help, the English section at the top of `README.md`, `docs/spm-check.md`, and the files under `docs/specs/` and `docs/plans/`.
+- Code, comments, and commit messages are in English.
 - The two apps in `samples/` differ only in `styles.xml`. Keep it that way, because the README compares their results.
 - The cspell dictionary is `.cspell/project_terms.txt`. Keep it a flat list, sorted case-insensitively. `cspell@10.5` needs the trunk `node@22.18.0` runtime or later. On an older runtime, trunk reports no issues without checking any file.
