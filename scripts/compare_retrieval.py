@@ -22,6 +22,7 @@ Run: uv run scripts/compare_retrieval.py
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 from fma.corpus import Chunk, Index, load_chunks
@@ -46,6 +47,8 @@ OUT = ROOT / "results" / "retrieval"
 ML_OUT = OUT / "multilingual"
 
 TOP_K = 10
+
+Search = Callable[[str], list[tuple[float, Chunk]]]
 
 # Multilingual embedding models (#15). MiniLM costs about the same as MODEL
 # but reads only 128 tokens; mpnet reads 512 tokens, as MODEL does. Both are
@@ -326,16 +329,22 @@ def main() -> None:
     for name, s in summary.items():
         print(f"{name:18} " + "  ".join(f"{k}={v:.2f}" for k, v in s.items()))
 
-    ml_methods = {
+    ml_methods: dict[str, Search] = {
         **with_version("bm25", bm25.search, target),
         **with_version("embedding", dense.search, target),
     }
     for name, model in ML_MODELS.items():
         ml_methods |= with_version(name, Dense(chunks, model=model).search, target)
     target_chunks = [c for c in chunks if c.snapshot_id == TARGET]
+    target_only = {}
     for name, model in TARGET_ONLY_MODELS.items():
-        search = Dense(target_chunks, model=model).search
+        target_only[name] = Dense(target_chunks, model=model)
+        search = target_only[name].search
         ml_methods[f"{name}+version"] = lambda q, search=search: search(q, top_k=TOP_K)
+    # Hybrid retrieval (#14) with the same RRF parameters: BM25 with the
+    # default embedding, and BM25 with gemma (#45).
+    ml_methods["hybrid+version"] = hybrid(bm25, dense, target)
+    ml_methods["hybrid-gemma+version"] = hybrid(bm25, target_only["gemma"], target)
     names = list(ml_methods)
     runs = {}
     for lang, qs in (("en", questions), ("ko", load_questions_ko())):
