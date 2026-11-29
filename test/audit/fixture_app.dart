@@ -16,9 +16,20 @@ String insertAfter(String source, String after, List<String> added) {
   return lines.join('\n');
 }
 
+/// The fixed identifiers of the app target in Flutter's iOS and macOS templates.
+const iosRunnerId = '97C146ED1CF9000F007C117D';
+const macosRunnerId = '33CC10EC2044A3C60003C045';
+
 /// A `project.pbxproj` whose Runner target has the given build configurations
-/// and deployment targets.
-String pbxproj(Map<String, String> configurations, {String setting = 'IPHONEOS_DEPLOYMENT_TARGET'}) {
+/// and deployment targets. [targetId] defaults to the template id for the
+/// platform of [setting].
+String pbxproj(
+  Map<String, String> configurations, {
+  String setting = 'IPHONEOS_DEPLOYMENT_TARGET',
+  String? targetId,
+  String targetName = 'Runner',
+}) {
+  final target = targetId ?? (setting.startsWith('MACOSX') ? macosRunnerId : iosRunnerId);
   final ids = <String>[];
   final configs = StringBuffer();
   var n = 0;
@@ -31,7 +42,7 @@ String pbxproj(Map<String, String> configurations, {String setting = 'IPHONEOS_D
 // !\$*UTF8*\$!
 {
   objects = {
-    T00000000000000000000000 = { isa = PBXNativeTarget; buildConfigurationList = L00000000000000000000000; name = Runner; };
+    $target = { isa = PBXNativeTarget; buildConfigurationList = L00000000000000000000000; name = $targetName; };
     P00000000000000000000000 = { isa = PBXProject; buildConfigurationList = L00000000000000000000001; };
     $configs
     L00000000000000000000000 = { isa = XCConfigurationList; buildConfigurations = (${ids.join(', ')}); };
@@ -42,9 +53,10 @@ String pbxproj(Map<String, String> configurations, {String setting = 'IPHONEOS_D
 }
 
 /// The Runner `BuildableReference` that Xcode writes into a scheme; its id is
-/// the Runner target id of [pbxproj].
+/// the iOS Runner target id of [pbxproj]. For macOS, replace [iosRunnerId] with
+/// [macosRunnerId].
 const runnerReference = '<BuildableReference BuildableIdentifier = "primary" '
-    'BlueprintIdentifier = "T00000000000000000000000" BuildableName = "Runner.app" BlueprintName = "Runner" '
+    'BlueprintIdentifier = "$iosRunnerId" BuildableName = "Runner.app" BlueprintName = "Runner" '
     'ReferencedContainer = "container:Runner.xcodeproj"></BuildableReference>';
 
 const migratedIosScheme = '<Scheme><BuildAction><PreActions><ExecutionAction><ActionContent '
@@ -82,15 +94,16 @@ class FixtureApp {
     ..createSync(recursive: true)
     ..writeAsStringSync(content);
 
-  /// An iOS app with a Runner project at [deploymentTarget] for each of
+  /// An iOS app with a project named [name] at [deploymentTarget] for each of
   /// [configurations], and the given schemes.
   void iosProject({
     List<String> configurations = const ['Debug', 'Release', 'Profile'],
     String deploymentTarget = '13.0',
     Map<String, String> schemes = const {'Runner': plainScheme},
+    String name = 'Runner',
   }) {
-    write('ios/Runner.xcodeproj/project.pbxproj', pbxproj({for (final c in configurations) c: deploymentTarget}));
-    schemes.forEach((name, content) => write('ios/Runner.xcodeproj/xcshareddata/xcschemes/$name.xcscheme', content));
+    write('ios/$name.xcodeproj/project.pbxproj', pbxproj({for (final c in configurations) c: deploymentTarget}));
+    schemes.forEach((scheme, content) => write('ios/$name.xcodeproj/xcshareddata/xcschemes/$scheme.xcscheme', content));
   }
 
   void delete() => dir.deleteSync(recursive: true);

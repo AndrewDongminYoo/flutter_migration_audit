@@ -19,7 +19,7 @@ class RunnerConfiguration {
   bool get isNumeric => deploymentTarget != null && RegExp(r'^\d+(\.\d+)*$').hasMatch(deploymentTarget!);
 }
 
-/// One shared scheme in `Runner.xcodeproj/xcshareddata/xcschemes/`.
+/// One shared scheme in `<name>.xcodeproj/xcshareddata/xcschemes/`.
 class SchemeFile {
   const SchemeFile({
     required this.name,
@@ -47,9 +47,18 @@ class SchemeFile {
   final bool markerElsewhere;
 }
 
-/// What the tool reads from `<platform>/Runner.xcodeproj`.
+/// What the tool reads from `<platform>/<name>.xcodeproj`.
 class XcodeProject {
-  const XcodeProject({required this.pbxprojPath, required this.configurations, required this.schemes});
+  const XcodeProject({
+    required this.pbxprojPath,
+    required this.configurations,
+    required this.schemes,
+    this.name = 'Runner',
+    this.hasRunnerTarget,
+  });
+
+  /// The project name, the `.xcodeproj` basename: `Runner` unless renamed.
+  final String name;
 
   final String pbxprojPath;
 
@@ -57,26 +66,52 @@ class XcodeProject {
   final List<RunnerConfiguration>? configurations;
 
   final List<SchemeFile> schemes;
+
+  /// Whether `project.pbxproj` has a native target with the template id that
+  /// Flutter's SwiftPM migration looks for; null when it cannot be read.
+  final bool? hasRunnerTarget;
 }
 
 String deploymentTargetSetting(ApplePlatform platform) =>
     platform == ApplePlatform.ios ? 'IPHONEOS_DEPLOYMENT_TARGET' : 'MACOSX_DEPLOYMENT_TARGET';
 
-/// Reads `Runner.xcodeproj` under [platformDir] (`ios` or `macos`).
-XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
-  final projectDir = Directory('${platformDir.path}/Runner.xcodeproj');
+/// The id of the app target in Flutter's project template. Flutter's SwiftPM
+/// migration finds the app target, and its `BuildableReference` in a scheme,
+/// by this id, not by name.
+String flutterRunnerTargetId(ApplePlatform platform) =>
+    platform == ApplePlatform.ios ? '97C146ED1CF9000F007C117D' : '33CC10EC2044A3C60003C045';
+
+/// The names of the entries in [platformDir] that Flutter can take as the
+/// app's project: every entry, file or directory, whose name ends in
+/// `.xcodeproj` and does not start with `.`, sorted. Flutter takes the first
+/// one it lists, so with more than one the project it uses is not known.
+List<String> xcodeProjectNames(Directory platformDir) {
+  if (!platformDir.existsSync()) return const [];
+  return [
+    for (final e in platformDir.listSync())
+      if (e.uri.pathSegments.where((s) => s.isNotEmpty).last case final base
+          when base.endsWith('.xcodeproj') && !base.startsWith('.'))
+        base.substring(0, base.length - '.xcodeproj'.length),
+  ]..sort();
+}
+
+/// Reads `<name>.xcodeproj` under [platformDir] (`ios` or `macos`).
+XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform, {String name = 'Runner'}) {
+  final projectDir = Directory('${platformDir.path}/$name.xcodeproj');
   final pbxproj = File('${projectDir.path}/project.pbxproj');
   List<RunnerConfiguration>? configurations;
-  String? runnerId;
+  bool? hasRunnerTarget;
   if (pbxproj.existsSync()) {
     try {
       final source = pbxproj.readAsStringSync();
       configurations = runnerConfigurations(source, platform, projectRoot: platformDir.path);
-      runnerId = runnerTargetId(source);
+      hasRunnerTarget = hasFlutterRunnerTarget(source, platform);
     } on FormatException {
       configurations = null;
     }
   }
+  // Flutter matches a scheme's BuildableReference with the template id only.
+  final runnerId = flutterRunnerTargetId(platform);
 
   final schemeDir = Directory('${projectDir.path}/xcshareddata/xcschemes');
   final schemes = <SchemeFile>[
@@ -91,7 +126,13 @@ XcodeProject readXcodeProject(Directory platformDir, ApplePlatform platform) {
         ),
   ]..sort((a, b) => a.name.compareTo(b.name));
 
-  return XcodeProject(pbxprojPath: pbxproj.path, configurations: configurations, schemes: schemes);
+  return XcodeProject(
+    name: name,
+    pbxprojPath: pbxproj.path,
+    configurations: configurations,
+    schemes: schemes,
+    hasRunnerTarget: hasRunnerTarget,
+  );
 }
 
 /// Reads one scheme. [runnerId] is the Runner target's id in
@@ -243,20 +284,18 @@ String _decodeXml(String text) => text
     .replaceAll('&gt;', '>')
     .replaceAll('&amp;', '&');
 
-/// The id of the native target named `Runner`, or null.
-String? runnerTargetId(String pbxprojSource) {
+/// Whether the project has a native target with [flutterRunnerTargetId].
+bool hasFlutterRunnerTarget(String pbxprojSource, ApplePlatform platform) {
   final root = parseOpenStepPlist(pbxprojSource);
   final objects = root is Map<String, Object> ? root['objects'] : null;
-  if (objects is! Map<String, Object>) return null;
-  for (final e in objects.entries) {
-    final o = e.value;
-    if (o is Map<String, Object> && o['isa'] == 'PBXNativeTarget' && o['name'] == 'Runner') return e.key;
-  }
-  return null;
+  final target = objects is Map<String, Object> ? objects[flutterRunnerTargetId(platform)] : null;
+  return target is Map<String, Object> && target['isa'] == 'PBXNativeTarget';
 }
 
-/// The build configurations of the native target named `Runner`, with their
-/// deployment targets. Returns null when the project has no such target.
+/// The build configurations of the app target, with their deployment targets.
+/// The app target is the native target with [flutterRunnerTargetId], whatever
+/// its name; without one, the native target named `Runner`. Returns null when
+/// the project has neither.
 ///
 /// A value is looked up as Xcode resolves it: the target's build settings,
 /// then the target's base `.xcconfig` (with its `#include` files), then the
@@ -378,11 +417,12 @@ List<RunnerConfiguration>? runnerConfigurations(String pbxprojSource, ApplePlatf
     return result;
   }
 
-  Map<String, Object>? runner;
+  final byId = object(flutterRunnerTargetId(platform));
+  Map<String, Object>? runner = byId?['isa'] == 'PBXNativeTarget' ? byId : null;
   Map<String, Object>? project;
   for (final o in objects.values) {
     if (o is! Map<String, Object>) continue;
-    if (o['isa'] == 'PBXNativeTarget' && o['name'] == 'Runner') runner = o;
+    if (o['isa'] == 'PBXNativeTarget' && o['name'] == 'Runner') runner ??= o;
     if (o['isa'] == 'PBXProject') project = o;
   }
   if (runner == null) return null;

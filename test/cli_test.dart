@@ -65,7 +65,8 @@ void main() {
         '#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"\n#include "Generated.xcconfig"\n')
     ..write('ios/Flutter/Release.xcconfig', '#include "Generated.xcconfig"\n')
     ..write('macos/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': '12.0'}, setting: 'MACOSX_DEPLOYMENT_TARGET'))
-    ..write('macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', plainScheme)
+    ..write('macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme',
+        plainScheme.replaceAll(iosRunnerId, macosRunnerId))
     ..write('macos/Podfile', insertAfter(podfileTemplate('macos'), 'use_frameworks!', ['  use_modular_headers!']));
 
   for (final (name, make) in [('flavors', flavorsApp), ('after_removal', afterRemovalApp)]) {

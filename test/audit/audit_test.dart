@@ -75,7 +75,7 @@ void main() {
   group('second hosted review findings', () {
     test('only a Runner scheme with the pre-action starts SwiftPM integration', () {
       final migratedExtension = migratedIosScheme
-          .replaceAll('T00000000000000000000000', 'E00000000000000000000000')
+          .replaceAll(iosRunnerId, 'E00000000000000000000000')
           .replaceAll('BlueprintName = "Runner"', 'BlueprintName = "ImageNotification"');
       app
         ..iosProject(schemes: {'Runner': plainScheme, 'ImageNotification': migratedExtension})
@@ -161,6 +161,57 @@ void main() {
       expect(f.verdict, Verdict.needsCheck);
       expect(f.title, contains('RunnerTests'));
       expect(f.action, isNull);
+    });
+  });
+
+  group('renamed Xcode project', () {
+    test('a renamed project is audited, with its own name in the paths', () {
+      app
+        ..iosProject(name: 'MaidKit', schemes: {'MaidKit': plainScheme})
+        ..write('ios/Podfile', template);
+      final result = ios();
+      expect(result.stage, MigrationStage.podfileOnly);
+      final f = rule('scheme-not-migrated').single;
+      expect(f.file, 'ios/MaidKit.xcodeproj/xcshareddata/xcschemes/MaidKit.xcscheme');
+      expect(f.action, contains('--flavor MaidKit'));
+    });
+
+    test('more than one Xcode project needs a check', () {
+      app
+        ..iosProject()
+        ..iosProject(name: 'Other')
+        ..write('ios/Podfile', template);
+      final f = rule('xcode-project-ambiguous').single;
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.detail, contains('Other.xcodeproj'));
+      expect(f.sources, contains('host-app-project-name'));
+      expect(ios().stage, MigrationStage.severalXcodeProjects);
+    });
+
+    test('a project without the template id of the app target needs a check', () {
+      app
+        ..iosProject()
+        ..write(
+            'ios/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': '13.0'}, targetId: 'X00000000000000000000000'))
+        ..write('ios/Podfile', template);
+      final f = rule('runner-target-not-found').single;
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.sources, contains('runner-target-id-ios'));
+      expect(rule('scheme-not-migrated'), isEmpty);
+    });
+
+    test('without the template id, whether integration started is not known', () {
+      for (final scheme in [plainScheme, migratedIosScheme]) {
+        app
+          ..iosProject(schemes: {'Runner': scheme.replaceAll(iosRunnerId, 'X00000000000000000000000')})
+          ..write(
+              'ios/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': '13.0'}, targetId: 'X00000000000000000000000'))
+          ..write('ios/Podfile', template);
+        expect(ios().stage, MigrationStage.podfileAndUnknownIntegration);
+        final f = rule('runner-target-not-found').single;
+        expect(f.detail, contains('already'));
+        expect(f.sources, contains('migration-skips-migrated-project'));
+      }
     });
   });
 
@@ -543,7 +594,8 @@ void main() {
     app
       ..write(
           'macos/Runner.xcodeproj/project.pbxproj', pbxproj({'Debug': '10.15'}, setting: 'MACOSX_DEPLOYMENT_TARGET'))
-      ..write('macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme', migratedIosScheme)
+      ..write('macos/Runner.xcodeproj/xcshareddata/xcschemes/Runner.xcscheme',
+          migratedIosScheme.replaceAll(iosRunnerId, macosRunnerId))
       // The 3.50.0 macOS template already says 12.0, so 13.0 is the hand edit.
       ..write('macos/Podfile', podfileTemplate('macos').replaceFirst("platform :osx, '12.0'", "platform :osx, '13.0'"));
     final mac = audit(app.dir).platforms.singleWhere((p) => p.platform == ApplePlatform.macos);

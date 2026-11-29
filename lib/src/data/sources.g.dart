@@ -76,6 +76,17 @@ const _flutterToolsXcodeproj = SourceDocument(
   liveRaw: 'https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart',
 );
 
+const _flutterToolsXcodeProject = SourceDocument(
+  id: 'flutter-tools-xcode-project',
+  title: 'flutter_tools Xcode-based project (Flutter 3.50.0)',
+  pinned:
+      'https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/xcode_project.dart',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/flutter/flutter/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/xcode_project.dart',
+  live: 'https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/xcode_project.dart',
+  liveRaw: 'https://raw.githubusercontent.com/flutter/flutter/master/packages/flutter_tools/lib/src/xcode_project.dart',
+);
+
 const _cocoapodsPodfileDsl = SourceDocument(
   id: 'cocoapods-podfile-dsl',
   title: 'CocoaPods Podfile DSL',
@@ -156,6 +167,22 @@ const sources = <String, Source>{
       id: 'migration-reads-one-scheme',
       document: _flutterToolsSpmMigration,
       quote: 'final String? scheme = projectInfo.schemeFor(_buildInfo);'),
+  'host-app-project-name': Source(
+      id: 'host-app-project-name',
+      document: _flutterToolsXcodeProject,
+      quote: 'final Directory? xcodeProjectDirectory = _xcodeDirectoryWithExtension(\'.xcodeproj\');'),
+  'runner-target-id-ios': Source(
+      id: 'runner-target-id-ios',
+      document: _flutterToolsSpmMigration,
+      quote: 'static const _iosRunnerNativeTargetIdentifier = \'97C146ED1CF9000F007C117D\';'),
+  'runner-target-id-macos': Source(
+      id: 'runner-target-id-macos',
+      document: _flutterToolsSpmMigration,
+      quote: 'static const _macosRunnerNativeTargetIdentifier = \'33CC10EC2044A3C60003C045\';'),
+  'migration-skips-migrated-project': Source(
+      id: 'migration-skips-migrated-project',
+      document: _flutterToolsSpmMigration,
+      quote: 'if (isSchemeMigrated && isPbxprojMigrated && isOptionalFilesMigrated) {'),
   'migration-needs-runner-reference': Source(
       id: 'migration-needs-runner-reference',
       document: _flutterToolsSpmMigration,
