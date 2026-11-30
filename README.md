@@ -78,6 +78,11 @@ Only in these two cases does the tool quote a later revision, and the report mar
 
 Supporting a newer Flutter release needs new evidence, which a Dart evidence generator will extract; until then the two ranges above are the supported ones.
 
+The project started as a retrieval-augmented tool in Python, `fma audit`.
+It found the evidence at run time: a retriever (embedding by default, BM25 as an option) proposed sections from the versioned docs corpus, and the same version guard accepted only a section from the required revision that held the required sentence.
+The retriever changed only the order of the candidates, never the verdicts, so the Dart CLI ships the accepted quotes instead and needs no search.
+That Python tool, its retrieval comparison, and its evaluation set are kept at the tag [`python-rag-final`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/python-rag-final).
+
 ### Example output
 
 This is the output of `flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input samples/player_default`.
