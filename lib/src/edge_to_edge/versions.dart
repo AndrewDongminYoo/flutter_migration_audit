@@ -1,5 +1,5 @@
 /// Flutter versions the edge-to-edge audit supports, and what each one
-/// implies. A port of `src/fma/versions.py`, with English messages.
+/// implies. A port of the removed Python `versions.py`, with English messages.
 library;
 
 import 'python_text.dart';

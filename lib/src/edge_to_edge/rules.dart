@@ -1,5 +1,5 @@
 /// Audit rules for Android system bars and edge-to-edge across a Flutter
-/// upgrade. A port of `src/fma/rules.py`, with English messages.
+/// upgrade. A port of the removed Python `rules.py`, with English messages.
 ///
 /// Each rule reads app clues, picks a verdict, and names the doc evidence that
 /// backs it. The evidence comes from `lib/src/data/edge_to_edge_evidence.g.dart`.

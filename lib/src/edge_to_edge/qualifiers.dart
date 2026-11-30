@@ -1,5 +1,5 @@
 /// Android resource qualifiers, and the opt-out a style resolves to on a
-/// device configuration. A port of the resolver in `src/fma/signals.py`.
+/// device configuration. A port of the resolver in the removed Python `signals.py`.
 ///
 /// A configuration maps a qualifier kind to a value: an `int` for the
 /// threshold kinds and the screen size, else a `String`. Its order matters

@@ -79,6 +79,15 @@ The first PR of #66 removes `black`, `isort`, and `ruff` and their two configura
 The remaining Python code is not linted or formatted by trunk from that change on.
 The `python` runtime stays for the reason above.
 
+### Correction (2026-11-30): Python removed without a Dart evidence generator
+
+#76 removes the Python package, its tests, and the scripts, `scripts/extract_evidence.py` included, before a Dart tool scans the corpus.
+`lib/src/data/edge_to_edge_evidence.g.dart` stays as committed and becomes frozen data that is kept by hand; its header says so.
+CI no longer runs the corpus build, the evidence extraction, or the recording of the parity files, so the "Evidence generator" and "Checks" sections above describe the state before #76.
+`test/data/edge_to_edge_evidence_test.dart` and the replay tests of the two frozen recordings stay as regression tests.
+`data/manifest/` stays as the record of the commits and release tags that the quotes come from.
+Supporting a Flutter release after 3.35 needs a Dart evidence generator, which is a follow-up issue.
+
 ## Out of scope
 
 - The CLI restructure into subcommands and the port of the rules (#66).

@@ -93,7 +93,7 @@ void main() {
     expect((result.stdout as String).trim(), matches(RegExp(r'^\d+\.\d+\.\d+$')));
   });
 
-  // The recorded Python audits of the samples (tests/rules_recorder.py).
+  // The recorded Python audits of the samples (frozen; see AGENTS.md).
   final recording = (jsonDecode(File('test/data/edge_to_edge_rules_parity.json').readAsStringSync())
       as Map<String, Object?>)['tests']! as Map<String, Object?>;
   const pythonVerdicts = {'affected': 'affected', 'not_affected': 'not affected', 'needs_check': 'needs check'};
