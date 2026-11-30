@@ -32,116 +32,124 @@ flutter_migration_audit spm --input path/to/app --json
 
 ## Android 시스템 바와 edge-to-edge (Dart CLI)
 
-`edge-to-edge` 명령은 아래 Python `fma audit`의 점검을 Dart로 실행하고, 결과를 영어로 보고합니다.
-코퍼스, 임베딩 인덱스, Python이 필요 없습니다. 규칙마다 근거가 되는 문서 인용은 미리 한 번 추출해 패키지에 넣어 두었습니다.
-앱 디렉터리 전체와 두 버전을 받으며, 지원하는 업그레이드 구간은 [범위](#범위)와 같습니다.
+`edge-to-edge` 명령은 Flutter 업그레이드가 내 앱의 Android 시스템 바와 edge-to-edge 동작을 바꾸는지 판단합니다. 현재·목표 Flutter 버전과 앱 디렉터리를 받아, 항목마다 다음 세 가지를 붙여 판단합니다.
+
+- 앱에서 찾은 단서 (파일과 줄 번호)
+- 목표 버전 시점의 공식 문서 근거 (인용문, 문서 판본, 커밋에 고정한 링크)
+- 기기에서 직접 해 볼 테스트
+
+판정은 `affected`(영향 있음), `not affected`(영향 없음), `needs check`(추가 확인 필요) 중 하나입니다. 입력이 부족하거나 목표 버전 문서에서 근거를 찾지 못하면 `needs check`로 멈추고 무엇을 확인해야 하는지 알려 줍니다. 앱 파일은 읽기만 하고 고치지 않습니다. 보고와 도움말은 영어입니다.
 
 ```sh
 flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
 flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app --json
 ```
 
-판정은 `affected`, `needs check`, `not affected`이며, 각각 Python 판정 `영향 있음`, `추가 확인 필요`, `영향 없음`의 영어 이름입니다.
-`samples/`의 두 앱에서는 판정마다 Python 점검과 같은지 테스트로 확인합니다.
-
-## Android 시스템 바와 edge-to-edge (Python)
-
-Flutter 업그레이드가 내 앱의 Android 시스템 바와 edge-to-edge 동작을 바꾸는지 판단하는 읽기 전용 CLI입니다. 현재·목표 Flutter 버전과 관련 설정·코드 몇 줄을 받아, 항목마다 다음 세 가지를 붙여 판단합니다.
-
-- 앱에서 찾은 단서 (파일과 줄 번호)
-- 목표 버전 시점의 공식 문서 근거 (인용문, 문서 판본, URL)
-- 직접 해 볼 테스트
-
-판단은 `영향 있음`, `영향 없음`, `추가 확인 필요` 중 하나입니다. 입력이 부족하거나 목표 버전 문서에서 근거를 찾지 못하면 `추가 확인 필요`로 멈추고 무엇을 확인해야 하는지 알려 줍니다. 앱 파일은 읽기만 하고 고치지 않습니다.
-
-## 범위
+### 범위
 
 - 업그레이드 구간: Flutter 3.24.x → 3.27.x(`targetSdk` 기본값 34 → 35, Android 15), 3.32.x → 3.35.x(35 → 36, Android 16). 구간을 건너뛰는 업그레이드(예: 3.27 → 3.35)는 받지 않습니다.
 - 주제: Android 시스템 바와 edge-to-edge (`targetSdk`, opt-out 스타일, `SystemUiMode`, `SafeArea`·`AppBar`, 시스템 바 색상)
-- 입력: `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, Dart 파일. 프로젝트 전체가 아니라 일부만 넣어도 됩니다.
-- 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `추가 확인 필요`로 따로 알립니다. 3.32 → 3.35 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest를 넣었는데 테마를 찾지 못하면 opt-out 항목을 `추가 확인 필요`로 판단하고, manifest를 넣지 않으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 넣은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. `styles.xml`도 같습니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `추가 확인 필요`로 판단합니다.
+- 입력: `--input`으로 넘긴 디렉터리. 그 아래의 `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, Dart 파일을 읽습니다. 프로젝트 전체가 아니라 일부만 담은 디렉터리여도 되며, 빠진 입력이 필요한 항목은 `needs check`가 됩니다.
+- 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `needs check`로 따로 알립니다. 3.32 → 3.35 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest가 있는데 테마를 찾지 못하면 opt-out 항목을 `needs check`로 판단하고, manifest가 없으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 읽은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. `styles.xml`도 같습니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `needs check`로 판단합니다.
 - 제외: GitHub 연동, 코드 자동 수정, 위 두 구간 밖의 업그레이드
 
-## 사용법
+### 목표 버전 문서의 근거
 
-```sh
-# 코퍼스 만들기 (한 번)
-uv run --python 3.12 scripts/fetch_snapshots.py
-uv run --python 3.12 scripts/fetch_api_docs.py
+근거는 모두 정해 둔 판본의 Flutter 문서에서 인용한 문장입니다. 목표 버전 시점의 문서 사이트 스냅샷(`flutter/website` 커밋)이거나, 목표 버전 릴리스 태그의 API 문서입니다. 인용문은 이 커밋과 태그에 고정한 문서 코퍼스에서 한 번 추출해 `lib/src/data/edge_to_edge_evidence.g.dart`로 패키지에 넣었습니다. [`data/manifest/`](data/manifest)는 코퍼스가 담고 있던 커밋, 릴리스 태그, 문서 목록을 기록하며, 이 인용문의 출처 기록입니다. 실행할 때는 네트워크, 코퍼스, 검색이 필요 없습니다.
 
-# 임베딩 인덱스 만들기 (한 번, 노트북 CPU에서 5분 안팎)
-uv run fma index
+판본끼리는 비슷해 보여도 같은 말을 하지 않습니다. edge-to-edge 마이그레이션 문서는 코퍼스에 다섯 가지 판본이 있습니다. 3.27 출시 전 판본, 3.27·3.32·3.35 시점 판본, 그리고 Android 16 크래시 회피 안내까지 추가된 현재 판본입니다. 판본 사이의 차이는 몇 문장에 불과하지만, 3.27 판본이 아닌 판본을 근거로 쓰면 답이 달라집니다. 3.27 판본은 opt-out이 "Android SDK 15+를 실행하는 기기"에 적용된다고 썼지만, 3.32 판본부터는 이를 "SDK 15"로 좁혔습니다. Android 16(API 36)을 대상으로 하는 앱은 Android 16 기기에서 opt-out할 수 없기 때문입니다. 그래서 근거마다 필요한 판본을 정해 두고, 다른 판본의 문장은 같은 문장이어도 쓰지 않습니다.
 
-# 다른 작업과 함께 돌릴 때는 스레드 수를 줄입니다 (결과는 같고 속도만 달라집니다)
-FMA_EMBED_THREADS=4 uv run fma index
+예외는 두 가지입니다. 3.27 판본이 빠뜨린 다크 모드 스타일(`values-night`) 안내와, 3.35 판본 이후인 2026년 2월에 추가된 Android 16 크래시 위험 안내입니다. 이 두 경우에만 이후 판본을 인용하고, 보고에 "corrected after the target release"(목표 버전 이후에 고쳐진 내용)라고 표시합니다.
 
-# 디렉터리로 넣기
-uv run fma audit --from 3.24.5 --to 3.27.1 --input samples/player_default
+더 새로운 Flutter 릴리스를 지원하려면 새 근거가 필요하고, 이것은 Dart 근거 생성기가 추출할 예정입니다. 그때까지 지원 구간은 위의 두 구간입니다.
 
-# 파일만 골라 넣기
-uv run fma audit --from 3.24.5 --to 3.27.1 path/to/build.gradle path/to/values/styles.xml path/to/main.dart
+### 실행 결과 예시
 
-# JSON 출력
-uv run fma audit --from 3.24.5 --to 3.27.1 --input samples/player_opt_out --json
-
-# 근거 후보를 BM25로 찾기 (임베딩 인덱스가 없을 때)
-uv run fma audit --from 3.24.5 --to 3.27.1 --input samples/player_default --retriever bm25
-
-# Android 16 구간
-uv run fma audit --from 3.32.5 --to 3.35.1 --input samples/player_opt_out
-```
-
-근거 후보는 기본적으로 목표 버전 스냅샷 안에서 임베딩 검색으로 찾습니다. CLI용 임베딩 인덱스에는 근거로 쓰일 수 있는 섹션만 넣습니다. 목표 버전의 breaking change·API·가이드 문서, 3.35의 릴리스 노트(`targetSdk` 기본값 변경), 그리고 이후에 고쳐진 내용을 위한 현재 판본의 breaking change 문서입니다. 전체 코퍼스의 56%이고, 검색 비교 실험만 전체 코퍼스를 임베딩합니다. 검색 방식과 관계없이, 후보가 근거로 채택되려면 정해 둔 판본과 정답 문장을 모두 만족해야 합니다. 그래서 검색 방식을 바꿔도 판단 결과는 같고, 달라지는 것은 근거를 찾기까지 살펴보는 후보의 순서입니다.
-
-## 실행 결과 예시
-
-`samples/player_default`를 분석한 결과에서 다섯 항목 중 두 항목을 옮겼습니다. 나머지 항목도 같은 형식으로 나옵니다.
+`flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input samples/player_default`의 출력입니다.
 
 <!-- fma-example:start -->
 
 ```text
-Flutter 3.24.5 → 3.27.1 · Android 시스템 바 / edge-to-edge
-입력: android/app/build.gradle, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/values/styles.xml, android/app/src/main/res/values-night/styles.xml, lib/player_screen.dart
-근거 검색: embedding + 버전 필터
+flutter_migration_audit 0.1.0: Android system bars and edge-to-edge
+Flutter 3.24.5 → 3.27.1
+App: samples/player_default
+Inputs: android/app/build.gradle, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/values/styles.xml, android/app/src/main/res/values-night/styles.xml, lib/player_screen.dart
 
-요약: 영향 있음 5 · 추가 확인 필요 0 · 영향 없음 0
+Summary: 5 affected, 0 needs check, 0 not affected
 
-[영향 있음] targetSdk 변화
-  targetSdk가 flutter.targetSdkVersion을 따르므로 API 34에서 API 35(Android 15)로 바뀝니다.
-  앱 단서:
+[affected] targetSdk change
+  targetSdk follows flutter.targetSdkVersion, so it changes from API 34 to API 35 (Android 15).
+  App clues:
     android/app/build.gradle:14  targetSdk = flutter.targetSdkVersion
-  문서 근거:
-    “Prior to Flutter 3.27, Flutter apps target Android 14 by default and won't opt into edge-to-
-    edge mode automatically, but your app _will_ be impacted when you choose to target Android 15.
-    If your app targets `flutter.targetSdkVersion` (as it does by default), then it targets Android
-    15 starting with Flutter version 3.27, automatically opting your app in to edge-to-edge.”
-      Set default of `SystemUiMode` to edge-to-edge › Context · Flutter 3.27 문서 (flutter/website d69db60f99)
-      https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge
-  직접 테스트:
-    - Android 15(API 35) 에뮬레이터에서 Flutter 3.24 빌드와 Flutter 3.27 빌드의 첫 화면을 열고 상단 상태바·하단 내비게이션 바 주변을
-    비교한다.
+  Doc evidence:
+    "Prior to Flutter 3.27, Flutter apps target Android 14 by default and won't opt into edge-to-edge mode automatically, but your app _will_ be impacted when you choose to target Android 15. If your app targets `flutter.targetSdkVersion` (as it does by default), then it targets Android 15 starting with Flutter version 3.27, automatically opting your app in to edge-to-edge."
+      Set default of `SystemUiMode` to edge-to-edge › Context · Flutter 3.27 docs (flutter/website d69db60f99)
+      Live: https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge
+      Pinned: https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md
+  Device tests:
+    - On a Android 15 (API 35) emulator, open the first screen of the Flutter 3.24 build and of the Flutter 3.27 build, and compare the areas around the status bar and the navigation bar.
 
-[영향 있음] SystemUiMode 사용: immersiveSticky
-  Flutter 문서는 targetSdk 35 이상에서 SystemUiMode.immersiveSticky 모드를 쓰려면 edge-to-edge 마이그레이션 안내를 따라야 한다고
-  설명합니다. 다만 이 안내는 실제 기기 동작과 다를 수 있으므로, 화면이 어떻게 바뀌는지 기기에서 확인해야 합니다.
-  앱 단서:
+[affected] edge-to-edge opt-out
+  The style `NormalTheme` and its parents have no opt-out item, so on Android 15 and later devices the app draws edge-to-edge.
+  App clues:
+    android/app/src/main/AndroidManifest.xml:13  android:resource="@style/NormalTheme"
+    android/app/src/main/res/values/styles.xml:6  <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+  Doc evidence:
+    "If your Flutter app targets Android SDK version 15 or later, your app automatically displays in edge-to-edge mode, as documented on the `SystemUiMode` API page. To maintain non-edge-to-edge app behavior (including an unset `SystemUiMode`), follow the steps in migration guide."
+      Set default of `SystemUiMode` to edge-to-edge › Summary · Flutter 3.27 docs (flutter/website d69db60f99)
+      Live: https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge
+      Pinned: https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md
+  Device tests:
+    - On a Android 15 (API 35) emulator, check whether the app draws behind the status and navigation bars.
+
+[affected] SystemUiMode: immersiveSticky
+  The Flutter docs say that with targetSdk 35 or later, SystemUiMode.immersiveSticky must follow the edge-to-edge migration guide. The device can behave differently from the docs, so check on a device how the screen changes.
+  App clues:
     lib/player_screen.dart:16  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  문서 근거:
-    “Available starting at Android SDK 4.4 (API 19). Earlier versions of Android will not be
-    affected by this setting. However, if your app targets Android SDK 15 (API 35) or later (Flutter
-    does this by default), then you must migrate using the instructions in
-    https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge to use this
-    mode.”
-      SystemUiMode enum › SystemUiMode.immersiveSticky · Flutter 3.27 문서 (flutter/flutter 3.27.0)
-      https://api.flutter.dev/flutter/services/SystemUiMode.html
-  직접 테스트:
-    - Android 15(API 35) 에뮬레이터에서 immersiveSticky 모드를 쓰는 화면에 들어가, 상태바·내비게이션 바가 숨는지와 콘텐츠가 상태바·내비게이션
-    바·디스플레이 컷아웃 영역 중 어디까지 그려지는지 확인한다.
+  Doc evidence:
+    "Available starting at Android SDK 4.4 (API 19). Earlier versions of Android will not be affected by this setting. However, if your app targets Android SDK 15 (API 35) or later (Flutter does this by default), then you must migrate using the instructions in https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge to use this mode."
+      SystemUiMode enum › SystemUiMode.immersiveSticky · Flutter 3.27 docs (flutter/flutter 3.27.0)
+      Live: https://api.flutter.dev/flutter/services/SystemUiMode.html
+      Pinned: https://github.com/flutter/flutter/blob/8495dee1fd4aacbe9de707e7581203232f591b2f/packages/flutter/lib/src/services/system_chrome.dart
+  Device tests:
+    - On a Android 15 (API 35) emulator, open the screen that uses immersiveSticky mode, and check whether the status and navigation bars hide and how far content draws: behind the status bar, the navigation bar, or the display cutout.
+
+[affected] SystemUiMode: manual
+  The Flutter docs say that with targetSdk 35 or later, SystemUiMode.manual must follow the edge-to-edge migration guide. The device can behave differently from the docs, so check on a device how the screen changes.
+  App clues:
+    lib/player_screen.dart:21  SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
+  Doc evidence:
+    "If your app targets Android SDK 15 (API 35) or later, then you must migrate using the instructions in https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge to use this mode."
+      SystemUiMode enum › SystemUiMode.manual · Flutter 3.27 docs (flutter/flutter 3.27.0)
+      Live: https://api.flutter.dev/flutter/services/SystemUiMode.html
+      Pinned: https://github.com/flutter/flutter/blob/8495dee1fd4aacbe9de707e7581203232f591b2f/packages/flutter/lib/src/services/system_chrome.dart
+  Device tests:
+    - On a Android 15 (API 35) emulator, open the screen that sets manual mode, and check whether the requested system bars show and whether content draws behind the status and navigation bars.
+
+[affected] Layout near the system bars
+  The Scaffold body draws without SafeArea or AppBar, so under edge-to-edge the top content goes behind the status bar.
+  App clues:
+    lib/player_screen.dart:27  return Scaffold(
+  Doc evidence:
+    "Fullscreen display with status and navigation elements rendered over the application."
+      SystemUiMode enum › SystemUiMode.edgeToEdge · Flutter 3.27 docs (flutter/flutter 3.27.0)
+      Live: https://api.flutter.dev/flutter/services/SystemUiMode.html
+      Pinned: https://github.com/flutter/flutter/blob/8495dee1fd4aacbe9de707e7581203232f591b2f/packages/flutter/lib/src/services/system_chrome.dart
+    "When running your app on the latest devices, you might encounter bits of the UI being blocked by cutouts on the device's screen. You can fix this with the `SafeArea` widget, which insets its child widget to avoid intrusions (like notches and camera cutouts), as well as operating system UI (such as the status bar on Android), or by rounded corners of the physical display."
+      SafeArea & MediaQuery › SafeArea · Flutter 3.27 docs (flutter/website d69db60f99)
+      Live: https://docs.flutter.dev/ui/adaptive-responsive/safearea-mediaquery
+      Pinned: https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/ui/adaptive-responsive/safearea-mediaquery.md
+    "It's generally recommended to wrap the body of a `Scaffold` widget in `SafeArea` as a good place to start, but you don't always need to put it this high in the `Widget` tree."
+      SafeArea & MediaQuery › SafeArea · Flutter 3.27 docs (flutter/website d69db60f99)
+      Live: https://docs.flutter.dev/ui/adaptive-responsive/safearea-mediaquery
+      Pinned: https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/ui/adaptive-responsive/safearea-mediaquery.md
+  Device tests:
+    - On a Android 15 (API 35) emulator, check that text and buttons at the top of the screen do not overlap the status bar, and that buttons at the bottom do not overlap the navigation bar (both 3-button and gesture).
 ```
 
 <!-- fma-example:end -->
 
-## 샘플: 같은 업그레이드, 다른 결과
+### 샘플: 같은 업그레이드, 다른 결과
 
 `samples/`의 두 앱은 Dart 코드와 Gradle 설정이 같고 `styles.xml`만 다릅니다. 둘 다 동영상 화면에서 `SystemUiMode.immersiveSticky`를 쓰고, `targetSdk`는 `flutter.targetSdkVersion`을 따릅니다.
 
@@ -170,41 +178,15 @@ Flutter 3.24.5 → 3.27.1 · Android 시스템 바 / edge-to-edge
 
 두 구간 모두에서 Flutter 문서는 `immersiveSticky`와 `manual` 모드가 동작하지 않거나 무시된다고 안내하지만, 실제로는 모드가 동작했습니다. CLI는 판정을 유지하되 이 안내를 문서 인용으로만 전달합니다. 확인 방법과 기기 설정별 결과는 [docs/device-check.md](docs/device-check.md)에 있습니다.
 
-## 비슷하지만 다른 버전의 문서
-
-edge-to-edge 마이그레이션 문서는 코퍼스에 다섯 가지 판본이 있습니다. 3.27 출시 전 판본, 3.27·3.32·3.35 시점 판본, 그리고 Android 16 크래시 회피 안내까지 추가된 현재 판본입니다. 판본 사이의 차이는 몇 문장에 불과해서, 버전 필터 없이 BM25로 검색하면 다섯 판본의 점수 차이가 2%도 나지 않고 1위는 3.27 판본이 아닙니다.
-
-| 질의 (opt-out 근거) | 점수  | 판본              |
-| ------------------- | ----- | ----------------- |
-| 1위                 | 60.91 | 현재 판본         |
-| 2위                 | 60.73 | 3.32 판본         |
-| 3위                 | 60.73 | 3.35 판본         |
-| 4위                 | 59.93 | 3.27 판본         |
-| 5위                 | 59.84 | 3.27 출시 전 판본 |
-
-3.27 판본이 아닌 판본을 근거로 쓰면 답이 달라집니다. 3.27 판본은 opt-out이 "Android SDK 15+를 실행하는 기기"에 적용된다고 썼지만, 3.32 판본부터는 이를 "SDK 15"로 좁혔습니다. Android 16(API 36)을 대상으로 하는 앱은 Android 16 기기에서 opt-out할 수 없기 때문입니다. 그래서 근거마다 필요한 판본을 정해 두고, 검색 결과가 다른 판본이면 문장이 같아도 받지 않습니다(`src/fma/evidence.py`, `tests/test_version_guard.py`).
-
-예외는 두 가지입니다. 3.27 판본이 빠뜨린 다크 모드 스타일(`values-night`) 안내와, 3.35 판본 이후인 2026년 2월에 추가된 Android 16 크래시 위험 안내입니다. 이 두 경우에만 이후 판본을 인용하고, 출력에 "목표 버전 이후에 고쳐진 내용"이라고 표시합니다.
-
-## 검색 방식 비교
-
-질문 15개로 키워드 검색(BM25), 임베딩 검색, 그리고 각각에 버전 필터를 붙인 방식을 비교했습니다. 문서별 버전 표기 필터, 두 검색기의 순위를 합치는 하이브리드 검색, 질의 확장도 함께 시험했습니다. 코퍼스에는 다섯 스냅샷이 들어 있습니다. 필터가 없는 임베딩 검색은 정답을 1위에 올린 질문이 1개뿐이었고, 15개 중 4개에서 1위가 다른 판본이었습니다. 버전 필터를 붙인 임베딩 검색은 1위 적중률 0.60으로 아홉 방식 중 가장 높았고, 그래서 CLI의 기본 검색 방식으로 쓰고 있습니다. 버전 필터를 붙인 하이브리드 검색은 MRR(0.66)이 조금 더 높았지만 1위 적중률은 0.53이었습니다. 버전 필터가 오히려 정답을 막는 경우와, 필터로도 해결되지 않는 실패도 함께 정리했습니다. 같은 질문을 한국어로 물으면 모든 방식의 성적이 떨어졌습니다. 다만 검색용으로 학습한 다국어 임베딩 모델은 한국어 질문에서 기존 영어 모델의 두 배 가까운 MRR(0.51 대 0.25)을 냈습니다. 자세한 내용은 [docs/retrieval-comparison.md](docs/retrieval-comparison.md)에 있습니다.
-
-```sh
-uv run scripts/compare_retrieval.py
-```
-
 ## 문서
 
-- [docs/corpus.md](docs/corpus.md): 문서 스냅샷 기준, 판본별 차이, 버전 메타데이터의 한계
-- [docs/retrieval-comparison.md](docs/retrieval-comparison.md): 검색 방식 비교 결과와 실패 분석
 - [docs/resource-qualifiers.md](docs/resource-qualifiers.md): opt-out을 판단할 때 리소스 한정자를 다루는 방식과 추가 확인이 필요한 경우
 - [docs/device-check.md](docs/device-check.md): 두 샘플을 에뮬레이터에서 실행해 CLI 판단과 실제 화면을 비교한 결과
 
 ## 테스트
 
 ```sh
-uv run pytest
+dart test
 ```
 
-코퍼스(`data/raw/`)가 없으면 코퍼스가 필요한 테스트는 건너뜁니다. 임베딩 인덱스(`data/index/`)가 없으면 임베딩 검색 테스트도 건너뜁니다. 테스트 중에는 인덱스를 새로 만들지 않습니다.
+테스트는 CLI 출력을 `test/goldens/`와 비교하고, 이전 Python 버전의 edge-to-edge 점검을 기록한 결과(`test/data/`)를 Dart 리더와 규칙으로 다시 실행해 비교합니다.
