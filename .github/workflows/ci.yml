@@ -36,6 +36,21 @@ jobs:
           uv run --python 3.12 scripts/fetch_api_docs.py
           git diff --exit-code -- data/manifest
 
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+
+      # The Dart CLI reads the edge-to-edge evidence from a generated file, so
+      # extracting it again from the pinned corpus must change nothing.
+      # `dart format` reads the language version from the package config that
+      # `dart pub get` writes; without it the layout differs.
+      - name: Extract evidence
+        run: |
+          dart pub get
+          uv run python scripts/extract_evidence.py
+          dart format lib/src/data/edge_to_edge_evidence.g.dart
+          git diff --exit-code -- lib/src/data
+
       # The CLI index is one file per snapshot, named by a hash of the model
       # and the embedded sections. The cache key combines the file names, so
       # it changes exactly when some part must be rebuilt.
