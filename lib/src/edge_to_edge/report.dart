@@ -1,5 +1,5 @@
 /// The English text and JSON reports of the edge-to-edge audit. The layout
-/// follows `src/fma/report.py`; the style follows the SwiftPM report in
+/// follows the removed Python `report.py`; the style follows the SwiftPM report in
 /// `lib/src/report/report.dart`.
 library;
 

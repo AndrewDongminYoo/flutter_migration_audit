@@ -1,7 +1,7 @@
-// Replays the Python audits recorded by `tests/rules_recorder.py` through the
-// Dart rules and compares the structured results: the verdicts, the cited
-// spec keys, the missing evidence, and the clue locations. See AGENTS.md for
-// the command.
+// Replays the recorded Python audits through the Dart rules and compares the
+// structured results: the verdicts, the cited spec keys, the missing evidence,
+// and the clue locations. The recording is frozen: the Python recorder was
+// removed in #76, so it cannot be recorded again. See AGENTS.md.
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,8 +14,8 @@ import 'package:test/test.dart';
 
 const recording = 'test/data/edge_to_edge_rules_parity.json';
 
-/// The tests that make at least one audit call the recorder cannot replay
-/// (`EXCLUDED` in `tests/rules_recorder.py`). The recorder still records the
+/// The recorded Python tests (keys of the recording) that made at least one
+/// audit call the recorder could not replay. The recording still holds the
 /// other audit calls of these tests, and this file replays them as usual.
 const excluded = {
   'tests/test_rules.py::test_missing_evidence_downgrades_verdict',

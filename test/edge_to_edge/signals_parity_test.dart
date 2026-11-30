@@ -1,6 +1,6 @@
 // Replays the Python readers' recorded inputs through the Dart readers and
-// compares the results. `tests/signals_recorder.py` writes the recording; see
-// AGENTS.md for the command.
+// compares the results. The recording is frozen: the Python recorder was
+// removed in #76, so it cannot be recorded again. See AGENTS.md.
 import 'dart:convert';
 import 'dart:io';
 

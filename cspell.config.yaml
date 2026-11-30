@@ -13,10 +13,8 @@ ignorePaths:
   # Recorded test inputs, made-up names included.
   - test/data/edge_to_edge_rules_parity.json
   - test/data/edge_to_edge_signals_parity.json
-  - results/retrieval/**/results.json
   # CLI output that quotes the Flutter docs verbatim, contributor handles included.
   - test/goldens/edge_to_edge_*
-  - uv.lock
 dictionaryDefinitions:
   - name: project_terms
     path: ./.cspell/project_terms.txt

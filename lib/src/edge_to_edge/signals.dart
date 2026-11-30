@@ -1,5 +1,5 @@
 /// Reads clues from the settings and code snippets the user provides. A port
-/// of `src/fma/signals.py`.
+/// of the removed Python `signals.py`.
 ///
 /// Inputs are snippets, not a full project. Every reader records where a
 /// clue came from (file and line) so the report can point back to it, and

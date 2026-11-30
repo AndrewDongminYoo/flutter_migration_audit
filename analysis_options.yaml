@@ -5,9 +5,8 @@ analyzer:
     strict-casts: true
     strict-inference: true
     strict-raw-types: true
-  # samples/ holds snippet inputs of the Python audit, not compilable Dart.
+  # samples/ holds snippet inputs of the edge-to-edge audit, not compilable Dart.
   exclude:
-    - .venv/**
     - data/**
     - samples/**
 
