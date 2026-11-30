@@ -637,15 +637,19 @@ String _suffix(String path) {
   return i > 0 && i < name.length - 1 ? name.substring(i) : '';
 }
 
-/// Python's `Path.relative_to`.
-String _relativeTo(String path, String root) {
-  final p = pathParts(path);
-  final r = pathParts(root);
+/// Python's `Path.relative_to`. On Windows ([windows] defaults to the host)
+/// the parts of [root] match regardless of case, like `WindowsPath`; the
+/// result keeps the case of [path].
+String relativeTo(String path, String root, {bool? windows}) {
+  final onWindows = windows ?? Platform.isWindows;
+  final p = pathParts(path, windows: onWindows);
+  final r = pathParts(root, windows: onWindows);
   if (p.length < r.length) {
     throw ArgumentError('$path is not in $root');
   }
   for (var i = 0; i < r.length; i++) {
-    if (p[i] != r[i]) throw ArgumentError('$path is not in $root');
+    final same = onWindows ? p[i].toLowerCase() == r[i].toLowerCase() : p[i] == r[i];
+    if (!same) throw ArgumentError('$path is not in $root');
   }
   return _joinParts(p.sublist(r.length));
 }
@@ -706,7 +710,7 @@ AppInputs readPaths(List<String> paths, {String? root}) {
   };
 
   // Look for source sets below the input root only.
-  String rel(String path) => root != null ? _relativeTo(path, root) : path;
+  String rel(String path) => root != null ? relativeTo(path, root) : path;
 
   // src/main's manifest first: build-type manifests (src/debug, src/profile)
   // only add to the base source set; they do not decide the audited theme.
@@ -727,7 +731,7 @@ AppInputs readPaths(List<String> paths, {String? root}) {
     });
 
   for (final path in [for (final i in positions) index[i]!]) {
-    final name = root != null ? _relativeTo(path, root) : path;
+    final name = root != null ? relativeTo(path, root) : path;
     final base = _baseName(path);
     String text() => universalNewlines(readPyText(path));
     if (base == 'build.gradle' || base == 'build.gradle.kts') {
