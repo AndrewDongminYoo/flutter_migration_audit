@@ -11,6 +11,7 @@ ignorePaths:
   - lib/src/data/podfile_templates.g.dart
   - pubspec.lock
   # Recorded test inputs, made-up names included.
+  - test/data/edge_to_edge_rules_parity.json
   - test/data/edge_to_edge_signals_parity.json
   - results/retrieval/**/results.json
   - uv.lock

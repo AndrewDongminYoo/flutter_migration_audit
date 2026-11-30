@@ -96,6 +96,10 @@ BigInt _big(Object value) => value is BigInt ? value : BigInt.from(value as int)
 
 /// Whether threshold [a] is above threshold [b].
 bool _greater(Object a, Object b) => a is int && b is int ? a > b : _big(a) > _big(b);
+
+/// Whether threshold [a] is at least threshold [b]. Each is an `int` or a
+/// `BigInt`, as [qualifierParts] gives them.
+bool thresholdAtLeast(Object a, Object b) => !_greater(b, a);
 const screenSizes = {'small': 1, 'normal': 2, 'large': 3, 'xlarge': 4};
 final screenSizeNames = {for (final e in screenSizes.entries) e.value: e.key};
 

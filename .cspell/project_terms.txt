@@ -70,6 +70,7 @@ taplo
 terminalreporter
 testpaths
 tryfirst
+trylast
 tvdpi
 unmodeled
 usematerial
