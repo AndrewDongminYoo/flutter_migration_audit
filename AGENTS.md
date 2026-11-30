@@ -19,7 +19,9 @@ dart run bin/flutter_migration_audit.dart edge-to-edge --from 3.24.5 --to 3.27.1
 dart run tool/extract_templates.dart       # rewrite lib/src/data/podfile_templates.g.dart from flutter/flutter tags
 dart run tool/generate_sources.dart        # rewrite lib/src/data/sources.g.dart from tool/sources.yaml
 dart run tool/check_sources.dart           # confirm every quote in tool/sources.yaml (network)
-dart run tool/extract_evidence.dart --check-website   # compare the website records of the evidence file with the pinned docs
+dart run tool/extract_evidence.dart        # rewrite lib/src/data/edge_to_edge_evidence.g.dart from the pinned docs (network on first run)
+dart format lib/src/data/edge_to_edge_evidence.g.dart   # always after the line above
+dart run tool/extract_evidence.dart --check-website   # compare the website records of the evidence file with the pinned docs, write nothing
 
 trunk fmt                                  # dart format, prettier, taplo
 trunk check                                # dart analyze, markdownlint, yamllint, cspell, and others
@@ -27,11 +29,14 @@ trunk check                                # dart analyze, markdownlint, yamllin
 
 `trunk fmt` and `trunk check` are the gate before a commit.
 CI (`.github/workflows/ci.yml`) does not run trunk.
-CI runs analyze, format, tests, the two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
+CI restores the clones `data/raw/website.git` and `data/raw/flutter.git` from a cache keyed on `data/manifest/*.json*`, runs the evidence generator and `dart format` on its output, and saves the clones. It then runs analyze, format, tests, the other two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
 
 Dart rules to keep:
 
-- `lib/src/data/podfile_templates.g.dart` and `lib/src/data/sources.g.dart` are generated; change the generator or `tool/sources.yaml`, not the output.
+- `lib/src/data/*.g.dart` are generated; change the generator, `tool/sources.yaml`, `tool/edge_to_edge_specs.yaml`, or the manifests in `data/manifest/`, not the output.
+- `tool/extract_evidence.dart` writes `lib/src/data/edge_to_edge_evidence.g.dart`: the quote of every spec key for each target release, and in `edgeToEdgeNoEvidence` the pairs that have no evidence on purpose. It reads the specs from `tool/edge_to_edge_specs.yaml`, the flutter/website docs at the commits that `data/manifest/docs.jsonl` pins from `data/raw/website.git`, and rebuilds the API docs of the snapshots that the specs read (records in `data/manifest/api_docs.jsonl`) from the `///` comments of flutter/flutter at the pinned release tags in `data/raw/flutter.git`. Both are bare partial clones; it makes a missing clone and fetches only the commits, tags, and blobs it misses. Each rebuilt API doc must match its manifest record (characters, members, unresolved macros, SHA-256). Each spec must match exactly one section and each `expected_absent` pair none; otherwise it writes nothing and exits 1. To support a newer Flutter release, see [docs/specs/2026-11-30-edge-to-edge-dart-port-design.md](docs/specs/2026-11-30-edge-to-edge-dart-port-design.md). Trunk's cspell skips the file.
+  The generator does not import the file it writes, directly or through `lib/` (it reads the spec keys from `lib/src/edge_to_edge/spec_keys.dart`, not `rules.dart`), so it still runs when that file is missing or broken; `test/tool/evidence_generator_test.dart` holds this. `--check-website` runs `tool/check_website_evidence.dart`, which imports the file.
+  `test/tool/evidence_file_test.dart` rebuilds the API docs of the snapshots that the specs read and every record, and `test/tool/website_evidence_test.dart` the website records; both skip without the clones. The API docs of the other snapshots in the manifest are not rebuilt or checked. In CI the generator rewrites the file before the tests run, so there the gate for the committed file is `git diff --exit-code -- lib/src/data`.
 - `tool/extract_templates.dart` reads tags up to `newestTag` only, so a new Flutter release does not break CI. To support a newer release, re-verify the rules against its sources, then raise `newestTag` and `rulesVerifiedAgainst` (`lib/src/audit/audit.dart`) in the same change.
 - Every rule cites source ids from `tool/sources.yaml`. A rule without a quotable source gives `needs check` and no action.
   The edge-to-edge rules (`lib/src/edge_to_edge/rules.dart`) cite spec keys of the evidence in `lib/src/data/edge_to_edge_evidence.g.dart` instead. A spec key without evidence for the target release (listed in `edgeToEdgeNoEvidence`, or absent) gives `needs check`.
@@ -58,9 +63,7 @@ The Dart readers and rules are a port of a Python tool that was removed in #76. 
 
 No generator or recorder in the repository writes these files yet. Do not regenerate them, and change them by hand only with a pinned source.
 
-- `lib/src/data/edge_to_edge_evidence.g.dart` holds the quote of every spec key for each target release, and `edgeToEdgeNoEvidence` lists the pairs that have no evidence on purpose. The removed Python tool extracted it from a docs corpus. To support a newer Flutter release, first finish the Dart evidence generator; see [docs/specs/2026-11-30-edge-to-edge-dart-port-design.md](docs/specs/2026-11-30-edge-to-edge-dart-port-design.md). Trunk's cspell skips the file.
-  The generator `tool/extract_evidence.dart` is in progress (#81). It reads the specs from `tool/edge_to_edge_specs.yaml` and the flutter/website docs at the pinned commits from `data/raw/website.git`, a bare partial clone that it makes if it is missing. `--check-website` compares every record that its `pinned`, `url`, or `revision` marks as a flutter/website doc with the docs, and exits 1 on a difference, including when those three fields disagree; `test/tool/website_evidence_test.dart` does the same and skips without the clone. CI does not make the clone yet, so the test skips there and the check runs only locally until the CI step of #81 lands. The API docs come next. Until then the generator does not write the file.
-- `data/manifest/*.jsonl` and `data/manifest/snapshots.json` record the commits, release tags, and pages of that corpus. They are the provenance of the quotes. The CLI does not read them; `tool/extract_evidence.dart` does.
+- `data/manifest/*.jsonl` and `data/manifest/snapshots.json` are the pins that `tool/extract_evidence.dart` reads: the commits, release tags, and pages of the docs, and for each doc its size. They are the provenance of the quotes. The removed Python fetch scripts wrote them. The CLI does not read them.
 - `test/data/edge_to_edge_signals_parity.json` records inputs and results of the Python readers per Python test. `test/edge_to_edge/signals_parity_test.dart` replays them through `lib/src/edge_to_edge/`. Trunk's prettier and cspell skip the file.
 - `test/data/edge_to_edge_rules_parity.json` records the Python audits per Python test, and an audit of both samples for each supported range: the versions, the inputs, and per finding the key, the verdict, the cited spec keys, the missing evidence, and the clue locations. `test/edge_to_edge/rules_parity_test.dart` replays them through `lib/src/edge_to_edge/rules.dart`, and `test/cli_test.dart` compares the CLI verdicts for the samples with them. Trunk's prettier and cspell skip the file.
 

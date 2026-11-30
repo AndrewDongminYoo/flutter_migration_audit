@@ -1,7 +1,7 @@
 // Reproduces every flutter/website record of the evidence file from the docs
 // at the pinned commits. It needs the clone data/raw/website.git, which
-// `dart run tool/extract_evidence.dart --check-website` makes; without it, it
-// skips. CI does not make the clone yet (#81), so it skips there.
+// `dart run tool/extract_evidence.dart` makes; without it, it skips. CI runs
+// the generator, and so makes the clone, before the tests.
 import 'package:flutter_migration_audit/src/data/edge_to_edge_evidence.g.dart';
 import 'package:test/test.dart';
 

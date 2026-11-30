@@ -88,6 +88,15 @@ CI no longer runs the corpus build, the evidence extraction, or the recording of
 `data/manifest/` stays as the record of the commits and release tags that the quotes come from.
 Supporting a Flutter release after 3.35 needs a Dart evidence generator, which is a follow-up issue.
 
+### Correction (2026-11-30): the Dart evidence generator writes the evidence file
+
+#81 adds the Dart generator `tool/extract_evidence.dart`, so the evidence file is generated again and is no longer frozen data.
+The specs are in `tool/edge_to_edge_specs.yaml`.
+The generator reads the flutter/website docs from a bare partial clone at the commits that `data/manifest/docs.jsonl` pins, and rebuilds the API docs from the `///` comments of flutter/flutter at the release tags that `data/manifest/api_docs.jsonl` pins, as `scripts/fetch_api_docs.py` did.
+It reads the docs from git and not from a corpus on disk, so it needs no corpus build.
+After `dart format`, its output equals the file that `scripts/extract_evidence.py` wrote, except for the header comment.
+CI restores the two clones from a cache keyed on the manifests, runs the generator and `dart format` on every pull request, and fails on a diff in `lib/src/data`.
+
 ## Out of scope
 
 - The CLI restructure into subcommands and the port of the rules (#66).

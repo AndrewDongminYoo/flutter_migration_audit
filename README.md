@@ -63,8 +63,8 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/a
 ### Evidence from the target version's docs
 
 Each piece of evidence is a quote from the Flutter docs at a required revision: the target version's snapshot of the docs site (a `flutter/website` commit) or the API docs of the target version's release tag.
-The quotes were extracted once from a docs corpus pinned to those commits and tags, and they ship with the package in `lib/src/data/edge_to_edge_evidence.g.dart`.
-[`data/manifest/`](data/manifest) records the commits, release tags, and pages that the corpus held, as the provenance of those quotes.
+The generator `tool/extract_evidence.dart` extracts the quotes from the docs at those commits and tags, and they ship with the package in `lib/src/data/edge_to_edge_evidence.g.dart`.
+[`data/manifest/`](data/manifest) records the commits, release tags, and pages that the generator reads, as the provenance of those quotes.
 At run time the tool needs no network, no corpus, and no search.
 
 The revisions of a page look alike, but they do not say the same thing.
@@ -76,7 +76,7 @@ So each piece of evidence has a required revision, and a sentence from another r
 There are two exceptions: the dark mode style (`values-night`) guidance that the 3.27 revision left out, and the Android 16 crash risk notice added in February 2026, after the 3.35 revision.
 Only in these two cases does the tool quote a later revision, and the report marks the quote as "corrected after the target release".
 
-Supporting a newer Flutter release needs new evidence, which a Dart evidence generator will extract; until then the two ranges above are the supported ones.
+Supporting a newer Flutter release needs new evidence, which the generator extracts once the specs and the pins cover that release; until then the two ranges above are the supported ones.
 
 The project started as a retrieval-augmented tool in Python, `fma audit`.
 It found the evidence at run time: a retriever (embedding by default, BM25 as an option) proposed sections from the versioned docs corpus, and the same version guard accepted only a section from the required revision that held the required sentence.
