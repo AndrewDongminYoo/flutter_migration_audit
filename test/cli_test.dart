@@ -74,7 +74,7 @@ void main() {
       test('$name ${json ? 'JSON' : 'text'} report matches its golden', () async {
         final app = make();
         addTearDown(app.delete);
-        final result = await run(['--input', app.dir.path, if (json) '--json']);
+        final result = await run(['spm', '--input', app.dir.path, if (json) '--json']);
         expect(result.exitCode, 0, reason: '${result.stderr}');
         // JSON escapes the backslashes of a Windows path, so replace the
         // encoded form there (without its quotes, as the path can start a
@@ -93,14 +93,98 @@ void main() {
     expect((result.stdout as String).trim(), matches(RegExp(r'^\d+\.\d+\.\d+$')));
   });
 
-  test('a missing directory exits with 66', () async {
-    final result = await run(['--input', '/no/such/app']);
-    expect(result.exitCode, 66);
-    expect(result.stderr, contains('No such directory'));
+  // The recorded Python audits of the samples (tests/rules_recorder.py).
+  final recording = (jsonDecode(File('test/data/edge_to_edge_rules_parity.json').readAsStringSync())
+      as Map<String, Object?>)['tests']! as Map<String, Object?>;
+  const pythonVerdicts = {'affected': 'affected', 'not_affected': 'not affected', 'needs_check': 'needs check'};
+
+  for (final sample in ['player_default', 'player_opt_out']) {
+    for (final (from, to) in [('3.24.5', '3.27.1'), ('3.32.5', '3.35.1')]) {
+      final args = ['edge-to-edge', '--from', from, '--to', to, '--input', 'samples/$sample'];
+      final name = 'edge_to_edge_${sample}_$from-$to';
+
+      test('edge-to-edge $sample $from → $to text report matches its golden', () async {
+        final result = await run(args);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        expectGolden('$name.txt', result.stdout as String);
+      });
+
+      test('edge-to-edge $sample $from → $to JSON report matches its golden and the Python verdicts', () async {
+        final result = await run([...args, '--json']);
+        expect(result.exitCode, 0, reason: '${result.stderr}');
+        final output = result.stdout as String;
+        expectGolden('$name.json', output);
+
+        final report = jsonDecode(output) as Map<String, Object?>;
+        final audits = ((recording['samples/$sample']! as Map<String, Object?>)['audits']! as List<Object?>)
+            .cast<Map<String, Object?>>();
+        final python = audits.singleWhere((a) => a['current'] == from && a['target'] == to);
+        List<String> verdicts(Iterable<Object?> findings, String Function(String) label) => [
+              for (final f in findings.cast<Map<String, Object?>>()) '${f['key']}: ${label(f['verdict']! as String)}',
+            ]..sort();
+        expect(verdicts(report['findings']! as List<Object?>, (v) => v),
+            verdicts(python['findings']! as List<Object?>, (v) => pythonVerdicts[v]!));
+        expect(report['inputs'], (python['inputs']! as Map<String, Object?>)['files']);
+        expect(report['notes'], hasLength(python['notes']));
+      });
+    }
+  }
+
+  test('--help lists the commands', () async {
+    final result = await run(['--help']);
+    expect(result.exitCode, 0);
+    expect(result.stdout, allOf(contains('spm'), contains('edge-to-edge')));
   });
 
-  test('a stray argument exits with 64', () async {
-    final result = await run(['some/app']);
-    expect(result.exitCode, 64);
+  test('--help of a command exits with 0', () async {
+    for (final command in ['spm', 'edge-to-edge']) {
+      final result = await run([command, '--help']);
+      expect(result.exitCode, 0, reason: command);
+      expect(result.stdout, contains('flutter_migration_audit $command'), reason: command);
+    }
+  });
+
+  test('a missing directory exits with 66', () async {
+    for (final args in [
+      ['spm', '--input', '/no/such/app'],
+      ['edge-to-edge', '--from', '3.24.5', '--to', '3.27.1', '--input', '/no/such/app'],
+    ]) {
+      final result = await run(args);
+      expect(result.exitCode, 66, reason: args.join(' '));
+      expect(result.stderr, contains('No such directory'), reason: args.join(' '));
+    }
+  });
+
+  test('bad arguments exit with 64', () async {
+    for (final args in [
+      <String>[],
+      ['--input', 'samples/player_default'],
+      ['some/app'],
+      ['spm', 'some/app'],
+      ['edge-to-edge', '--from', '3.24.5', '--input', 'samples/player_default'],
+      ['edge-to-edge', '--to', '3.27.1', '--input', 'samples/player_default'],
+      ['edge-to-edge', '--from', '3.27.1', '--to', '3.35.1', '--input', 'samples/player_default'],
+      ['edge-to-edge', '--from', '3.10.0', '--to', '3.13.0', '--input', 'samples/player_default'],
+      ['edge-to-edge', '--from', 'abc', '--to', '3.27.1', '--input', 'samples/player_default'],
+      // A bad range is reported before a missing directory.
+      ['edge-to-edge', '--from', '3.27.1', '--to', '3.35.1', '--input', '/no/such/app'],
+    ]) {
+      final result = await run(args);
+      expect(result.exitCode, 64, reason: args.join(' '));
+      expect(result.stdout, isEmpty, reason: args.join(' '));
+      expect(result.stderr, isNotEmpty, reason: args.join(' '));
+    }
+  });
+
+  test('an unknown option of a command prints the usage of that command', () async {
+    for (final (args, usage) in [
+      (['spm', '--from', '1'], 'Usage: flutter_migration_audit spm '),
+      (['edge-to-edge', '--bogus'], 'Usage: flutter_migration_audit edge-to-edge '),
+      (['--bogus'], 'Usage: flutter_migration_audit <command>'),
+    ]) {
+      final result = await run(args);
+      expect(result.exitCode, 64, reason: args.join(' '));
+      expect(result.stderr, contains(usage), reason: args.join(' '));
+    }
   });
 }

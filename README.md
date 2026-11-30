@@ -23,11 +23,25 @@ The package is not published yet, so activate it from a checkout of this reposit
 
 ```sh
 dart pub global activate --source path .
-flutter_migration_audit --input path/to/app
-flutter_migration_audit --input path/to/app --json
+flutter_migration_audit spm --input path/to/app
+flutter_migration_audit spm --input path/to/app --json
 ```
 
 Rules are verified against Flutter 3.50.0. See [docs/spm-check.md](docs/spm-check.md) for the builds that confirm each action.
+
+## Android system bars and edge-to-edge (Dart CLI)
+
+The `edge-to-edge` command runs the audit of the Python `fma audit` below in Dart, with an English report.
+It needs no corpus, no embedding index, and no Python: the doc quotes that back each rule are extracted once and ship with the package.
+It takes the whole app directory and both versions; the supported upgrades are the same as in [Scope](#scope).
+
+```sh
+flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
+flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app --json
+```
+
+Its verdicts are `affected`, `needs check`, and `not affected`, the English names of the Python verdicts.
+For the two apps in `samples/`, the tests check that each verdict is the same as in the Python audit.
 
 ## Android system bars and edge-to-edge (Python)
 

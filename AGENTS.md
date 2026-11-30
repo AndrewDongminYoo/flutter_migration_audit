@@ -35,7 +35,8 @@ dart analyze
 dart format --set-exit-if-changed bin lib test tool
 dart test                                  # unit and golden tests
 UPDATE_GOLDENS=1 dart test test/cli_test.dart   # rewrite test/goldens/ after an intended output change
-dart run bin/flutter_migration_audit.dart --input <app dir> [--json]
+dart run bin/flutter_migration_audit.dart spm --input <app dir> [--json]
+dart run bin/flutter_migration_audit.dart edge-to-edge --from 3.24.5 --to 3.27.1 --input <app dir> [--json]
 
 dart run tool/extract_templates.dart       # rewrite lib/src/data/podfile_templates.g.dart from flutter/flutter tags
 dart run tool/generate_sources.dart        # rewrite lib/src/data/sources.g.dart from tool/sources.yaml

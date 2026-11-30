@@ -23,12 +23,26 @@ Flutter 안내서는 `Podfile`에 손으로 넣은 수정을 "must be manually r
 
 ```sh
 dart pub global activate --source path .
-flutter_migration_audit --input path/to/app
-flutter_migration_audit --input path/to/app --json
+flutter_migration_audit spm --input path/to/app
+flutter_migration_audit spm --input path/to/app --json
 ```
 
 보고와 도움말은 영어입니다.
 규칙은 Flutter 3.50.0에 맞춰 확인했습니다. 할 일마다 확인한 빌드는 [docs/spm-check.md](docs/spm-check.md)(영어)에 있습니다.
+
+## Android 시스템 바와 edge-to-edge (Dart CLI)
+
+`edge-to-edge` 명령은 아래 Python `fma audit`의 점검을 Dart로 실행하고, 결과를 영어로 보고합니다.
+코퍼스, 임베딩 인덱스, Python이 필요 없습니다. 규칙마다 근거가 되는 문서 인용은 미리 한 번 추출해 패키지에 넣어 두었습니다.
+앱 디렉터리 전체와 두 버전을 받으며, 지원하는 업그레이드 구간은 [범위](#범위)와 같습니다.
+
+```sh
+flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
+flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app --json
+```
+
+판정은 `affected`, `needs check`, `not affected`이며, 각각 Python 판정 `영향 있음`, `추가 확인 필요`, `영향 없음`의 영어 이름입니다.
+`samples/`의 두 앱에서는 판정마다 Python 점검과 같은지 테스트로 확인합니다.
 
 ## Android 시스템 바와 edge-to-edge (Python)
 
