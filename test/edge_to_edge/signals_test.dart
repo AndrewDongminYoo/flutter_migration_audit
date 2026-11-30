@@ -61,6 +61,14 @@ void main() {
     expect(normalizePath(r'C:\app', windows: false), r'C:\app');
   });
 
+  test('relativeTo ignores the case of the root only on Windows, like Python', () {
+    expect(relativeTo(r'c:\work\app\res\Values\styles.xml', r'C:\Work\App', windows: true), 'res/Values/styles.xml');
+    expect(relativeTo(r'\\Server\Share\app\x.dart', r'\\server\share', windows: true), 'app/x.dart');
+    expect(relativeTo('/work/app/lib/main.dart', '/work/app', windows: false), 'lib/main.dart');
+    expect(() => relativeTo('/work/app/lib/main.dart', '/Work/App', windows: false), throwsArgumentError);
+    expect(() => relativeTo(r'C:\work\other\x.dart', r'C:\Work\App', windows: true), throwsArgumentError);
+  });
+
   test('a targetSdk beyond 64 bits reads as an exact number', () {
     final inputs = AppInputs();
     readGradle('android {\n  defaultConfig {\n    targetSdk = 99999999999999999999\n  }\n}\n', 'build.gradle', inputs);
