@@ -28,7 +28,7 @@ top 여백은 모든 경우에 50.3이었습니다.
 
 `player_opt_out`은 Flutter 3.24.5의 기본 설정으로는 빌드되지 않습니다. `windowOptOutEdgeToEdgeEnforcement`는 Android 15(API 35)에 추가된 속성인데, 3.24.5의 `flutter.compileSdkVersion`은 34이기 때문입니다(3.27.1부터 35). 리소스 링크 단계에서 다음 오류가 납니다.
 
-```text
+```log
 error: style attribute 'android:attr/windowOptOutEdgeToEdgeEnforcement' not found.
 ```
 

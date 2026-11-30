@@ -21,6 +21,18 @@ lint:
       commands:
         - name: upgrade
           enabled: true
+    - name: dart
+      commands:
+        - name: analyze
+          output: regex
+          # The JSON format reports absolute paths, so a batch can be analyzed in a single pass from
+          # the project root rather than once per parent directory. The default format is explicitly
+          # documented as unstable between releases.
+          run_from: ${root_or_parent_with(analysis_options.yaml)}
+          parse_regex: '"code":"(?P<code>[^"]+)","severity":"(?P<severity>[A-Z]+)","type":"[A-Z_]+","location":\{"file":"(?P<path>[^"]+)","range":\{"start":\{"offset":\d+,"line":(?P<line>\d+),"column":(?P<col>\d+)\}.*?"problemMessage":"(?P<message>[^"]*)"'
+          run: dart analyze --no-fatal-warnings --format=json ${target}
+          success_codes: [0, 3]
+          batch: true
   enabled:
     - actionlint@1.7.12
     - checkov@3.4.12

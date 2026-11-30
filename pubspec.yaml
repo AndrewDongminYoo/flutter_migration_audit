@@ -1,15 +1,15 @@
 name: flutter_migration_audit
 description: >-
-  Read-only audit of a Flutter app's native files for the CocoaPods to Swift Package Manager migration.
-  It finds hand edits in the Podfile and says, line by line, what to do and how to check it.
+  Read-only audit of a Flutter app's native files: what each Podfile hand edit needs for Swift Package Manager,
+  and what a Flutter upgrade changes for Android edge-to-edge.
 version: 0.1.0
 repository: https://github.com/AndrewDongminYoo/flutter_migration_audit
 topics:
+  - android
+  - cli
   - flutter
   - ios
-  - macos
   - migration
-  - cli
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
