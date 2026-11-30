@@ -11,9 +11,12 @@
 #     after collapsing runs of whitespace, without regard to case.
 #   heading: the exact section heading, when set.
 #   kinds: the doc kinds of data/manifest/*.jsonl to scan. Not set: any kind.
-#   snapshot: `target` (the default) for the docs of the target release, or
-#     `later_correction` for the pinned `latest` docs, which fix an omission
-#     in the target docs.
+#   later_correction: the targets whose evidence comes from the pinned
+#     `latest` docs, which fix an omission in the docs of those targets. For
+#     every other target, the evidence comes from the docs of the target
+#     release.
+#   must_contain_at: per target, text to use instead of must_contain, when the
+#     docs of that target say the same thing in other words.
 #   targets: the target docs snapshots whose rules can request the spec. The
 #     rules decide from the default targetSdk of the target release
 #     (`allSpecs` in lib/src/edge_to_edge/rules.dart).
@@ -61,7 +64,7 @@ specs:
   opt_out_night:
     must_contain: apply the same change in the night mode styles file
     kinds: [breaking-change]
-    snapshot: later_correction
+    later_correction: [flutter-3.27, flutter-3.35]
     targets: [flutter-3.27, flutter-3.35]
   edge_api:
     must_contain: status and navigation elements rendered over the application
@@ -134,7 +137,7 @@ specs:
     must_contain: might cause your app to crash
     heading: Android 16 (or later)
     kinds: [breaking-change]
-    snapshot: later_correction
+    later_correction: [flutter-3.35]
     targets: [flutter-3.35]
   mode_ignored_leanBack:
     must_contain: then the Android system will ignore this value

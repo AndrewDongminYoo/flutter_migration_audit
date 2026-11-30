@@ -4,8 +4,8 @@ import 'package:yaml/yaml.dart';
 
 const evidenceSpecsFile = 'tool/edge_to_edge_specs.yaml';
 
-/// The docs snapshot of the pinned current docs, which a `later_correction`
-/// spec reads.
+/// The docs snapshot of the pinned current docs, which a spec reads for the
+/// targets in its `later_correction` list.
 const latestSnapshot = 'latest';
 
 /// The evidence that an edge-to-edge rule cites: which section of which docs
@@ -16,31 +16,55 @@ class EvidenceSpec {
       : mustContain = map['must_contain'] as String,
         heading = map['heading'] as String?,
         kinds = map['kinds'] == null ? null : {for (final k in map['kinds'] as YamlList) k as String},
-        snapshot = map['snapshot'] as String? ?? 'target',
+        laterCorrectionTargets = {for (final t in map['later_correction'] as YamlList? ?? const []) t as String},
+        _mustContainAt = {
+          for (final e in (map['must_contain_at'] as YamlMap? ?? YamlMap()).entries) e.key as String: e.value as String,
+        },
         targets = [for (final t in map['targets'] as YamlList) t as String] {
-    if (snapshot != 'target' && snapshot != 'later_correction') {
-      throw FormatException('Spec $key has unknown snapshot policy $snapshot.');
+    if (map.containsKey('snapshot')) {
+      throw FormatException('Spec $key uses the removed key snapshot; list the targets in later_correction.');
+    }
+    for (final (field, named) in [
+      ('later_correction', laterCorrectionTargets),
+      ('must_contain_at', _mustContainAt.keys),
+    ]) {
+      for (final target in named) {
+        if (!targets.contains(target)) {
+          throw FormatException('Spec $key names $target in $field, which is not one of its targets.');
+        }
+      }
     }
   }
 
   final String key;
+
+  /// The text that the section must contain, unless [mustContainAt] gives
+  /// another for the target.
   final String mustContain;
   final String? heading;
 
   /// The doc kinds to scan, or null for any kind.
   final Set<String>? kinds;
 
-  /// `target` or `later_correction`.
-  final String snapshot;
+  /// The targets whose docs snapshot leaves out what the spec needs, so their
+  /// evidence comes from the pinned latest docs, as a later correction.
+  final Set<String> laterCorrectionTargets;
+
+  final Map<String, String> _mustContainAt;
 
   /// The target docs snapshots whose rules can request this spec.
   final List<String> targets;
 
-  bool get laterCorrection => snapshot == 'later_correction';
+  /// Whether the evidence for [targetSnapshot] is a later correction.
+  bool laterCorrectionAt(String targetSnapshot) => laterCorrectionTargets.contains(targetSnapshot);
+
+  /// The text that the section must contain for [targetSnapshot]. A newer
+  /// docs revision can say the same thing in other words.
+  String mustContainAt(String targetSnapshot) => _mustContainAt[targetSnapshot] ?? mustContain;
 
   /// The docs snapshot that evidence for an upgrade to [targetSnapshot] must
   /// come from (`required_snapshot` in `evidence.py`).
-  String requiredSnapshot(String targetSnapshot) => laterCorrection ? latestSnapshot : targetSnapshot;
+  String requiredSnapshot(String targetSnapshot) => laterCorrectionAt(targetSnapshot) ? latestSnapshot : targetSnapshot;
 }
 
 class EvidenceSpecs {

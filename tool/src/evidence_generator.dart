@@ -142,11 +142,11 @@ Evidence extractEvidence(EvidenceSpecs specs, List<String> targets, EvidenceDocs
       }
       if (found.length != 1) {
         final names = found.isEmpty ? 'none' : found.map((c) => c.chunkId).join(', ');
-        errors.add('$pair: expected one chunk with "${spec.mustContain}", found $names');
+        errors.add('$pair: expected one chunk with "${spec.mustContainAt(target)}", found $names');
         continue;
       }
       final chunk = found.single;
-      byKey[key] = evidenceFrom(chunk, spec, docs.pinned[chunk.docId]!);
+      byKey[key] = evidenceFrom(chunk, spec, target, docs.pinned[chunk.docId]!);
     }
   }
   if (errors.isNotEmpty) throw ExtractionError(errors);

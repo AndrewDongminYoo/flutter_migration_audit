@@ -31,17 +31,18 @@ bool isWebsiteEvidence(DocEvidence evidence) => _websiteMarks(evidence).contains
 /// True when the fields of [evidence] do not agree on its source.
 bool hasMixedSource(DocEvidence evidence) => _websiteMarks(evidence).toSet().length > 1;
 
-/// The evidence record that [chunk] gives for [spec].
-DocEvidence evidenceFrom(Chunk chunk, EvidenceSpec spec, String pinned) => DocEvidence(
+/// The evidence record that [chunk] gives for [spec] in an upgrade to
+/// [targetSnapshot].
+DocEvidence evidenceFrom(Chunk chunk, EvidenceSpec spec, String targetSnapshot, String pinned) => DocEvidence(
       specKey: spec.key,
-      quote: quoteFor(chunk, spec.mustContain),
+      quote: quoteFor(chunk, spec.mustContainAt(targetSnapshot)),
       title: chunk.title,
       heading: chunk.heading,
       url: chunk.url,
       pinned: pinned,
       snapshotId: chunk.snapshotId,
       revision: chunk.revision,
-      laterCorrection: spec.laterCorrection,
+      laterCorrection: spec.laterCorrectionAt(targetSnapshot),
     );
 
 /// The fields of a record, by name, for comparison.
@@ -104,10 +105,10 @@ WebsiteCheckResult checkWebsite({
       final found = matches(chunks, spec, target);
       if (found.length != 1) {
         final names = found.isEmpty ? 'none' : found.map((c) => c.chunkId).join(', ');
-        differences.add('$pair: expected one chunk with "${spec.mustContain}", found $names');
+        differences.add('$pair: expected one chunk with "${spec.mustContainAt(target)}", found $names');
         continue;
       }
-      final got = evidenceFields(evidenceFrom(found.single, spec, pinned[found.single.docId]!));
+      final got = evidenceFields(evidenceFrom(found.single, spec, target, pinned[found.single.docId]!));
       for (final MapEntry(key: field, value: value) in evidenceFields(want).entries) {
         if (got[field] != value) {
           differences.add('$pair: $field differs\n  frozen: $value\n  docs:   ${got[field]}');
