@@ -71,7 +71,7 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/a
 
 <!-- fma-example:start -->
 
-```text
+```log
 flutter_migration_audit 0.1.0: Android system bars and edge-to-edge
 Flutter 3.24.5 → 3.27.1
 App: samples/player_default

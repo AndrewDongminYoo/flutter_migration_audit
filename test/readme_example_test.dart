@@ -8,10 +8,10 @@ import 'package:test/test.dart';
 /// README blocks against the golden.
 const golden = 'test/goldens/edge_to_edge_player_default_3.24.5-3.27.1.txt';
 
-/// The text inside the `text` code block between the fma-example markers of
+/// The text inside the `log` code block between the fma-example markers of
 /// [readme].
 String exampleBlock(String readme) {
-  const start = '<!-- fma-example:start -->\n\n```text\n';
+  const start = '<!-- fma-example:start -->\n\n```log\n';
   const end = '```\n\n<!-- fma-example:end -->';
   final text = File(readme).readAsStringSync();
   final from = text.indexOf(start);
