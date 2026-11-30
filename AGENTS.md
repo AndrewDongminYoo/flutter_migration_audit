@@ -23,8 +23,8 @@ uv run scripts/compare_retrieval.py               # rewrite results/retrieval/
 uv run python scripts/extract_evidence.py         # rewrite lib/src/data/edge_to_edge_evidence.g.dart from the corpus
 FMA_RECORD_SIGNALS=1 uv run pytest -q              # rewrite test/data/edge_to_edge_signals_parity.json (needs the corpus and the index)
 
-trunk fmt                                 # black, isort, prettier, taplo
-trunk check                               # ruff, markdownlint, yamllint, cspell, and others
+trunk fmt                                 # dart format, prettier, taplo
+trunk check                               # dart analyze, markdownlint, yamllint, cspell, and others
 ```
 
 The Dart CLI `flutter_migration_audit` (`bin/`, `lib/`, `test/`, `tool/`):
