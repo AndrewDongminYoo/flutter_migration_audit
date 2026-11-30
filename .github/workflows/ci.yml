@@ -97,6 +97,16 @@ jobs:
           FMA_REQUIRE_EMBEDDING_INDEX: "1"
         run: uv run pytest -rs
 
+      # The Dart port replays the readers' results from this recording, so
+      # recording them again must change nothing.
+      - name: Record signals
+        env:
+          FMA_RECORD_SIGNALS: "1"
+          FMA_REQUIRE_EMBEDDING_INDEX: "1"
+        run: |
+          uv run pytest -q
+          git diff --exit-code -- test/data/edge_to_edge_signals_parity.json
+
   dart:
     runs-on: ubuntu-latest
     timeout-minutes: 15
