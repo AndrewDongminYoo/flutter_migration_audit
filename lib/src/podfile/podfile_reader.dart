@@ -25,7 +25,8 @@ class PodfileLine {
 /// Reads a `Podfile` line by line without running Ruby.
 ///
 /// Blocks are found by counting openers (`do`, `{`, and `def`/`if`/`unless`/
-/// `case`/`while`/`until`/`begin` at the start of a statement) and closers
+/// `case`/`while`/`until`/`for`/`begin` at the start of a statement, where a
+/// loop's optional `do` adds no second block) and closers
 /// (`end`, `}`) outside strings and comments. Unusual Ruby can confuse the
 /// count; callers treat block paths as a hint, never as proof.
 List<PodfileLine> readPodfile(String source) {
@@ -49,7 +50,11 @@ List<PodfileLine> readPodfile(String source) {
   return lines;
 }
 
-final _openKeyword = RegExp(r'^(def|if|unless|case|while|until|begin|class|module)\b');
+final _openKeyword = RegExp(r'^(def|if|unless|case|while|until|for|begin|class|module)\b');
+
+/// A loop whose `do` is optional: `while x do`, `until x do` and
+/// `for x in y do` open one block, with or without the `do`.
+final _loopKeyword = RegExp(r'^(while|until|for)\b');
 final _doKeyword = RegExp(r'\bdo\b(\s*\|[^|]*\|)?\s*$');
 
 /// An `end` that closes a statement on the same line: `def f; end` or
@@ -64,7 +69,7 @@ int _openers(String code) {
   if (code.isEmpty) return 0;
   var count = 0;
   if (_openKeyword.hasMatch(code)) count++;
-  if (_doKeyword.hasMatch(code)) count++;
+  if (_doKeyword.hasMatch(code) && !_loopKeyword.hasMatch(code)) count++;
   final braces = _braceBalance(code);
   if (braces > 0) count += braces;
   // A one-line `if x then y end` or `def f; end` opens and closes.
