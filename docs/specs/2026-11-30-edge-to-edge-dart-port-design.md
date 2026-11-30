@@ -73,6 +73,12 @@ It also removes their configurations, `.trunk/configs/ruff.toml` and `.trunk/con
 The `python` runtime under `runtimes.enabled` stays while a remaining linter runs on it: `checkov` and `yamllint` are Python tools, and the trunk plugin runs the output parser of `trufflehog` with `runtime: python`.
 The evidence generator is Python too, so that step also replaces it, or moves the corpus scan to a Dart tool.
 
+### Correction (2026-11-30)
+
+The first PR of #66 removes `black`, `isort`, and `ruff` and their two configurations from trunk before the Python files leave, and enables trunk's `dart` linter (`dart format` and `dart analyze`) in their place.
+The remaining Python code is not linted or formatted by trunk from that change on.
+The `python` runtime stays for the reason above.
+
 ## Out of scope
 
 - The CLI restructure into subcommands and the port of the rules (#66).

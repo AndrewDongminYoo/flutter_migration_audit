@@ -21,9 +21,10 @@ FMA_EMBED_THREADS=4 uv run fma index              # same result, fewer CPU threa
 uv run fma audit --from 3.24.5 --to 3.27.1 --input samples/player_default
 uv run scripts/compare_retrieval.py               # rewrite results/retrieval/
 uv run python scripts/extract_evidence.py         # rewrite lib/src/data/edge_to_edge_evidence.g.dart from the corpus
+FMA_RECORD_SIGNALS=1 uv run pytest -q              # rewrite test/data/edge_to_edge_signals_parity.json (needs the corpus and the index)
 
-trunk fmt                                 # black, isort, prettier, taplo
-trunk check                               # ruff, markdownlint, yamllint, cspell, and others
+trunk fmt                                 # dart format, prettier, taplo
+trunk check                               # dart analyze, markdownlint, yamllint, cspell, and others
 ```
 
 The Dart CLI `flutter_migration_audit` (`bin/`, `lib/`, `test/`, `tool/`):
@@ -43,7 +44,7 @@ dart run tool/check_sources.dart           # confirm every quote in tool/sources
 
 `trunk fmt` and `trunk check` are the gate before a commit.
 CI (`.github/workflows/ci.yml`) does not run trunk.
-For Python, CI runs the corpus build, the evidence extraction followed by `dart format` and `git diff --exit-code -- lib/src/data`, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
+For Python, CI runs the corpus build, the evidence extraction followed by `dart format` and `git diff --exit-code -- lib/src/data`, the index build, `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`, and the signals recording followed by `git diff --exit-code` on it.
 For Dart, CI runs analyze, format, tests, the two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
 
 Dart rules to keep:
@@ -83,6 +84,7 @@ Invariants:
 
 - `data/manifest/*.jsonl` and `data/manifest/snapshots.json` come from the two fetch scripts. They pin commits and release tags. CI rebuilds them and fails on any diff, so change the scripts, not the manifests.
 - `lib/src/data/edge_to_edge_evidence.g.dart` comes from `scripts/extract_evidence.py`. It holds the evidence of every spec in `all_specs` for each target release. A new or changed spec, or a new snapshot, changes it; run the script and `dart format` on the file again. The script fails when a spec matches no chunk or more than one, unless the spec is in `EXPECTED_ABSENT`, and it fails when a spec in `EXPECTED_ABSENT` matches. See [docs/specs/2026-11-30-edge-to-edge-dart-port-design.md](docs/specs/2026-11-30-edge-to-edge-dart-port-design.md).
+- `test/data/edge_to_edge_signals_parity.json` comes from `tests/signals_recorder.py`. With `FMA_RECORD_SIGNALS=1`, pytest runs only the files in `RECORDED_FILES` and records the inputs and results of the `fma.signals` readers per test; `test/edge_to_edge/signals_parity_test.dart` replays them through the Dart port in `lib/src/edge_to_edge/`. A change to `signals.py` or to those tests changes it; record again, and change the Dart port to match. The recorder fails when a test fails or skips, when the run leaves out a test (for example with `-k`), when a test records nothing and is not in `EXCLUDED`, and when a test in `EXCLUDED` records something. Trunk's prettier and cspell skip the file.
 - `results/retrieval/` comes from `scripts/compare_retrieval.py`. [docs/retrieval-comparison.md](docs/retrieval-comparison.md) quotes its numbers.
 - The README block between `<!-- fma-example:start -->` and `<!-- fma-example:end -->` must match the real CLI output for `samples/player_default` (`tests/test_readme_example.py`). When you change the output of a rule or of `report.py`, update that block in both `README.md` and `README.ko.md`; the test checks that the two blocks are the same.
 

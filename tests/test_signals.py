@@ -126,6 +126,73 @@ def test_loose_styles_file_defaults_to_values(tmp_path):
     assert read_paths([p]).styles[0].qualifier == "values"
 
 
+def test_file_reader_keeps_a_leading_bom(tmp_path):
+    # read_text keeps U+FEFF, and \s does not match it, so the first line
+    # gives no targetSdk. The Dart port replays this case.
+    gradle = tmp_path / "android" / "app" / "build.gradle"
+    gradle.parent.mkdir(parents=True)
+    gradle.write_text("\N{BYTE ORDER MARK}targetSdk 35\n", encoding="utf-8")
+    inputs = discover(tmp_path)
+    assert inputs.files == ["android/app/build.gradle"]
+    assert inputs.target_sdk is None
+
+
+OPT = "android:windowOptOutEdgeToEdgeEnforcement"
+
+
+# Snippets at the edge of well-formed XML. The Dart port replays them, so it
+# must accept and reject them as expat does.
+@pytest.mark.parametrize(
+    "text, well_formed",
+    [
+        (
+            f'<style name="A" parent="B">\n<item name="{OPT}">&#x74;rue</item></style>',
+            True,
+        ),
+        (f'<style name="A"><item name="{OPT}"><![CDATA[ true ]]></item></style>', True),
+        ('<style name="A&amp;B" parent="@style/x&apos;y"/>', True),
+        ('<style name="A" parent="P\n\tQ"/>', True),
+        ('<?pi data?><!-- c --><style name="A"/><?pi?>', True),
+        (
+            f'<style name="A"><item name="{OPT}">true</item><item name="{OPT}">false</item></style>',
+            True,
+        ),
+        (
+            f'<resources>\r\n<style name="A">\r\n<item name="{OPT}">true</item>\r\n</style>\r\n</resources>\r\n',
+            True,
+        ),
+        ("<style name = 'A' >a > b</style >", True),
+        ('<style name="A">&#65;</style><a:b c:d="1"/><style\nname="한글"\n/>', True),
+        (f'<style name="A"> <item name="{OPT}">true</item></style>', True),
+        ('<style name="A&B"/>', False),
+        ('<style name="A">&nbsp;</style>', False),
+        ('<style name="A"></item>', False),
+        ('<style name="A" name="B"/>', False),
+        ('<!-- a -- b --><style name="A"/>', False),
+        ('<!DOCTYPE x><style name="A"/>', False),
+        ('<style name="A">]]></style>', False),
+        ('<style name="A"parent="B"/>', False),
+        ('<?XML x?><style name="A"/>', False),
+        ('<?pi?x?><style name="A"/>', False),
+        ('<style name="A">\x01</style>', False),
+        ('<style name="A"/>\x0c', False),
+        ('<style name="a<b"/>', False),
+        ('<style name="A">&#0;</style><style name="B">&#xD800;</style>', False),
+        (f'<style name="A">\n<item name="{OPT}">true</item>', False),
+        ('</style><style name="A"/>', False),
+        ('<style name="A"/></fma-root>', False),
+        ('<1a/><style name="A"/>', False),
+    ],
+)
+def test_styles_reader_follows_expat(text, well_formed):
+    from fma.signals import _parse_styles_xml
+
+    assert (_parse_styles_xml(text) is not None) == well_formed
+    inputs = AppInputs()
+    read_styles(text, "values/styles.xml", "values", inputs)
+    assert inputs.styles
+
+
 def test_version_range():
     cur, tgt = check_range("3.24.5", "3.27.1")
     assert (cur.default_target_sdk, tgt.default_target_sdk) == (34, 35)
@@ -204,3 +271,18 @@ def test_report_text_follows_the_target_release(extra_range, index):
         "Android 16(API 36) 에뮬레이터에서 Flutter 3.27 빌드와 Flutter 3.29"
         in f.tests[0]
     )
+
+
+def test_a_reader_after_read_paths_adds_to_the_same_inputs(tmp_path):
+    # read_paths without a root keeps absolute clue paths. The signals
+    # recorder must still record the reader call that follows it.
+    gradle = tmp_path / "build.gradle"
+    gradle.write_text("android {\n  defaultConfig {\n    targetSdk = 35\n  }\n}\n")
+    inputs = read_paths([gradle])
+    read_dart(
+        "SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersive);\n",
+        "lib/player.dart",
+        inputs,
+    )
+    assert inputs.target_sdk.raw == "35"
+    assert [m for m, _ in inputs.ui_modes] == ["immersive"]
