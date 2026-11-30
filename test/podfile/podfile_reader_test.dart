@@ -94,6 +94,23 @@ after
     expect(blocksOf(lines, 'after'), isEmpty);
   });
 
+  test('a loop with the optional do opens one block', () {
+    for (final loop in ['while running do', 'until done do', 'for x in list do', 'for x in list']) {
+      final lines = readPodfile('''
+target 'Runner' do
+  $loop
+    step
+  end
+  pod 'Extra'
+end
+after
+''');
+      expect(blocksOf(lines, 'step'), ["target 'Runner'", isNotEmpty], reason: loop);
+      expect(blocksOf(lines, "pod 'Extra'"), ["target 'Runner'"], reason: loop);
+      expect(blocksOf(lines, 'after'), isEmpty, reason: loop);
+    }
+  });
+
   test('a quote in a regex does not open a string for later lines', () {
     final lines = readPodfile('''
 pattern = /"/
