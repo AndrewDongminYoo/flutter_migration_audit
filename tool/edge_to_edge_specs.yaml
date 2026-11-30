@@ -1,0 +1,167 @@
+# The evidence specs of the edge-to-edge rules. Only the evidence generator
+# (tool/extract_evidence.dart) reads this file; the CLI reads the evidence in
+# lib/src/data/edge_to_edge_evidence.g.dart.
+#
+# Copied from `E`, `A16`, `mode_spec`, `mode_ignored_spec` and `all_specs` of
+# src/fma/rules.py, and `EXPECTED_ABSENT` of scripts/extract_evidence.py, at
+# the git tag python-rag-final.
+#
+# A spec has:
+#   must_contain: text that the section must contain. Both sides are compared
+#     after collapsing runs of whitespace, without regard to case.
+#   heading: the exact section heading, when set.
+#   kinds: the doc kinds of data/manifest/*.jsonl to scan. Not set: any kind.
+#   snapshot: `target` (the default) for the docs of the target release, or
+#     `later_correction` for the pinned `latest` docs, which fix an omission
+#     in the target docs.
+#   targets: the target docs snapshots whose rules can request the spec. The
+#     rules decide from the default targetSdk of the target release
+#     (`allSpecs` in lib/src/edge_to_edge/rules.dart).
+#
+# expected_absent lists, per target docs snapshot, the spec keys that must
+# have no evidence.
+
+specs:
+  target_default:
+    must_contain: If your app targets `flutter.targetSdkVersion`
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  target_explicit:
+    must_contain: your app _will_ be impacted when you choose to target Android 15
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  edge_default:
+    must_contain: your app automatically displays in edge-to-edge mode
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  unset_mode:
+    must_contain: including an unset `SystemUiMode`
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  already_migrated:
+    must_contain: then your app is already migrated
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  opt_out_works:
+    must_contain: This modified style opts your app out
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  opt_out_parent:
+    must_contain: you can modify the parent only
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  opt_out_temporary:
+    must_contain: Android plans for the workaround detailed here to be temporary
+    kinds: [breaking-change]
+    targets: [flutter-3.27, flutter-3.35]
+  launch_switch:
+    must_contain: to be applied to `FlutterActivity` after the launch screen is gone
+    heading: Initializing the app
+    targets: [flutter-3.27, flutter-3.35]
+  opt_out_night:
+    must_contain: apply the same change in the night mode styles file
+    kinds: [breaking-change]
+    snapshot: later_correction
+    targets: [flutter-3.27, flutter-3.35]
+  edge_api:
+    must_contain: status and navigation elements rendered over the application
+    heading: SystemUiMode.edgeToEdge
+    kinds: [api]
+    targets: [flutter-3.27, flutter-3.35]
+  safe_area:
+    must_contain: such as the status bar on Android
+    kinds: [guide]
+    targets: [flutter-3.27, flutter-3.35]
+  safe_area_scaffold:
+    must_contain: wrap the body of a `Scaffold` widget in `SafeArea`
+    kinds: [guide]
+    targets: [flutter-3.27, flutter-3.35]
+  app_bar_primary:
+    must_contain: padded on top by the height of the system status bar
+    heading: AppBar.primary
+    kinds: [api]
+    targets: [flutter-3.27, flutter-3.35]
+  overlay_color_edge:
+    must_contain: edge-to-edge
+    heading: SystemUiOverlayStyle.statusBarColor
+    kinds: [api]
+    targets: [flutter-3.27, flutter-3.35]
+  mode_leanBack:
+    must_contain: must migrate using the instructions in
+    heading: SystemUiMode.leanBack
+    kinds: [api]
+    targets: [flutter-3.27]
+  mode_immersive:
+    must_contain: must migrate using the instructions in
+    heading: SystemUiMode.immersive
+    kinds: [api]
+    targets: [flutter-3.27]
+  mode_immersiveSticky:
+    must_contain: must migrate using the instructions in
+    heading: SystemUiMode.immersiveSticky
+    kinds: [api]
+    targets: [flutter-3.27]
+  mode_edgeToEdge:
+    must_contain: must migrate using the instructions in
+    heading: SystemUiMode.edgeToEdge
+    kinds: [api]
+    targets: [flutter-3.27]
+  mode_manual:
+    must_contain: must migrate using the instructions in
+    heading: SystemUiMode.manual
+    kinds: [api]
+    targets: [flutter-3.27]
+  target_default_36:
+    must_contain: Bumping Framework Default TargetSdk to 36
+    heading: Android
+    kinds: [release-notes]
+    targets: [flutter-3.35]
+  opt_out_ignored:
+    must_contain: and you cannot opt-out
+    kinds: [breaking-change]
+    targets: [flutter-3.35]
+  modes_no_opt_out:
+    must_contain: There is no way to opt out of
+    heading: SystemChrome.setEnabledSystemUIMode
+    kinds: [api]
+    targets: [flutter-3.35]
+  overlay_color_api36:
+    must_contain: systemNavigationBarColor] will not work.
+    heading: SystemChrome.setSystemUIOverlayStyle
+    kinds: [api]
+    targets: [flutter-3.35]
+  opt_out_crash:
+    must_contain: might cause your app to crash
+    heading: Android 16 (or later)
+    kinds: [breaking-change]
+    snapshot: later_correction
+    targets: [flutter-3.35]
+  mode_ignored_leanBack:
+    must_contain: then the Android system will ignore this value
+    heading: SystemUiMode.leanBack
+    kinds: [api]
+    targets: [flutter-3.35]
+  mode_ignored_immersive:
+    must_contain: then the Android system will ignore this value
+    heading: SystemUiMode.immersive
+    kinds: [api]
+    targets: [flutter-3.35]
+  mode_ignored_immersiveSticky:
+    must_contain: then the Android system will ignore this value
+    heading: SystemUiMode.immersiveSticky
+    kinds: [api]
+    targets: [flutter-3.35]
+  mode_ignored_edgeToEdge:
+    must_contain: then the Android system will ignore this value
+    heading: SystemUiMode.edgeToEdge
+    kinds: [api]
+    targets: [flutter-3.35]
+  mode_ignored_manual:
+    must_contain: then the Android system will ignore this value
+    heading: SystemUiMode.manual
+    kinds: [api]
+    targets: [flutter-3.35]
+
+expected_absent:
+  flutter-3.27: [overlay_color_edge, mode_edgeToEdge]
+  flutter-3.35: [overlay_color_edge, mode_ignored_edgeToEdge]

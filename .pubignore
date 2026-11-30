@@ -9,6 +9,8 @@
 /data/
 /docs/
 /samples/
+# Read only by tool/extract_evidence.dart, never at run time.
+/tool/edge_to_edge_specs.yaml
 # Python leftovers in older checkouts; pub does not read .gitignore here.
 *.egg-info/
 /.pytest_cache/
