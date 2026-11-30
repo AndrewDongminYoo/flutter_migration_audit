@@ -19,6 +19,7 @@ dart run bin/flutter_migration_audit.dart edge-to-edge --from 3.24.5 --to 3.27.1
 dart run tool/extract_templates.dart       # rewrite lib/src/data/podfile_templates.g.dart from flutter/flutter tags
 dart run tool/generate_sources.dart        # rewrite lib/src/data/sources.g.dart from tool/sources.yaml
 dart run tool/check_sources.dart           # confirm every quote in tool/sources.yaml (network)
+dart run tool/extract_evidence.dart --check-website   # compare the website records of the evidence file with the pinned docs
 
 trunk fmt                                  # dart format, prettier, taplo
 trunk check                                # dart analyze, markdownlint, yamllint, cspell, and others
@@ -55,10 +56,11 @@ The Dart readers and rules are a port of a Python tool that was removed in #76. 
 
 ## Frozen data
 
-These files have no generator and no recorder in the repository. Do not regenerate them, and change them by hand only with a pinned source.
+No generator or recorder in the repository writes these files yet. Do not regenerate them, and change them by hand only with a pinned source.
 
-- `lib/src/data/edge_to_edge_evidence.g.dart` holds the quote of every spec key for each target release, and `edgeToEdgeNoEvidence` lists the pairs that have no evidence on purpose. The removed Python tool extracted it from a docs corpus. To support a newer Flutter release, first write a Dart evidence generator (a follow-up issue); see [docs/specs/2026-11-30-edge-to-edge-dart-port-design.md](docs/specs/2026-11-30-edge-to-edge-dart-port-design.md). Trunk's cspell skips the file.
-- `data/manifest/*.jsonl` and `data/manifest/snapshots.json` record the commits, release tags, and pages of that corpus. They are the provenance of the quotes. Nothing reads them at run time.
+- `lib/src/data/edge_to_edge_evidence.g.dart` holds the quote of every spec key for each target release, and `edgeToEdgeNoEvidence` lists the pairs that have no evidence on purpose. The removed Python tool extracted it from a docs corpus. To support a newer Flutter release, first finish the Dart evidence generator; see [docs/specs/2026-11-30-edge-to-edge-dart-port-design.md](docs/specs/2026-11-30-edge-to-edge-dart-port-design.md). Trunk's cspell skips the file.
+  The generator `tool/extract_evidence.dart` is in progress (#81). It reads the specs from `tool/edge_to_edge_specs.yaml` and the flutter/website docs at the pinned commits from `data/raw/website.git`, a bare partial clone that it makes if it is missing. `--check-website` compares every record that its `pinned`, `url`, or `revision` marks as a flutter/website doc with the docs, and exits 1 on a difference, including when those three fields disagree; `test/tool/website_evidence_test.dart` does the same and skips without the clone. CI does not make the clone yet, so the test skips there and the check runs only locally until the CI step of #81 lands. The API docs come next. Until then the generator does not write the file.
+- `data/manifest/*.jsonl` and `data/manifest/snapshots.json` record the commits, release tags, and pages of that corpus. They are the provenance of the quotes. The CLI does not read them; `tool/extract_evidence.dart` does.
 - `test/data/edge_to_edge_signals_parity.json` records inputs and results of the Python readers per Python test. `test/edge_to_edge/signals_parity_test.dart` replays them through `lib/src/edge_to_edge/`. Trunk's prettier and cspell skip the file.
 - `test/data/edge_to_edge_rules_parity.json` records the Python audits per Python test, and an audit of both samples for each supported range: the versions, the inputs, and per finding the key, the verdict, the cited spec keys, the missing evidence, and the clue locations. `test/edge_to_edge/rules_parity_test.dart` replays them through `lib/src/edge_to_edge/rules.dart`, and `test/cli_test.dart` compares the CLI verdicts for the samples with them. Trunk's prettier and cspell skip the file.
 
