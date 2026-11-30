@@ -11,8 +11,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_migration_audit/src/sources/source.dart';
-
+import 'src/source_check.dart';
 import 'src/sources_file.dart';
 
 Future<void> main(List<String> args) async {
@@ -21,41 +20,12 @@ Future<void> main(List<String> args) async {
   final cache = <String, String>{};
   Future<String> text(String url) async => cache[url] ??= await _fetchText(client, url);
 
-  var failures = 0;
-  var warnings = 0;
   try {
-    for (final s in file.sources.values) {
-      final doc = file.documents[s.document]!;
-      final quote = normalizeQuoteText(s.quote);
-      final pinnedRaw = doc.pinnedRaw;
-      if (pinnedRaw != null) {
-        if (!normalizeQuoteText(await text(pinnedRaw)).contains(quote)) {
-          failures++;
-          stderr.writeln('FAIL ${s.id}: quote not found at $pinnedRaw');
-        }
-        // The pinned text decides; a live page that fails to load is only
-        // reported.
-        String? live;
-        try {
-          live = await text(doc.liveRaw);
-        } on IOException catch (e) {
-          warnings++;
-          stdout.writeln('CHANGED ${s.id}: live page could not be read: $e');
-        }
-        if (live != null && !normalizeQuoteText(live).contains(quote)) {
-          warnings++;
-          stdout.writeln('CHANGED ${s.id}: quote no longer found at ${doc.liveRaw}');
-        }
-      } else if (!normalizeQuoteText(await text(doc.liveRaw)).contains(quote)) {
-        failures++;
-        stderr.writeln('FAIL ${s.id}: quote not found at ${doc.liveRaw}');
-      }
-    }
+    final result = await checkSources(file, text, out: stdout, err: stderr);
+    if (result.failures > 0) exitCode = 1;
   } finally {
     client.close();
   }
-  stdout.writeln('${file.sources.length} quotes checked: $failures failed, $warnings changed on the live page.');
-  if (failures > 0) exitCode = 1;
 }
 
 Future<String> _fetchText(HttpClient client, String url) async {
