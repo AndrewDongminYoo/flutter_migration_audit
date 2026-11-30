@@ -1,5 +1,7 @@
 # flutter_migration_audit
 
+English · [한국어](README.ko.md)
+
 ## CocoaPods to Swift Package Manager (Dart CLI)
 
 `flutter_migration_audit` reads the iOS and macOS files of a Flutter app and tells you, line by line, what each hand edit in your `Podfile` needs when the app moves from CocoaPods to Swift Package Manager.

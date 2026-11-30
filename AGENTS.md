@@ -82,12 +82,12 @@ Invariants:
 
 - `data/manifest/*.jsonl` and `data/manifest/snapshots.json` come from the two fetch scripts. They pin commits and release tags. CI rebuilds them and fails on any diff, so change the scripts, not the manifests.
 - `results/retrieval/` comes from `scripts/compare_retrieval.py`. [docs/retrieval-comparison.md](docs/retrieval-comparison.md) quotes its numbers.
-- The README block between `<!-- fma-example:start -->` and `<!-- fma-example:end -->` must match the real CLI output for `samples/player_default` (`tests/test_readme_example.py`). When you change the output of a rule or of `report.py`, update that block.
+- The README block between `<!-- fma-example:start -->` and `<!-- fma-example:end -->` must match the real CLI output for `samples/player_default` (`tests/test_readme_example.py`). When you change the output of a rule or of `report.py`, update that block in both `README.md` and `README.ko.md`; the test checks that the two blocks are the same.
 
 ## Conventions
 
 - The Python `fma` report text and CLI help, and the existing docs under `docs/` other than the English ones below, are in Korean on purpose. Do not translate them. The README's `fma-example` block is real `fma` output, so it stays in Korean too.
-- `README.md` is in English, because pub.dev shows it as the package page. It names the Python tool's Korean verdicts as they appear in its output.
+- `README.md` is in English, because pub.dev shows it as the package page. It names the Python tool's Korean verdicts as they appear in its output. `README.ko.md` is the Korean version of the same content; when you change one, change the other.
 - The Dart CLI `flutter_migration_audit` is in English: its report text and help, `docs/spm-check.md`, and the files under `docs/specs/` and `docs/plans/`.
 - Issues and pull requests are in Korean.
 - Code, comments, and commit messages are in English.

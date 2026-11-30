@@ -15,10 +15,15 @@ BLOCK = re.compile(
 )
 
 
-def readme_example() -> str:
-    m = BLOCK.search((ROOT / "README.md").read_text(encoding="utf-8"))
-    assert m, "README.md has no fma-example block"
+def readme_example(name: str = "README.md") -> str:
+    m = BLOCK.search((ROOT / name).read_text(encoding="utf-8"))
+    assert m, f"{name} has no fma-example block"
     return m.group(1)
+
+
+def test_korean_readme_has_the_same_example():
+    # README.ko.md keeps the Korean version; its example is the same output.
+    assert readme_example("README.ko.md") == readme_example()
 
 
 def test_readme_example_matches_cli_output(index):
