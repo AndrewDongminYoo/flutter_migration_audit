@@ -1,8 +1,49 @@
 # flutter_migration_audit
 
-[English](README.md) · 한국어
+[English](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/README.md) · 한국어
 
-## CocoaPods에서 Swift Package Manager로 (Dart CLI)
+`flutter_migration_audit`는 Flutter 앱의 네이티브 파일을 읽고, 마이그레이션이나 업그레이드가 무엇을 바꾸는지 알려 주는 명령줄 도구입니다.
+파일은 읽기만 하고 앱을 고치지 않습니다.
+
+| 명령           | 점검하는 내용                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `spm`          | 앱을 CocoaPods에서 Swift Package Manager로 옮길 때, iOS·macOS `Podfile`의 손 수정마다 해야 할 일 |
+| `edge-to-edge` | Flutter 업그레이드가 Android 시스템 바와 edge-to-edge 동작을 바꾸는지                            |
+
+## 설치
+
+Dart 3.5 이상이 필요합니다. Dart는 Flutter에 함께 들어 있습니다.
+
+```sh
+dart pub global activate flutter_migration_audit
+```
+
+이 저장소를 체크아웃한 코드로 실행하려면, 체크아웃한 위치에서 `dart pub global activate --source path .`를 실행합니다.
+
+## 사용법
+
+```sh
+flutter_migration_audit spm --input path/to/app
+flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
+```
+
+| 옵션             | 뜻                                                              |
+| ---------------- | --------------------------------------------------------------- |
+| `--input`, `-i`  | Flutter 앱 디렉터리입니다. 기본값은 현재 디렉터리입니다.        |
+| `--json`         | 보고를 텍스트 대신 JSON으로 출력합니다.                         |
+| `--from`, `--to` | `edge-to-edge` 전용 필수 옵션으로, 현재 버전과 목표 버전입니다. |
+| `--help`, `-h`   | 도구나 명령의 사용법을 출력합니다.                              |
+| `--version`      | 도구의 버전을 출력합니다.                                       |
+
+보고와 도움말은 영어입니다.
+
+| 종료 코드 | 뜻                                                                        |
+| --------- | ------------------------------------------------------------------------- |
+| `0`       | 보고를 출력했습니다. 보고에 `affected` 판정이 있어도 종료 코드는 0입니다. |
+| `64`      | 인자가 잘못되었거나, `edge-to-edge`가 지원하지 않는 버전 구간입니다.      |
+| `66`      | 앱 디렉터리가 없습니다.                                                   |
+
+## CocoaPods에서 Swift Package Manager로 (`spm`)
 
 `flutter_migration_audit`는 Flutter 앱의 iOS·macOS 파일을 읽고, 앱을 CocoaPods에서 Swift Package Manager로 옮길 때 `Podfile`에 손으로 넣은 수정마다 무엇을 해야 하는지 줄 단위로 알려 줍니다.
 Flutter 안내서는 `Podfile`에 손으로 넣은 수정을 "must be manually removed"라고만 말합니다. 이 도구는 수정마다 어디로 옮겨야 하는지, 무엇을 해야 하는지, 제대로 되었는지 어떻게 확인하는지를 알려 줍니다.
@@ -19,18 +60,14 @@ Flutter 안내서는 `Podfile`에 손으로 넣은 수정을 "must be manually r
 할 일을 뒷받침하는 출처가 없으면 판정은 `needs check`이고, 대신 무엇을 알아봐야 하는지 알려 줍니다.
 플러그인마다 Swift Package Manager를 지원하는지는 확인하지 않습니다. 이것은 [`flutter_spm_doctor`](https://pub.dev/packages/flutter_spm_doctor)가 확인합니다.
 
-이 패키지는 아직 배포 전이므로, 이 저장소를 체크아웃한 위치에서 활성화합니다.
-
 ```sh
-dart pub global activate --source path .
 flutter_migration_audit spm --input path/to/app
 flutter_migration_audit spm --input path/to/app --json
 ```
 
-보고와 도움말은 영어입니다.
-규칙은 Flutter 3.50.0에 맞춰 확인했습니다. 할 일마다 확인한 빌드는 [docs/spm-check.md](docs/spm-check.md)(영어)에 있습니다.
+규칙은 Flutter 3.50.0에 맞춰 확인했습니다. 할 일마다 확인한 빌드는 [docs/spm-check.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/spm-check.md)(영어)에 있습니다.
 
-## Android 시스템 바와 edge-to-edge (Dart CLI)
+## Android 시스템 바와 edge-to-edge (`edge-to-edge`)
 
 `edge-to-edge` 명령은 Flutter 업그레이드가 내 앱의 Android 시스템 바와 edge-to-edge 동작을 바꾸는지 판단합니다. 현재·목표 Flutter 버전과 앱 디렉터리를 받아, 항목마다 다음 세 가지를 붙여 판단합니다.
 
@@ -38,7 +75,7 @@ flutter_migration_audit spm --input path/to/app --json
 - 목표 버전 시점의 공식 문서 근거 (인용문, 문서 판본, 커밋에 고정한 링크)
 - 기기에서 직접 해 볼 테스트
 
-판정은 `affected`(영향 있음), `not affected`(영향 없음), `needs check`(추가 확인 필요) 중 하나입니다. 입력이 부족하거나 목표 버전 문서에서 근거를 찾지 못하면 `needs check`로 멈추고 무엇을 확인해야 하는지 알려 줍니다. 앱 파일은 읽기만 하고 고치지 않습니다. 보고와 도움말은 영어입니다.
+판정은 `affected`(영향 있음), `not affected`(영향 없음), `needs check`(추가 확인 필요) 중 하나입니다. 입력이 부족하거나 목표 버전 문서에서 근거를 찾지 못하면 `needs check`로 멈추고 무엇을 확인해야 하는지 알려 줍니다. 앱 파일은 읽기만 하고 고치지 않습니다.
 
 ```sh
 flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
@@ -47,7 +84,7 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/a
 
 ### 범위
 
-- 업그레이드 구간: Flutter 3.24.x → 3.27.x(`targetSdk` 기본값 34 → 35, Android 15), 3.32.x → 3.35.x(35 → 36, Android 16). 구간을 건너뛰는 업그레이드(예: 3.27 → 3.35)는 받지 않습니다.
+- 업그레이드 구간: Flutter 3.24.x → 3.27.x(`targetSdk` 기본값 34 → 35, Android 15), 3.32.x → 3.35.x(35 → 36, Android 16). `--from`과 `--to`는 정확히 이 minor 릴리스여야 합니다. 3.24 → 3.29, 3.32 → 3.38 같은 다른 버전과, 두 구간에 걸친 업그레이드(예: 3.27 → 3.35)는 받지 않습니다.
 - 주제: Android 시스템 바와 edge-to-edge (`targetSdk`, opt-out 스타일, `SystemUiMode`, `SafeArea`·`AppBar`, 시스템 바 색상)
 - 입력: `--input`으로 넘긴 디렉터리. 그 아래의 `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, Dart 파일을 읽습니다. 프로젝트 전체가 아니라 일부만 담은 디렉터리여도 되며, 빠진 입력이 필요한 항목은 `needs check`가 됩니다.
 - 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `needs check`로 따로 알립니다. 3.32 → 3.35 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest가 있는데 테마를 찾지 못하면 opt-out 항목을 `needs check`로 판단하고, manifest가 없으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 읽은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. `styles.xml`도 같습니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `needs check`로 판단합니다.
@@ -55,15 +92,15 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/a
 
 ### 목표 버전 문서의 근거
 
-근거는 모두 정해 둔 판본의 Flutter 문서에서 인용한 문장입니다. 목표 버전 시점의 문서 사이트 스냅샷(`flutter/website` 커밋)이거나, 목표 버전 릴리스 태그의 API 문서입니다. 생성기 `tool/extract_evidence.dart`가 이 커밋과 태그의 문서에서 인용문을 추출하고, 인용문은 `lib/src/data/edge_to_edge_evidence.g.dart`로 패키지에 들어 있습니다. [`data/manifest/`](data/manifest)는 생성기가 읽는 커밋, 릴리스 태그, 문서 목록을 기록하며, 이 인용문의 출처 기록입니다. 실행할 때는 네트워크, 코퍼스, 검색이 필요 없습니다.
+근거는 모두 정해 둔 판본의 Flutter 문서에서 인용한 문장입니다. 목표 버전 시점의 문서 사이트 스냅샷(`flutter/website` 커밋)이거나, 목표 버전 릴리스 태그의 API 문서입니다. 생성기 `tool/extract_evidence.dart`가 이 커밋과 태그의 문서에서 인용문을 추출하고, 인용문은 `lib/src/data/edge_to_edge_evidence.g.dart`로 패키지에 들어 있습니다. [`data/manifest/`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/main/data/manifest)는 생성기가 읽는 커밋, 릴리스 태그, 문서 목록을 기록하며, 이 인용문의 출처 기록입니다. 실행할 때는 네트워크가 필요 없습니다.
 
-판본끼리는 비슷해 보여도 같은 말을 하지 않습니다. edge-to-edge 마이그레이션 문서는 코퍼스에 다섯 가지 판본이 있습니다. 3.27 출시 전 판본, 3.27·3.32·3.35 시점 판본, 그리고 Android 16 크래시 회피 안내까지 추가된 현재 판본입니다. 판본 사이의 차이는 몇 문장에 불과하지만, 3.27 판본이 아닌 판본을 근거로 쓰면 답이 달라집니다. 3.27 판본은 opt-out이 "Android SDK 15+를 실행하는 기기"에 적용된다고 썼지만, 3.32 판본부터는 이를 "SDK 15"로 좁혔습니다. Android 16(API 36)을 대상으로 하는 앱은 Android 16 기기에서 opt-out할 수 없기 때문입니다. 그래서 근거마다 필요한 판본을 정해 두고, 다른 판본의 문장은 같은 문장이어도 쓰지 않습니다.
+판본끼리는 비슷해 보여도 같은 말을 하지 않습니다. 고정해 둔 판본에는 edge-to-edge 마이그레이션 문서의 판본이 다섯 가지 있습니다. 3.27 출시 전 판본, 3.27·3.32·3.35 시점 판본, 그리고 Android 16 크래시 회피 안내까지 추가된 현재 판본입니다. 판본 사이의 차이는 몇 문장에 불과하지만, 3.27 판본이 아닌 판본을 근거로 쓰면 답이 달라집니다. 3.27 판본은 opt-out이 "Android SDK 15+를 실행하는 기기"에 적용된다고 썼지만, 3.32 판본부터는 이를 "SDK 15"로 좁혔습니다. Android 16(API 36)을 대상으로 하는 앱은 Android 16 기기에서 opt-out할 수 없기 때문입니다. 그래서 근거마다 필요한 판본을 정해 두고, 다른 판본의 문장은 같은 문장이어도 쓰지 않습니다.
 
 예외는 두 가지입니다. 3.27 판본이 빠뜨린 다크 모드 스타일(`values-night`) 안내와, 3.35 판본 이후인 2026년 2월에 추가된 Android 16 크래시 위험 안내입니다. 이 두 경우에만 이후 판본을 인용하고, 보고에 "corrected after the target release"(목표 버전 이후에 고쳐진 내용)라고 표시합니다.
 
 더 새로운 Flutter 릴리스를 지원하려면 새 근거가 필요하고, 스펙과 고정한 판본이 그 릴리스를 다루게 되면 생성기가 이것을 추출합니다. 그때까지 지원 구간은 위의 두 구간입니다.
 
-이 프로젝트는 Python으로 만든 검색 증강(RAG) 도구 `fma audit`에서 시작했습니다. 이 도구는 실행할 때마다 근거를 찾았습니다. 검색기(기본은 임베딩, 선택하면 BM25)가 판본별 문서 코퍼스에서 후보 절을 제안하고, 위와 같은 버전 가드가 정해 둔 판본에서 정해 둔 문장을 담은 절만 근거로 받아들였습니다. 검색기는 후보의 순서만 바꿀 뿐 판정을 바꾸지 않았기 때문에, Dart CLI는 검색 대신 받아들여진 인용문을 패키지에 싣습니다. Python 도구와 검색 방식 비교, 평가 질문은 태그 [`python-rag-final`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/python-rag-final)에 남아 있습니다.
+이 점검의 이전 Python 버전은 태그 [`python-rag-final`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/python-rag-final)에 남아 있습니다.
 
 ### 실행 결과 예시
 
@@ -164,7 +201,7 @@ Summary: 5 affected, 0 needs check, 0 not affected
 
 `player_opt_out`은 opt-out이 적용되므로 그 뒤 항목은 확인하지 않습니다. 대신 문서가 이 방법을 임시 조치로 안내한다는 근거를 함께 보여 줍니다.
 
-마지막 열은 두 앱을 실제로 빌드해 Android 15 에뮬레이터에서 확인한 결과입니다([비교 캡처](docs/images/device-check/upgrade-3.24-to-3.27.png)). 판단과 실제 화면은 일치했습니다. 다만 `player_opt_out`은 Flutter 3.24.5의 기본 compileSdk(34)로는 빌드되지 않습니다. opt-out 속성이 Android 15(API 35)에 추가되었기 때문에, 3.24에서 미리 opt-out을 넣어 두려면 compileSdk를 35 이상으로 올려야 합니다.
+마지막 열은 두 앱을 실제로 빌드해 Android 15 에뮬레이터에서 확인한 결과입니다([비교 캡처](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/images/device-check/upgrade-3.24-to-3.27.png)). 판단과 실제 화면은 일치했습니다. 다만 `player_opt_out`은 Flutter 3.24.5의 기본 compileSdk(34)로는 빌드되지 않습니다. opt-out 속성이 Android 15(API 35)에 추가되었기 때문에, 3.24에서 미리 opt-out을 넣어 두려면 compileSdk를 35 이상으로 올려야 합니다.
 
 같은 두 앱을 3.32.5 → 3.35.1로 분석하면 결과가 뒤집힙니다. `targetSdk`가 36이 되면 Android 16 기기에서는 opt-out이 무시되기 때문입니다.
 
@@ -176,14 +213,16 @@ Summary: 5 affected, 0 needs check, 0 not affected
 | `immersiveSticky`, `manual` 모드 | 해당 없음                     | 영향 있음                              | 시스템 바는 숨고 다시 나타납니다. `player_opt_out`의 숨긴 화면이 컷아웃 영역까지 그려집니다.                  |
 | 시스템 바 영역 레이아웃          | 해당 없음                     | 영향 있음                              | `player_opt_out`의 아래쪽이 내비게이션 바 밑까지 그려지고(bottom 여백 0 → 24·48), 상태바 스크림이 사라집니다. |
 
-`player_default`는 업그레이드 전(`targetSdk` 35)부터 edge-to-edge로 그려지고 있었으므로, 이번 업그레이드로 바뀌는 것이 없습니다. `player_opt_out`은 Android 15 기기에서는 지금처럼 opt-out이 적용되지만, Android 16 기기에서는 3.24 → 3.27 구간의 `player_default`와 같은 영향을 받습니다. 마지막 열은 Android 16 에뮬레이터에서 확인한 결과입니다([비교 캡처](docs/images/device-check/upgrade-3.32-to-3.35.png)).
+`player_default`는 업그레이드 전(`targetSdk` 35)부터 edge-to-edge로 그려지고 있었으므로, 이번 업그레이드로 바뀌는 것이 없습니다. `player_opt_out`은 Android 15 기기에서는 지금처럼 opt-out이 적용되지만, Android 16 기기에서는 3.24 → 3.27 구간의 `player_default`와 같은 영향을 받습니다. 마지막 열은 Android 16 에뮬레이터에서 확인한 결과입니다([비교 캡처](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/images/device-check/upgrade-3.32-to-3.35.png)).
 
-두 구간 모두에서 Flutter 문서는 `immersiveSticky`와 `manual` 모드가 동작하지 않거나 무시된다고 안내하지만, 실제로는 모드가 동작했습니다. CLI는 판정을 유지하되 이 안내를 문서 인용으로만 전달합니다. 확인 방법과 기기 설정별 결과는 [docs/device-check.md](docs/device-check.md)에 있습니다.
+두 구간 모두에서 Flutter 문서는 `immersiveSticky`와 `manual` 모드가 동작하지 않거나 무시된다고 안내하지만, 실제로는 모드가 동작했습니다. CLI는 판정을 유지하되 이 안내를 문서 인용으로만 전달합니다. 확인 방법과 기기 설정별 결과는 [docs/device-check.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/device-check.md)에 있습니다.
 
 ## 문서
 
-- [docs/resource-qualifiers.md](docs/resource-qualifiers.md): opt-out을 판단할 때 리소스 한정자를 다루는 방식과 추가 확인이 필요한 경우
-- [docs/device-check.md](docs/device-check.md): 두 샘플을 에뮬레이터에서 실행해 CLI 판단과 실제 화면을 비교한 결과
+아래 문서는 패키지가 아니라 GitHub 저장소에 있습니다.
+
+- [docs/resource-qualifiers.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/resource-qualifiers.md): opt-out을 판단할 때 리소스 한정자를 다루는 방식과 추가 확인이 필요한 경우
+- [docs/device-check.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/device-check.md): 두 샘플을 에뮬레이터에서 실행해 CLI 판단과 실제 화면을 비교한 결과
 
 ## 테스트
 
@@ -191,4 +230,4 @@ Summary: 5 affected, 0 needs check, 0 not affected
 dart test
 ```
 
-테스트는 CLI 출력을 `test/goldens/`와 비교하고, 이전 Python 버전의 edge-to-edge 점검을 기록한 결과(`test/data/`)를 Dart 리더와 규칙으로 다시 실행해 비교합니다.
+테스트는 CLI 출력을 `test/goldens/`와 비교하고, `test/data/`에 기록한 입력과 결과를 edge-to-edge 리더와 규칙으로 다시 실행해 비교합니다.
