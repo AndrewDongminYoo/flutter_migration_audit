@@ -1,0 +1,31 @@
+flutter_migration_audit 0.1.0: Android system bars and edge-to-edge
+Flutter 3.32.5 → 3.35.1
+App: samples/player_default
+Inputs: android/app/build.gradle, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/values/styles.xml, android/app/src/main/res/values-night/styles.xml, lib/player_screen.dart
+
+Summary: 1 affected, 0 needs check, 1 not affected
+
+[affected] targetSdk change
+  targetSdk follows flutter.targetSdkVersion, so it changes from API 35 to API 36 (Android 16).
+  App clues:
+    android/app/build.gradle:14  targetSdk = flutter.targetSdkVersion
+  Doc evidence:
+    "[Android 16] Bumping Framework Default TargetSdk to 36 by @jesswrd in 168577"
+      Flutter 3.35.0 release notes › Android · Flutter 3.35 docs (flutter/website ae1d177e32)
+      Live: https://docs.flutter.dev/release/release-notes/release-notes-3.35.0
+      Pinned: https://github.com/flutter/website/blob/ae1d177e3276748e7e81dff93e76f91ba01ab16e/src/content/release/release-notes/release-notes-3.35.0.md
+  Device tests:
+    - On a Android 16 (API 36) emulator, open the first screen of the Flutter 3.32 build and of the Flutter 3.35 build, and compare the areas around the status bar and the navigation bar.
+
+[not affected] edge-to-edge opt-out
+  The style that the default configuration of a Android 16 (API 36) device selects (values/NormalTheme) has no opt-out item. Since before the upgrade (targetSdk 35), the app drew edge-to-edge on Android 16 devices too. The other device configurations in the input have no opt-out item. This upgrade changes nothing.
+  App clues:
+    android/app/src/main/AndroidManifest.xml:13  android:resource="@style/NormalTheme"
+    android/app/src/main/res/values/styles.xml:6  <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+  Doc evidence:
+    "If your Flutter app targets Android SDK version 15, your app automatically displays in edge-to-edge mode, as documented on the `SystemUiMode` API page. To maintain non-edge-to-edge app behavior (including an unset `SystemUiMode`), follow the steps in migration guide."
+      Set default of `SystemUiMode` to edge-to-edge › Summary · Flutter 3.35 docs (flutter/website ae1d177e32)
+      Live: https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge
+      Pinned: https://github.com/flutter/website/blob/ae1d177e3276748e7e81dff93e76f91ba01ab16e/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md
+
+Note: The app was edge-to-edge before the upgrade, so the other items are not counted as effects of this upgrade.

@@ -1,0 +1,104 @@
+{
+  "tool": "flutter_migration_audit",
+  "version": "0.1.0",
+  "audit": "edge-to-edge",
+  "from": "3.24.5",
+  "to": "3.27.1",
+  "app": "samples/player_opt_out",
+  "inputs": [
+    "android/app/build.gradle",
+    "android/app/src/main/AndroidManifest.xml",
+    "android/app/src/main/res/values/styles.xml",
+    "android/app/src/main/res/values-night/styles.xml",
+    "lib/player_screen.dart"
+  ],
+  "findings": [
+    {
+      "key": "target_sdk",
+      "verdict": "affected",
+      "title": "targetSdk change",
+      "reason": "targetSdk follows flutter.targetSdkVersion, so it changes from API 34 to API 35 (Android 15).",
+      "clues": [
+        {
+          "file": "android/app/build.gradle",
+          "line": 14,
+          "text": "        targetSdk = flutter.targetSdkVersion"
+        }
+      ],
+      "evidence": [
+        {
+          "spec": "target_default",
+          "quote": "Prior to Flutter 3.27, Flutter apps target Android 14 by default and won't opt into edge-to-edge mode automatically, but your app _will_ be impacted when you choose to target Android 15. If your app targets `flutter.targetSdkVersion` (as it does by default), then it targets Android 15 starting with Flutter version 3.27, automatically opting your app in to edge-to-edge.",
+          "title": "Set default of `SystemUiMode` to edge-to-edge",
+          "heading": "Context",
+          "source": "Flutter 3.27 docs (flutter/website d69db60f99)",
+          "snapshot": "flutter-3.27",
+          "revision": "d69db60f9945655fa06fcaac573478ff6088003e",
+          "laterCorrection": false,
+          "live": "https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge",
+          "pinned": "https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md"
+        }
+      ],
+      "missingEvidence": [],
+      "check": null,
+      "tests": [
+        "On a Android 15 (API 35) emulator, open the first screen of the Flutter 3.24 build and of the Flutter 3.27 build, and compare the areas around the status bar and the navigation bar."
+      ]
+    },
+    {
+      "key": "opt_out",
+      "verdict": "not affected",
+      "title": "edge-to-edge opt-out",
+      "reason": "`NormalTheme` has the opt-out item, so on Android 15 devices the app still draws outside the system bars. The docs call this a temporary workaround.",
+      "clues": [
+        {
+          "file": "android/app/src/main/AndroidManifest.xml",
+          "line": 13,
+          "text": "              android:resource=\"@style/NormalTheme\""
+        },
+        {
+          "file": "android/app/src/main/res/values/styles.xml",
+          "line": 9,
+          "text": "        <item name=\"android:windowOptOutEdgeToEdgeEnforcement\">true</item>"
+        }
+      ],
+      "evidence": [
+        {
+          "spec": "opt_out_works",
+          "quote": "This modified style opts your app out of edge-to-edge for apps targeting Android SDK 15+. So now you're done!",
+          "title": "Set default of `SystemUiMode` to edge-to-edge",
+          "heading": "Migration guide",
+          "source": "Flutter 3.27 docs (flutter/website d69db60f99)",
+          "snapshot": "flutter-3.27",
+          "revision": "d69db60f9945655fa06fcaac573478ff6088003e",
+          "laterCorrection": false,
+          "live": "https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge",
+          "pinned": "https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md"
+        },
+        {
+          "spec": "opt_out_temporary",
+          "quote": "1. Android plans for the workaround detailed here to be temporary. 2. Flutter plans to align with Android (and iOS) to support edge-to-edge by default within the year, so **migrate to edge-to-edge mode before the operating system removes the ability to opt out**.",
+          "title": "Set default of `SystemUiMode` to edge-to-edge",
+          "heading": "Context",
+          "source": "Flutter 3.27 docs (flutter/website d69db60f99)",
+          "snapshot": "flutter-3.27",
+          "revision": "d69db60f9945655fa06fcaac573478ff6088003e",
+          "laterCorrection": false,
+          "live": "https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge",
+          "pinned": "https://github.com/flutter/website/blob/d69db60f9945655fa06fcaac573478ff6088003e/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md"
+        }
+      ],
+      "missingEvidence": [],
+      "check": null,
+      "tests": [
+        "On a Android 15 (API 35) emulator, check that the top content of the first screen does not go under the status bar."
+      ]
+    }
+  ],
+  "notes": [],
+  "summary": {
+    "affected": 1,
+    "not affected": 1,
+    "needs check": 0
+  }
+}
