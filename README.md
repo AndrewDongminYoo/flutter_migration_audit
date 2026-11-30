@@ -82,21 +82,21 @@ It only reads the app's files and never changes them.
 
 ```sh
 flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
-flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app --json
+flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/app --json
 ```
 
 ### Scope
 
-- Upgrade ranges: Flutter 3.24.x → 3.27.x (default `targetSdk` 34 → 35, Android 15) and 3.32.x → 3.35.x (35 → 36, Android 16). `--from` and `--to` must be in exactly these minor releases. Other versions, such as 3.24 → 3.29 or 3.32 → 3.38, and an upgrade across both ranges (for example 3.27 → 3.35) are not accepted.
+- Upgrade ranges: Flutter 3.24.x → 3.27.x (default `targetSdk` 34 → 35, Android 15), and 3.32.x → 3.35.x or 3.32.x → 3.50.x (35 → 36, Android 16). `--from` and `--to` must be in exactly these minor releases. Other versions, such as 3.24 → 3.29 or 3.32 → 3.38, and an upgrade across both `targetSdk` changes (for example 3.24 → 3.35) are not accepted.
 - Topic: Android system bars and edge-to-edge (`targetSdk`, the opt-out style, `SystemUiMode`, `SafeArea` and `AppBar`, system bar colors).
 - Input: the directory given with `--input`. The tool reads the `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, and Dart files below it. A directory with only part of the project is enough; a missing input makes the items that need it `needs check`.
 - The theme it judges: the style that the `NormalTheme` meta-data of the FlutterActivity in `AndroidManifest.xml` points to. Without that meta-data, the activity's `android:theme` (or, without that, the application's theme).
-  - When the opt-out of the launch theme (`LaunchTheme`) differs from that style, including a difference only in another device setting such as dark mode, the tool reports it separately as `needs check`. In the 3.32 → 3.35 range the opt-out of both styles is ignored after the upgrade, so the tool reports only the case where only the launch theme has the opt-out and the launch screen changes.
+  - When the opt-out of the launch theme (`LaunchTheme`) differs from that style, including a difference only in another device setting such as dark mode, the tool reports it separately as `needs check`. In the 3.32 → 3.35 and 3.32 → 3.50 ranges the opt-out of both styles is ignored after the upgrade, so the tool reports only the case where only the launch theme has the opt-out and the launch screen changes.
   - When a manifest is given but no theme is found, the opt-out item gets `needs check`. Without a manifest, the tool judges `NormalTheme`, the template default.
   - With several manifests, the tool judges the one in the default source set `src/main` (without `src/main`, the first manifest that the tool reads). A build-type manifest (for example `src/debug`) with another theme or merge instructions (`tools:node` and others) is reported as a note.
   - `styles.xml` works the same way. The opt-out is judged from the styles in `src/main` (including paths without a source set). A style in a build-type source set whose opt-out item or parent differs from the `src/main` style of the same name is reported as a note.
   - When several activities have the `NormalTheme` meta-data, the tool judges the launcher (`LAUNCHER`) activity. When it cannot tell which activity is the launcher, the opt-out item gets `needs check`.
-- Out of scope: GitHub integration, automatic code changes, and upgrades outside the two ranges above.
+- Out of scope: GitHub integration, automatic code changes, and upgrades outside the ranges above.
 
 ### Evidence from the target version's docs
 
@@ -113,8 +113,9 @@ So each piece of evidence has a required revision, and a sentence from another r
 
 There are two exceptions: the dark mode style (`values-night`) guidance that the 3.27 revision left out, and the Android 16 crash risk notice added in February 2026, after the 3.35 revision.
 Only in these two cases does the tool quote a later revision, and the report marks the quote as "corrected after the target release".
+The 3.50 revision already holds both, so for a 3.50 target the tool quotes them from the target revision without that mark.
 
-Supporting a newer Flutter release needs new evidence, which the generator extracts once the specs and the pins cover that release; until then the two ranges above are the supported ones.
+Supporting a newer Flutter release needs new evidence, which the generator extracts once the specs and the pins cover that release; until then only the ranges above are supported.
 
 An earlier Python version of this audit is kept at the tag [`python-rag-final`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/python-rag-final).
 
@@ -237,6 +238,9 @@ Auditing the same two apps for 3.32.5 → 3.35.1 turns the results around, becau
 `player_default` was already drawn edge-to-edge before the upgrade (`targetSdk` 35), so this upgrade changes nothing for it.
 On Android 15 devices the opt-out of `player_opt_out` still applies as today, but on Android 16 devices it gets the same impact as `player_default` in the 3.24 → 3.27 range.
 The last column is the result on an Android 16 emulator ([comparison capture](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/images/device-check/upgrade-3.32-to-3.35.png)).
+
+For 3.32.5 → 3.50.1 the tool gives both apps the same verdicts as for 3.32.5 → 3.35.1, because the default `targetSdk` changes the same way; only the quoted docs revision differs.
+The emulator check covered 3.35.1 only.
 
 In both ranges the Flutter docs say that the `immersiveSticky` and `manual` modes do not work or are ignored, but in practice the modes worked.
 The CLI keeps its verdict and passes that statement on only as a docs quote.

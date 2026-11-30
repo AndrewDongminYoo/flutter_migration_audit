@@ -40,8 +40,8 @@ Usage: flutter_migration_audit edge-to-edge --from <version> --to <version> [--i
 
 Reads the Android build file, manifests, styles, and Dart files of a Flutter
 app and reports what the upgrade from --from to --to changes for Android
-system bars and edge-to-edge. Supported upgrades: Flutter 3.24.x to 3.27.x
-and 3.32.x to 3.35.x.
+system bars and edge-to-edge. Supported upgrades: Flutter 3.24.x to 3.27.x,
+3.32.x to 3.35.x, and 3.32.x to 3.50.x.
 ''';
 
 void _addCommon(ArgParser parser) {

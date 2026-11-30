@@ -1,0 +1,103 @@
+flutter_migration_audit 0.1.0: Android system bars and edge-to-edge
+Flutter 3.32.5 → 3.50.1
+App: samples/player_opt_out
+Inputs: android/app/build.gradle, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/values/styles.xml, android/app/src/main/res/values-night/styles.xml, lib/player_screen.dart
+
+Summary: 5 affected, 1 needs check, 0 not affected
+
+[affected] targetSdk change
+  targetSdk follows flutter.targetSdkVersion, so it changes from API 35 to API 36 (Android 16).
+  App clues:
+    android/app/build.gradle:14  targetSdk = flutter.targetSdkVersion
+  Doc evidence:
+    "[Android 16] Bumping Framework Default TargetSdk to 36 by @jesswrd in 168577"
+      Flutter 3.35.0 release notes › Android · Flutter 3.50 docs (flutter/website a0b75bedb9)
+      Live: https://docs.flutter.dev/release/release-notes/release-notes-3.35.0
+      Pinned: https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/release/release-notes/release-notes-3.35.0.md
+  Device tests:
+    - On a Android 16 (API 36) emulator, open the first screen of the Flutter 3.32 build and of the Flutter 3.50 build, and compare the areas around the status bar and the navigation bar.
+
+[affected] edge-to-edge opt-out
+  The style `values/NormalTheme` that a Android 16 (API 36) device selects has the opt-out item, so for now the app draws outside the system bars on Android 16 devices too. Other configurations also select style chains with the opt-out item: `values-night` (values-night/NormalTheme). When targetSdk becomes 36, Android 16 devices ignore the opt-out and the app draws edge-to-edge.
+  App clues:
+    android/app/src/main/AndroidManifest.xml:13  android:resource="@style/NormalTheme"
+    android/app/src/main/res/values/styles.xml:7  <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+    android/app/src/main/res/values/styles.xml:9  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    android/app/src/main/res/values-night/styles.xml:7  <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    android/app/src/main/res/values-night/styles.xml:9  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+  Doc evidence:
+    "Edge-to-edge mode is Android's default display behavior as of Android version 15 and above. In Android 15, you could opt out of this behavior but, as of Android 16, you can't. To learn more about this change, check out the Android 16 release notes."
+      Set default of `SystemUiMode` to edge-to-edge › Summary · Flutter 3.50 docs (flutter/website a0b75bedb9)
+      Live: https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge
+      Pinned: https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md
+  Device tests:
+    - On a Android 16 (API 36) emulator, open the Flutter 3.32 build and the Flutter 3.50 build, and compare whether the app draws behind the status and navigation bars.
+
+[affected] SystemUiMode: immersiveSticky
+  The Flutter docs say that from targetSdk 36, Android ignores SystemUiMode.immersiveSticky on Android 16 devices, and an opt-out cannot bring it back. The device can behave differently from the docs, so check on a device how the screen changes.
+  App clues:
+    lib/player_screen.dart:16  SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  Doc evidence:
+    "If your app targets Android SDK 16 (API 36) or later, then the Android system will ignore this value."
+      SystemUiMode enum › SystemUiMode.immersiveSticky · Flutter 3.50 docs (flutter/flutter 3.50.0)
+      Live: https://api.flutter.dev/flutter/services/SystemUiMode.html
+      Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter/lib/src/services/system_chrome.dart
+    "If your app targets Android SDK 16 (API 36) or later, then your Flutter app uses [SystemUiMode.edgeToEdge] by default on Android and setting any of the other [SystemUiMode]s will NOT work. There is no way to opt out of [SystemUiMode.edgeToEdge]."
+      SystemChrome class › SystemChrome.setEnabledSystemUIMode · Flutter 3.50 docs (flutter/flutter 3.50.0)
+      Live: https://api.flutter.dev/flutter/services/SystemChrome.html
+      Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter/lib/src/services/system_chrome.dart
+  Device tests:
+    - On a Android 16 (API 36) emulator, open the screen that uses immersiveSticky mode, and check whether the status and navigation bars hide and how far content draws: behind the status bar, the navigation bar, or the display cutout.
+
+[affected] SystemUiMode: manual
+  The Flutter docs say that from targetSdk 36, Android ignores SystemUiMode.manual on Android 16 devices, and an opt-out cannot bring it back. The device can behave differently from the docs, so check on a device how the screen changes.
+  App clues:
+    lib/player_screen.dart:21  SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: SystemUiOverlay.values);
+  Doc evidence:
+    "If your app targets Android SDK 16 (API 36) or later, then the Android system will ignore this value."
+      SystemUiMode enum › SystemUiMode.manual · Flutter 3.50 docs (flutter/flutter 3.50.0)
+      Live: https://api.flutter.dev/flutter/services/SystemUiMode.html
+      Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter/lib/src/services/system_chrome.dart
+    "If your app targets Android SDK 16 (API 36) or later, then your Flutter app uses [SystemUiMode.edgeToEdge] by default on Android and setting any of the other [SystemUiMode]s will NOT work. There is no way to opt out of [SystemUiMode.edgeToEdge]."
+      SystemChrome class › SystemChrome.setEnabledSystemUIMode · Flutter 3.50 docs (flutter/flutter 3.50.0)
+      Live: https://api.flutter.dev/flutter/services/SystemChrome.html
+      Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter/lib/src/services/system_chrome.dart
+  Device tests:
+    - On a Android 16 (API 36) emulator, open the screen that sets manual mode, and check whether the requested system bars show and whether content draws behind the status and navigation bars.
+
+[affected] Layout near the system bars
+  The Scaffold body draws without SafeArea or AppBar, so under edge-to-edge the top content goes behind the status bar.
+  App clues:
+    lib/player_screen.dart:27  return Scaffold(
+  Doc evidence:
+    "Fullscreen display with status and navigation elements rendered over the application."
+      SystemUiMode enum › SystemUiMode.edgeToEdge · Flutter 3.50 docs (flutter/flutter 3.50.0)
+      Live: https://api.flutter.dev/flutter/services/SystemUiMode.html
+      Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter/lib/src/services/system_chrome.dart
+    "When running your app on the latest devices, you might encounter bits of the UI being blocked by cutouts on the device's screen. You can fix this with the `SafeArea` widget, which insets its child widget to avoid intrusions (like notches and camera cutouts), as well as operating system UI (such as the status bar on Android), or by rounded corners of the physical display."
+      SafeArea & MediaQuery › SafeArea · Flutter 3.50 docs (flutter/website a0b75bedb9)
+      Live: https://docs.flutter.dev/ui/adaptive-responsive/safearea-mediaquery
+      Pinned: https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/ui/adaptive-responsive/safearea-mediaquery.md
+    "It's generally recommended to wrap the body of a `Scaffold` widget in `SafeArea` as a good place to start, but you don't always need to put it this high in the `Widget` tree."
+      SafeArea & MediaQuery › SafeArea · Flutter 3.50 docs (flutter/website a0b75bedb9)
+      Live: https://docs.flutter.dev/ui/adaptive-responsive/safearea-mediaquery
+      Pinned: https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/ui/adaptive-responsive/safearea-mediaquery.md
+  Device tests:
+    - On a Android 16 (API 36) emulator, check that text and buttons at the top of the screen do not overlap the status bar, and that buttons at the bottom do not overlap the navigation bar (both 3-button and gesture).
+
+[needs check] Opt-out item on Android 16 devices
+  The style chains that a Android 16 (API 36) device selects still have the opt-out item: values/NormalTheme (`NormalTheme`), values-night/NormalTheme (`NormalTheme`). Later docs say that opting out this way on Android 16 or later can crash the app, and that version-specific resources avoid it. To drop the item on Android 16 devices only, use a directory that applies from API 36 and keeps the other qualifiers of the directory the device selects: `values-v36` for `values`, `values-night-v36` for `values-night`.
+  App clues:
+    android/app/src/main/res/values/styles.xml:7  <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+    android/app/src/main/res/values/styles.xml:9  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    android/app/src/main/res/values-night/styles.xml:7  <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    android/app/src/main/res/values-night/styles.xml:9  <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+  Doc evidence:
+    "Using the mechanism to opt out of edge-to-edge on Android 16 or later might cause your app to crash, but you can avoid this by using version-specific resources; for details, visit the migration guide."
+      Set default of `SystemUiMode` to edge-to-edge › Android 16 (or later) · Flutter 3.50 docs (flutter/website a0b75bedb9)
+      Live: https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge
+      Pinned: https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md
+  Check: Consider removing the opt-out item from the styles that API 36 and later devices use.
+  Device tests:
+    - On a Android 16 (API 36) emulator, start the app and check that it opens the first screen without a crash.
+    - On a Android 16 (API 36) emulator set to each configuration that selects `values-night` (dark mode, for example), start the app and check that it opens the first screen without a crash.

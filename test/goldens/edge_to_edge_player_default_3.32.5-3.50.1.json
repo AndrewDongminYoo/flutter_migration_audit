@@ -1,0 +1,92 @@
+{
+  "tool": "flutter_migration_audit",
+  "version": "0.1.0",
+  "audit": "edge-to-edge",
+  "from": "3.32.5",
+  "to": "3.50.1",
+  "app": "samples/player_default",
+  "inputs": [
+    "android/app/build.gradle",
+    "android/app/src/main/AndroidManifest.xml",
+    "android/app/src/main/res/values/styles.xml",
+    "android/app/src/main/res/values-night/styles.xml",
+    "lib/player_screen.dart"
+  ],
+  "findings": [
+    {
+      "key": "target_sdk",
+      "verdict": "affected",
+      "title": "targetSdk change",
+      "reason": "targetSdk follows flutter.targetSdkVersion, so it changes from API 35 to API 36 (Android 16).",
+      "clues": [
+        {
+          "file": "android/app/build.gradle",
+          "line": 14,
+          "text": "        targetSdk = flutter.targetSdkVersion"
+        }
+      ],
+      "evidence": [
+        {
+          "spec": "target_default_36",
+          "quote": "[Android 16] Bumping Framework Default TargetSdk to 36 by @jesswrd in 168577",
+          "title": "Flutter 3.35.0 release notes",
+          "heading": "Android",
+          "source": "Flutter 3.50 docs (flutter/website a0b75bedb9)",
+          "snapshot": "flutter-3.50",
+          "revision": "a0b75bedb9557c5b71c81d8482a3073c05a0b7f3",
+          "laterCorrection": false,
+          "live": "https://docs.flutter.dev/release/release-notes/release-notes-3.35.0",
+          "pinned": "https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/release/release-notes/release-notes-3.35.0.md"
+        }
+      ],
+      "missingEvidence": [],
+      "check": null,
+      "tests": [
+        "On a Android 16 (API 36) emulator, open the first screen of the Flutter 3.32 build and of the Flutter 3.50 build, and compare the areas around the status bar and the navigation bar."
+      ]
+    },
+    {
+      "key": "opt_out",
+      "verdict": "not affected",
+      "title": "edge-to-edge opt-out",
+      "reason": "The style that the default configuration of a Android 16 (API 36) device selects (values/NormalTheme) has no opt-out item. Since before the upgrade (targetSdk 35), the app drew edge-to-edge on Android 16 devices too. The other device configurations in the input have no opt-out item. This upgrade changes nothing.",
+      "clues": [
+        {
+          "file": "android/app/src/main/AndroidManifest.xml",
+          "line": 13,
+          "text": "              android:resource=\"@style/NormalTheme\""
+        },
+        {
+          "file": "android/app/src/main/res/values/styles.xml",
+          "line": 6,
+          "text": "    <style name=\"NormalTheme\" parent=\"@android:style/Theme.Light.NoTitleBar\">"
+        }
+      ],
+      "evidence": [
+        {
+          "spec": "edge_default",
+          "quote": "If your Flutter app targets Android SDK version 15, your app automatically displays in edge-to-edge mode, as documented on the `SystemUiMode` API page. To maintain non edge-to-edge app behavior (including an unset `SystemUiMode`), follow the steps in the migration guide.",
+          "title": "Set default of `SystemUiMode` to edge-to-edge",
+          "heading": "Android 15 (and below)",
+          "source": "Flutter 3.50 docs (flutter/website a0b75bedb9)",
+          "snapshot": "flutter-3.50",
+          "revision": "a0b75bedb9557c5b71c81d8482a3073c05a0b7f3",
+          "laterCorrection": false,
+          "live": "https://docs.flutter.dev/release/breaking-changes/default-systemuimode-edge-to-edge",
+          "pinned": "https://github.com/flutter/website/blob/a0b75bedb9557c5b71c81d8482a3073c05a0b7f3/sites/docs/src/content/release/breaking-changes/default-systemuimode-edge-to-edge.md"
+        }
+      ],
+      "missingEvidence": [],
+      "check": null,
+      "tests": []
+    }
+  ],
+  "notes": [
+    "The app was edge-to-edge before the upgrade, so the other items are not counted as effects of this upgrade."
+  ],
+  "summary": {
+    "affected": 1,
+    "not affected": 1,
+    "needs check": 0
+  }
+}

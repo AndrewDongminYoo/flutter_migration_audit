@@ -28,67 +28,67 @@ specs:
   target_default:
     must_contain: If your app targets `flutter.targetSdkVersion`
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   target_explicit:
     must_contain: your app _will_ be impacted when you choose to target Android 15
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   edge_default:
     must_contain: your app automatically displays in edge-to-edge mode
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   unset_mode:
     must_contain: including an unset `SystemUiMode`
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   already_migrated:
     must_contain: then your app is already migrated
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   opt_out_works:
     must_contain: This modified style opts your app out
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   opt_out_parent:
     must_contain: you can modify the parent only
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   opt_out_temporary:
     must_contain: Android plans for the workaround detailed here to be temporary
     kinds: [breaking-change]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   launch_switch:
     must_contain: to be applied to `FlutterActivity` after the launch screen is gone
     heading: Initializing the app
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   opt_out_night:
     must_contain: apply the same change in the night mode styles file
     kinds: [breaking-change]
     later_correction: [flutter-3.27, flutter-3.35]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   edge_api:
     must_contain: status and navigation elements rendered over the application
     heading: SystemUiMode.edgeToEdge
     kinds: [api]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   safe_area:
     must_contain: such as the status bar on Android
     kinds: [guide]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   safe_area_scaffold:
     must_contain: wrap the body of a `Scaffold` widget in `SafeArea`
     kinds: [guide]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   app_bar_primary:
     must_contain: padded on top by the height of the system status bar
     heading: AppBar.primary
     kinds: [api]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   overlay_color_edge:
     must_contain: edge-to-edge
     heading: SystemUiOverlayStyle.statusBarColor
     kinds: [api]
-    targets: [flutter-3.27, flutter-3.35]
+    targets: [flutter-3.27, flutter-3.35, flutter-3.50]
   mode_leanBack:
     must_contain: must migrate using the instructions in
     heading: SystemUiMode.leanBack
@@ -118,53 +118,56 @@ specs:
     must_contain: Bumping Framework Default TargetSdk to 36
     heading: Android
     kinds: [release-notes]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   opt_out_ignored:
     must_contain: and you cannot opt-out
+    must_contain_at:
+      flutter-3.50: as of Android 16, you can't
     kinds: [breaking-change]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   modes_no_opt_out:
     must_contain: There is no way to opt out of
     heading: SystemChrome.setEnabledSystemUIMode
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   overlay_color_api36:
     must_contain: systemNavigationBarColor] will not work.
     heading: SystemChrome.setSystemUIOverlayStyle
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   opt_out_crash:
     must_contain: might cause your app to crash
     heading: Android 16 (or later)
     kinds: [breaking-change]
     later_correction: [flutter-3.35]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   mode_ignored_leanBack:
     must_contain: then the Android system will ignore this value
     heading: SystemUiMode.leanBack
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   mode_ignored_immersive:
     must_contain: then the Android system will ignore this value
     heading: SystemUiMode.immersive
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   mode_ignored_immersiveSticky:
     must_contain: then the Android system will ignore this value
     heading: SystemUiMode.immersiveSticky
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   mode_ignored_edgeToEdge:
     must_contain: then the Android system will ignore this value
     heading: SystemUiMode.edgeToEdge
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
   mode_ignored_manual:
     must_contain: then the Android system will ignore this value
     heading: SystemUiMode.manual
     kinds: [api]
-    targets: [flutter-3.35]
+    targets: [flutter-3.35, flutter-3.50]
 
 expected_absent:
   flutter-3.27: [overlay_color_edge, mode_edgeToEdge]
   flutter-3.35: [overlay_color_edge, mode_ignored_edgeToEdge]
+  flutter-3.50: [overlay_color_edge, mode_ignored_edgeToEdge]
