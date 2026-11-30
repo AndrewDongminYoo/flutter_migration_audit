@@ -6,6 +6,7 @@ import 'package:flutter_migration_audit/src/edge_to_edge/doc_evidence.dart';
 
 import 'doc_chunks.dart';
 import 'evidence_specs.dart';
+import 'partial_clone.dart';
 import 'website_docs.dart';
 
 final _commit = RegExp(r'^[0-9a-f]{40}$');
@@ -69,7 +70,7 @@ class WebsiteCheckResult {
 /// Scans the website [sources] for every spec that [frozen] answers from a
 /// website doc. Each spec must match exactly one website chunk and give the
 /// same record. The `expected_absent` pairs are not checked here: their specs
-/// read API docs only, which come in the next step of the generator.
+/// read API docs only, and `extractEvidence` checks them.
 WebsiteCheckResult checkWebsite({
   required EvidenceSpecs specs,
   required Map<String, Map<String, DocEvidence>> frozen,
@@ -131,7 +132,7 @@ Future<List<WebsiteSource>> readWebsiteSources(WebsiteClone clone, Set<String> s
   final sources = <WebsiteSource>[];
   for (final id in snapshots) {
     final docs = manifest[id];
-    if (docs == null) throw WebsiteDocsError('$docsManifestPath has no website docs for $id');
+    if (docs == null) throw DocsError('$docsManifestPath has no website docs for $id');
     sources.addAll(await clone.read(docs));
   }
   return sources;

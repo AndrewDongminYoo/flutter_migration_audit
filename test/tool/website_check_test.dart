@@ -7,6 +7,7 @@ import 'package:flutter_migration_audit/src/edge_to_edge/doc_evidence.dart';
 import 'package:test/test.dart';
 
 import '../../tool/src/evidence_specs.dart';
+import '../../tool/src/partial_clone.dart';
 import '../../tool/src/website_check.dart';
 import '../../tool/src/website_docs.dart';
 
@@ -113,13 +114,13 @@ void main() {
     test('rejects a directory inside a working tree', () {
       git(['init', '-q', '${temp.path}/project']);
       Directory('${temp.path}/project/tool').createSync();
-      expect(() => WebsiteClone.open('${temp.path}/project/tool'), throwsA(isA<WebsiteDocsError>()));
-      expect(() => WebsiteClone.open('${temp.path}/project/.git'), throwsA(isA<WebsiteDocsError>()));
+      expect(() => WebsiteClone.open('${temp.path}/project/tool'), throwsA(isA<DocsError>()));
+      expect(() => WebsiteClone.open('${temp.path}/project/.git'), throwsA(isA<DocsError>()));
     });
 
     test('rejects a directory that is not a repository', () {
       Directory('${temp.path}/plain').createSync();
-      expect(() => WebsiteClone.open('${temp.path}/plain'), throwsA(isA<WebsiteDocsError>()));
+      expect(() => WebsiteClone.open('${temp.path}/plain'), throwsA(isA<DocsError>()));
     });
   });
 
