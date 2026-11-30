@@ -1,8 +1,8 @@
 // Frozen data. The Python evidence extractor, removed in #76, wrote this
-// file from the docs corpus that data/manifest/ pins. No generator is
-// left, so the file is kept by hand: do not change a quote, a URL, or a
+// file from the docs corpus that data/manifest/ pins. No generator writes it
+// yet, so the file is kept by hand: do not change a quote, a URL, or a
 // revision without the pinned source. Supporting a new Flutter release needs
-// a Dart evidence generator first.
+// the Dart evidence generator (tool/extract_evidence.dart, in progress) first.
 
 import '../edge_to_edge/doc_evidence.dart';
 

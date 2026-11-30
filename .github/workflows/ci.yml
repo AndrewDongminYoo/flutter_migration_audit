@@ -38,7 +38,12 @@ jobs:
 
       # The Podfile templates and the source registry are generated and
       # committed, so regenerating them must change nothing. The edge-to-edge
-      # evidence is frozen data with no generator, so nothing rewrites it here.
+      # evidence is frozen data that no generator writes yet, so nothing
+      # rewrites it here. CI does not yet run
+      # `dart run tool/extract_evidence.dart --check-website`: it needs a
+      # network clone of flutter/website, and the step with a clone cache
+      # comes with the next part of #81. Until then
+      # test/tool/website_evidence_test.dart skips in CI.
       - name: Regenerate data
         run: |
           dart run tool/extract_templates.dart
