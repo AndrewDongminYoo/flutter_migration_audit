@@ -52,6 +52,7 @@ Dart rules to keep:
 - `lib/src/data/*.g.dart` are generated; change the generator or `tool/sources.yaml`, not the output.
 - `tool/extract_templates.dart` reads tags up to `newestTag` only, so a new Flutter release does not break CI. To support a newer release, re-verify the rules against its sources, then raise `newestTag` and `rulesVerifiedAgainst` (`lib/src/audit/audit.dart`) in the same change.
 - Every rule cites source ids from `tool/sources.yaml`. A rule without a quotable source gives `needs check` and no action.
+  The edge-to-edge rules (`lib/src/edge_to_edge/rules.dart`) cite spec keys of the generated evidence in `lib/src/data/edge_to_edge_evidence.g.dart` instead. A spec key without evidence for the target release (listed in `edgeToEdgeNoEvidence`, or absent) gives `needs check`.
 - `test/goldens/` holds the CLI output byte for byte; trunk's prettier skips it on purpose.
 
 ## Test preconditions

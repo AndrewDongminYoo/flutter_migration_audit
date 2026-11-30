@@ -1,6 +1,7 @@
 /// The verdict of one finding.
 enum Verdict {
-  /// The developer must act before or during CocoaPods removal.
+  /// The developer must act: before or during CocoaPods removal, or for the
+  /// Flutter upgrade.
   affected('affected'),
 
   /// Nothing to do: the line goes away with CocoaPods, or the app already
