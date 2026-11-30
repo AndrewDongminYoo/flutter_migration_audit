@@ -15,7 +15,7 @@ concurrency:
 jobs:
   dart:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,6 +28,40 @@ jobs:
       - name: Install
         run: dart pub get
 
+      # The evidence generator reads the docs from bare partial clones of
+      # flutter/website and flutter/flutter. The key changes with the pins in
+      # data/manifest/; an older cache is restored too, and the generator
+      # fetches only what it misses.
+      - name: Restore docs clones
+        id: clones
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/raw/website.git
+            data/raw/flutter.git
+          key: docs-clones-${{ hashFiles('data/manifest/*.json*') }}
+          restore-keys: docs-clones-
+
+      # Regenerated before the format check and the tests, so that the tests
+      # that read the clones run instead of skipping. The tests then read the
+      # regenerated file, so the gate for the committed file is the
+      # `git diff` in "Regenerate data". `git diff` does not see an untracked
+      # file, so first make sure the committed file exists.
+      - name: Regenerate evidence
+        run: |
+          git ls-files --error-unmatch lib/src/data/edge_to_edge_evidence.g.dart
+          dart run tool/extract_evidence.dart
+          dart format lib/src/data/edge_to_edge_evidence.g.dart
+
+      - name: Save docs clones
+        if: steps.clones.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            data/raw/website.git
+            data/raw/flutter.git
+          key: docs-clones-${{ hashFiles('data/manifest/*.json*') }}
+
       - name: Analyze and format
         run: |
           dart analyze --fatal-infos
@@ -36,14 +70,9 @@ jobs:
       - name: Test
         run: dart test
 
-      # The Podfile templates and the source registry are generated and
-      # committed, so regenerating them must change nothing. The edge-to-edge
-      # evidence is frozen data that no generator writes yet, so nothing
-      # rewrites it here. CI does not yet run
-      # `dart run tool/extract_evidence.dart --check-website`: it needs a
-      # network clone of flutter/website, and the step with a clone cache
-      # comes with the next part of #81. Until then
-      # test/tool/website_evidence_test.dart skips in CI.
+      # The Podfile templates, the source registry, and the edge-to-edge
+      # evidence are generated and committed, so regenerating them must
+      # change nothing.
       - name: Regenerate data
         run: |
           dart run tool/extract_templates.dart
