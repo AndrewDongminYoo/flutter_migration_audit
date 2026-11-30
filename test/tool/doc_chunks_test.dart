@@ -98,18 +98,18 @@ void main() {
   group('accept and matches', () {
     test('compare collapsed text without regard to case', () {
       final spec = _spec("{must_contain: 'IT WRAPS onto', targets: [s]}");
-      expect(accept(_chunk(_listText), spec), isTrue);
+      expect(accept(_chunk(_listText), spec, 's'), isTrue);
     });
 
     test('require the heading when the spec sets one', () {
       final spec = _spec("{must_contain: 'cats', heading: 'Other', targets: [s]}");
-      expect(accept(_chunk(_listText), spec), isFalse);
-      expect(accept(_chunk(_listText, heading: 'Other'), spec), isTrue);
+      expect(accept(_chunk(_listText), spec, 's'), isFalse);
+      expect(accept(_chunk(_listText, heading: 'Other'), spec, 's'), isTrue);
     });
 
     test('keep only chunks of the required snapshot and kinds', () {
       final target = _spec("{must_contain: 'cats', kinds: [guide], targets: [s]}");
-      final later = _spec("{must_contain: 'cats', snapshot: later_correction, targets: [s]}");
+      final later = _spec("{must_contain: 'cats', later_correction: [s], targets: [s]}");
       final chunks = [
         _chunk(_listText),
         _chunk(_listText, kind: 'api'),

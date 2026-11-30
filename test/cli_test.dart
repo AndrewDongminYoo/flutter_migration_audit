@@ -130,6 +130,39 @@ void main() {
     }
   }
 
+  // 3.32 → 3.50 has no Python recording. Its default targetSdk change
+  // (35 → 36) is the one of 3.32 → 3.35, so the verdicts must be the same;
+  // only the quotes and their revisions differ.
+  for (final sample in ['player_default', 'player_opt_out']) {
+    final args = ['edge-to-edge', '--from', '3.32.5', '--to', '3.50.1', '--input', 'samples/$sample'];
+    final name = 'edge_to_edge_${sample}_3.32.5-3.50.1';
+
+    test('edge-to-edge $sample 3.32.5 → 3.50.1 text report matches its golden', () async {
+      final result = await run(args);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      expectGolden('$name.txt', result.stdout as String);
+    });
+
+    test('edge-to-edge $sample 3.32.5 → 3.50.1 JSON report matches its golden and the 3.35 verdicts', () async {
+      final result = await run([...args, '--json']);
+      expect(result.exitCode, 0, reason: '${result.stderr}');
+      final output = result.stdout as String;
+      expectGolden('$name.json', output);
+
+      final to335 =
+          await run(['edge-to-edge', '--from', '3.32.5', '--to', '3.35.1', '--input', 'samples/$sample', '--json']);
+      List<String> verdicts(String json) => [
+            for (final f in ((jsonDecode(json) as Map<String, Object?>)['findings']! as List<Object?>)
+                .cast<Map<String, Object?>>())
+              '${f['key']}: ${f['verdict']}',
+          ]..sort();
+      expect(verdicts(output), verdicts(to335.stdout as String));
+      expect(output, isNot(contains('Flutter 3.35 build')), reason: 'device tests name the target build');
+      expect(output, contains('"snapshot": "flutter-3.50"'));
+      expect(output, isNot(contains('"snapshot": "latest"')));
+    });
+  }
+
   test('--help lists the commands', () async {
     final result = await run(['--help']);
     expect(result.exitCode, 0);

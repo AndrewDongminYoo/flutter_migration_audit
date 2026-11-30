@@ -79,16 +79,16 @@ flutter_migration_audit spm --input path/to/app --json
 
 ```sh
 flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app
-flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app --json
+flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/app --json
 ```
 
 ### 범위
 
-- 업그레이드 구간: Flutter 3.24.x → 3.27.x(`targetSdk` 기본값 34 → 35, Android 15), 3.32.x → 3.35.x(35 → 36, Android 16). `--from`과 `--to`는 정확히 이 minor 릴리스여야 합니다. 3.24 → 3.29, 3.32 → 3.38 같은 다른 버전과, 두 구간에 걸친 업그레이드(예: 3.27 → 3.35)는 받지 않습니다.
+- 업그레이드 구간: Flutter 3.24.x → 3.27.x(`targetSdk` 기본값 34 → 35, Android 15), 그리고 3.32.x → 3.35.x 또는 3.32.x → 3.50.x(35 → 36, Android 16). `--from`과 `--to`는 정확히 이 minor 릴리스여야 합니다. 3.24 → 3.29, 3.32 → 3.38 같은 다른 버전과, 두 번의 `targetSdk` 변화에 걸친 업그레이드(예: 3.24 → 3.35)는 받지 않습니다.
 - 주제: Android 시스템 바와 edge-to-edge (`targetSdk`, opt-out 스타일, `SystemUiMode`, `SafeArea`·`AppBar`, 시스템 바 색상)
 - 입력: `--input`으로 넘긴 디렉터리. 그 아래의 `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, Dart 파일을 읽습니다. 프로젝트 전체가 아니라 일부만 담은 디렉터리여도 되며, 빠진 입력이 필요한 항목은 `needs check`가 됩니다.
-- 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `needs check`로 따로 알립니다. 3.32 → 3.35 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest가 있는데 테마를 찾지 못하면 opt-out 항목을 `needs check`로 판단하고, manifest가 없으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 읽은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. `styles.xml`도 같습니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `needs check`로 판단합니다.
-- 제외: GitHub 연동, 코드 자동 수정, 위 두 구간 밖의 업그레이드
+- 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `needs check`로 따로 알립니다. 3.32 → 3.35와 3.32 → 3.50 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest가 있는데 테마를 찾지 못하면 opt-out 항목을 `needs check`로 판단하고, manifest가 없으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 읽은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. `styles.xml`도 같습니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `needs check`로 판단합니다.
+- 제외: GitHub 연동, 코드 자동 수정, 위 구간 밖의 업그레이드
 
 ### 목표 버전 문서의 근거
 
@@ -96,9 +96,9 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/a
 
 판본끼리는 비슷해 보여도 같은 말을 하지 않습니다. 고정해 둔 판본에는 edge-to-edge 마이그레이션 문서의 판본이 다섯 가지 있습니다. 3.27 출시 전 판본, 3.27·3.32·3.35 시점 판본, 그리고 Android 16 크래시 회피 안내까지 추가된 현재 판본입니다. 판본 사이의 차이는 몇 문장에 불과하지만, 3.27 판본이 아닌 판본을 근거로 쓰면 답이 달라집니다. 3.27 판본은 opt-out이 "Android SDK 15+를 실행하는 기기"에 적용된다고 썼지만, 3.32 판본부터는 이를 "SDK 15"로 좁혔습니다. Android 16(API 36)을 대상으로 하는 앱은 Android 16 기기에서 opt-out할 수 없기 때문입니다. 그래서 근거마다 필요한 판본을 정해 두고, 다른 판본의 문장은 같은 문장이어도 쓰지 않습니다.
 
-예외는 두 가지입니다. 3.27 판본이 빠뜨린 다크 모드 스타일(`values-night`) 안내와, 3.35 판본 이후인 2026년 2월에 추가된 Android 16 크래시 위험 안내입니다. 이 두 경우에만 이후 판본을 인용하고, 보고에 "corrected after the target release"(목표 버전 이후에 고쳐진 내용)라고 표시합니다.
+예외는 두 가지입니다. 3.27 판본이 빠뜨린 다크 모드 스타일(`values-night`) 안내와, 3.35 판본 이후인 2026년 2월에 추가된 Android 16 크래시 위험 안내입니다. 이 두 경우에만 이후 판본을 인용하고, 보고에 "corrected after the target release"(목표 버전 이후에 고쳐진 내용)라고 표시합니다. 3.50 판본에는 두 내용이 이미 들어 있으므로, 목표 버전이 3.50이면 이 표시 없이 목표 판본에서 인용합니다.
 
-더 새로운 Flutter 릴리스를 지원하려면 새 근거가 필요하고, 스펙과 고정한 판본이 그 릴리스를 다루게 되면 생성기가 이것을 추출합니다. 그때까지 지원 구간은 위의 두 구간입니다.
+더 새로운 Flutter 릴리스를 지원하려면 새 근거가 필요하고, 스펙과 고정한 판본이 그 릴리스를 다루게 되면 생성기가 이것을 추출합니다. 그때까지는 위의 구간만 지원합니다.
 
 이 점검의 이전 Python 버전은 태그 [`python-rag-final`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/python-rag-final)에 남아 있습니다.
 
@@ -214,6 +214,8 @@ Summary: 5 affected, 0 needs check, 0 not affected
 | 시스템 바 영역 레이아웃          | 해당 없음                     | 영향 있음                              | `player_opt_out`의 아래쪽이 내비게이션 바 밑까지 그려지고(bottom 여백 0 → 24·48), 상태바 스크림이 사라집니다. |
 
 `player_default`는 업그레이드 전(`targetSdk` 35)부터 edge-to-edge로 그려지고 있었으므로, 이번 업그레이드로 바뀌는 것이 없습니다. `player_opt_out`은 Android 15 기기에서는 지금처럼 opt-out이 적용되지만, Android 16 기기에서는 3.24 → 3.27 구간의 `player_default`와 같은 영향을 받습니다. 마지막 열은 Android 16 에뮬레이터에서 확인한 결과입니다([비교 캡처](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/images/device-check/upgrade-3.32-to-3.35.png)).
+
+3.32.5 → 3.50.1로 분석해도 두 앱의 판정은 3.32.5 → 3.35.1과 같습니다. 기본 `targetSdk`가 같은 방식으로 바뀌기 때문이고, 인용하는 문서 판본만 다릅니다. 에뮬레이터 확인은 3.35.1로만 했습니다.
 
 두 구간 모두에서 Flutter 문서는 `immersiveSticky`와 `manual` 모드가 동작하지 않거나 무시된다고 안내하지만, 실제로는 모드가 동작했습니다. CLI는 판정을 유지하되 이 안내를 문서 인용으로만 전달합니다. 확인 방법과 기기 설정별 결과는 [docs/device-check.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/device-check.md)에 있습니다.
 

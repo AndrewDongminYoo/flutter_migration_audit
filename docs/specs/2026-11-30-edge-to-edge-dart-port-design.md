@@ -97,6 +97,23 @@ It reads the docs from git and not from a corpus on disk, so it needs no corpus 
 After `dart format`, its output equals the file that `scripts/extract_evidence.py` wrote, except for the header comment.
 CI restores the two clones from a cache keyed on the manifests, runs the generator and `dart format` on every pull request, and fails on a diff in `lib/src/data`.
 
+### Correction (2026-12-01): a third range, 3.32.x to 3.50.x
+
+#88 decides to support the upgrade from 3.32.x to 3.50.x, and #90 adds it.
+The default `targetSdk` is 36 in every release from 3.35.0 to 3.50.0, so the rules of the 3.32.x to 3.35.x range apply unchanged.
+The evidence comes from a new snapshot, `flutter-3.50`, and not from `flutter-3.35`:
+
+- The website docs are the pinned `latest` commit `a0b75be` (2026-11-25), which is after the 3.50.0 release (2026-11-11) and before the next release. `data/manifest/docs.jsonl` repeats the `latest` records with the snapshot id `flutter-3.50`.
+- The API docs are rebuilt from the release tag `3.50.0`. Their records in `data/manifest/api_docs.jsonl` hold the values that `rebuildApiDocs` checks.
+
+The spec file changes in two ways:
+
+- `later_correction` is a list of targets instead of the value of `snapshot`. The Android 16 crash notice and the dark mode guidance are later corrections for 3.27 and 3.35, but they are in the 3.50 docs, so for 3.50 they are evidence from the target docs.
+- `must_contain_at` gives, per target, the text that a reworded section must contain. The 3.50 docs say that the opt-out stops working on Android 16 in other words than the 3.35 docs.
+
+The evidence of the other two targets, and the CLI output for their ranges, do not change.
+A target between 3.35 and 3.50, such as 3.38, is still not accepted.
+
 ## Out of scope
 
 - The CLI restructure into subcommands and the port of the rules (#66).

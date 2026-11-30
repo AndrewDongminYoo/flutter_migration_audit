@@ -36,7 +36,8 @@ class Release {
   /// "Context" section of the 3.27 edge-to-edge breaking change doc ("Prior
   /// to Flutter 3.27, Flutter apps target Android 14 by default"), and
   /// `targetSdkVersion` in flutter_tools at each release tag (flutter.groovy
-  /// up to 3.29, FlutterExtension.kt from 3.32: 35 in 3.32.0, 36 in 3.35.0).
+  /// up to 3.29, FlutterExtension.kt from 3.32: 35 in 3.32.0, 36 in 3.35.0
+  /// and in 3.50.0).
   final int defaultTargetSdk;
 
   String get label => 'Flutter ${minor.$1}.${minor.$2}';
@@ -47,6 +48,7 @@ const releases = {
   (3, 27): Release((3, 27), 'flutter-3.27', 35),
   (3, 32): Release((3, 32), 'flutter-3.32', 35),
   (3, 35): Release((3, 35), 'flutter-3.35', 36),
+  (3, 50): Release((3, 50), 'flutter-3.50', 36),
 };
 
 /// Upgrades the audit supports, as (current minor, target minor). Each range
@@ -55,6 +57,7 @@ const releases = {
 const supportedRanges = [
   ((3, 24), (3, 27)),
   ((3, 32), (3, 35)),
+  ((3, 32), (3, 50)),
 ];
 
 String androidName(int api) => androidVersions[api] ?? 'API $api';

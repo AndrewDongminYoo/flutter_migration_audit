@@ -1191,7 +1191,7 @@ class Android16Auditor extends Auditor {
       clues: _unique([...clues, ...chainClues]),
       specs: [A16.optOutIgnored],
       tests: [
-        '$testWhere open the Flutter 3.32 build and the Flutter 3.35 build, and compare whether the app '
+        '$testWhere open the $curLabel build and the $tgtLabel build, and compare whether the app '
             'draws behind the status and navigation bars.'
       ],
     );

@@ -40,7 +40,7 @@ void main() {
       ];
       expect(edgeToEdgeEvidence[target]!.keys, unorderedEquals(withEvidence), reason: target);
       for (final MapEntry(key: key, value: evidence) in edgeToEdgeEvidence[target]!.entries) {
-        expect(evidence.laterCorrection, specs.specs[key]!.laterCorrection, reason: '$target $key');
+        expect(evidence.laterCorrection, specs.specs[key]!.laterCorrectionAt(target), reason: '$target $key');
         expect(evidence.snapshotId, specs.specs[key]!.requiredSnapshot(target), reason: '$target $key');
       }
     }

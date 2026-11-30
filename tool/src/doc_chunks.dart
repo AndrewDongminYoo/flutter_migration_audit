@@ -67,13 +67,14 @@ List<(String, String)> splitSections(String text) {
   ];
 }
 
-/// Whether [chunk] holds the evidence of [spec]: the heading matches, if the
-/// spec sets one, and the text contains `must_contain`. The caller checks the
+/// Whether [chunk] holds the evidence of [spec] for an upgrade to
+/// [targetSnapshot]: the heading matches, if the spec sets one, and the text
+/// contains the spec's `must_contain` for that target. The caller checks the
 /// snapshot and the kind.
-bool accept(Chunk chunk, EvidenceSpec spec) {
+bool accept(Chunk chunk, EvidenceSpec spec, String targetSnapshot) {
   final heading = spec.heading;
   if (heading != null && heading.isNotEmpty && chunk.heading != heading) return false;
-  return chunk.normalized.toLowerCase().contains(normalize(spec.mustContain).toLowerCase());
+  return chunk.normalized.toLowerCase().contains(normalize(spec.mustContainAt(targetSnapshot)).toLowerCase());
 }
 
 /// The chunks of [chunks] that hold the evidence of [spec] for an upgrade to
@@ -83,7 +84,7 @@ List<Chunk> matches(Iterable<Chunk> chunks, EvidenceSpec spec, String targetSnap
   final kinds = spec.kinds;
   return [
     for (final c in chunks)
-      if (c.snapshotId == snapshot && (kinds == null || kinds.contains(c.kind)) && accept(c, spec)) c,
+      if (c.snapshotId == snapshot && (kinds == null || kinds.contains(c.kind)) && accept(c, spec, targetSnapshot)) c,
   ];
 }
 

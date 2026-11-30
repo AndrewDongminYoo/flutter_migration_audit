@@ -16,7 +16,7 @@ specs:
     targets: [t1, t2]
   later:
     must_contain: the fix
-    snapshot: later_correction
+    later_correction: [t1]
     targets: [t1]
   probe:
     must_contain: absent text
@@ -121,6 +121,56 @@ void main() {
     expect(later.snapshotId, 'latest');
     expect(later.pinned, 'https://github.com/x/c');
     expect(later.quote, "It's the fix for \$x.");
+  });
+
+  test('later_correction and must_contain_at apply only to the targets they name', () {
+    final file = File('${temp.path}/per_target.yaml')..writeAsStringSync('''
+specs:
+  fix:
+    must_contain: the fix
+    later_correction: [t1]
+    targets: [t1, t2]
+  reworded:
+    must_contain: old words
+    must_contain_at: {t2: new words}
+    targets: [t1, t2]
+expected_absent: {}
+''');
+    final perTarget = EvidenceSpecs.read(file.path);
+    final fix = perTarget.specs['fix']!;
+    expect(fix.requiredSnapshot('t1'), latestSnapshot);
+    expect(fix.requiredSnapshot('t2'), 't2');
+    expect(perTarget.specs['reworded']!.mustContainAt('t1'), 'old words');
+    expect(perTarget.specs['reworded']!.mustContainAt('t2'), 'new words');
+
+    final evidence = extractEvidence(
+      perTarget,
+      ['t1', 't2'],
+      docs([
+        _chunk('l', 'latest', 'Latest has the fix.'),
+        _chunk('f', 't2', 'T2 has the fix too.'),
+        _chunk('o', 't1', 'Some old words here.'),
+        _chunk('n', 't2', 'Some new words here.'),
+        _chunk('x', 't2', 'Old words stay in t2 as well.'),
+      ]),
+    );
+    expect(evidence.records['t1']!['fix']!.laterCorrection, isTrue);
+    expect(evidence.records['t1']!['fix']!.snapshotId, latestSnapshot);
+    expect(evidence.records['t2']!['fix']!.laterCorrection, isFalse);
+    expect(evidence.records['t2']!['fix']!.quote, 'T2 has the fix too.');
+    expect(evidence.records['t1']!['reworded']!.quote, 'Some old words here.');
+    expect(evidence.records['t2']!['reworded']!.quote, 'Some new words here.');
+  });
+
+  test('a spec cannot name a target outside its targets, or use the old snapshot key', () {
+    for (final (name, spec) in [
+      ('later', '{must_contain: a, later_correction: [t9], targets: [t1]}'),
+      ('reworded', '{must_contain: a, must_contain_at: {t9: b}, targets: [t1]}'),
+      ('old', '{must_contain: a, snapshot: later_correction, targets: [t1]}'),
+    ]) {
+      final file = File('${temp.path}/$name.yaml')..writeAsStringSync('specs:\n  $name: $spec\nexpected_absent: {}\n');
+      expect(() => EvidenceSpecs.read(file.path), throwsFormatException, reason: name);
+    }
   });
 
   test('extractEvidence fails when a spec matches no chunk or two', () {
