@@ -63,6 +63,8 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/a
 
 더 새로운 Flutter 릴리스를 지원하려면 새 근거가 필요하고, 이것은 Dart 근거 생성기가 추출할 예정입니다. 그때까지 지원 구간은 위의 두 구간입니다.
 
+이 프로젝트는 Python으로 만든 검색 증강(RAG) 도구 `fma audit`에서 시작했습니다. 이 도구는 실행할 때마다 근거를 찾았습니다. 검색기(기본은 임베딩, 선택하면 BM25)가 판본별 문서 코퍼스에서 후보 절을 제안하고, 위와 같은 버전 가드가 정해 둔 판본에서 정해 둔 문장을 담은 절만 근거로 받아들였습니다. 검색기는 후보의 순서만 바꿀 뿐 판정을 바꾸지 않았기 때문에, Dart CLI는 검색 대신 받아들여진 인용문을 패키지에 싣습니다. Python 도구와 검색 방식 비교, 평가 질문은 태그 [`python-rag-final`](https://github.com/AndrewDongminYoo/flutter_migration_audit/tree/python-rag-final)에 남아 있습니다.
+
 ### 실행 결과 예시
 
 `flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input samples/player_default`의 출력입니다.
