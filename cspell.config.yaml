@@ -5,6 +5,8 @@ enableGlobDot: true
 ignorePaths:
   - .git
   - data/manifest/*.jsonl
+  # Verbatim quotes from the Flutter docs, contributor handles included.
+  - lib/src/data/edge_to_edge_evidence.g.dart
   # Verbatim Flutter Podfile templates, typos included.
   - lib/src/data/podfile_templates.g.dart
   - pubspec.lock

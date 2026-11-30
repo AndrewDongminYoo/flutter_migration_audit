@@ -20,6 +20,7 @@ FMA_EMBED_THREADS=4 uv run fma index              # same result, fewer CPU threa
 
 uv run fma audit --from 3.24.5 --to 3.27.1 --input samples/player_default
 uv run scripts/compare_retrieval.py               # rewrite results/retrieval/
+uv run python scripts/extract_evidence.py         # rewrite lib/src/data/edge_to_edge_evidence.g.dart from the corpus
 
 trunk fmt                                 # black, isort, prettier, taplo
 trunk check                               # ruff, markdownlint, yamllint, cspell, and others
@@ -42,7 +43,7 @@ dart run tool/check_sources.dart           # confirm every quote in tool/sources
 
 `trunk fmt` and `trunk check` are the gate before a commit.
 CI (`.github/workflows/ci.yml`) does not run trunk.
-For Python, CI runs the corpus build, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
+For Python, CI runs the corpus build, the evidence extraction followed by `dart format` and `git diff --exit-code -- lib/src/data`, the index build, and `pytest` with `FMA_REQUIRE_EMBEDDING_INDEX=1`.
 For Dart, CI runs analyze, format, tests, the two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
 
 Dart rules to keep:
@@ -81,6 +82,7 @@ Invariants:
 ## Generated and committed files
 
 - `data/manifest/*.jsonl` and `data/manifest/snapshots.json` come from the two fetch scripts. They pin commits and release tags. CI rebuilds them and fails on any diff, so change the scripts, not the manifests.
+- `lib/src/data/edge_to_edge_evidence.g.dart` comes from `scripts/extract_evidence.py`. It holds the evidence of every spec in `all_specs` for each target release. A new or changed spec, or a new snapshot, changes it; run the script and `dart format` on the file again. The script fails when a spec matches no chunk or more than one, unless the spec is in `EXPECTED_ABSENT`, and it fails when a spec in `EXPECTED_ABSENT` matches. See [docs/specs/2026-11-30-edge-to-edge-dart-port-design.md](docs/specs/2026-11-30-edge-to-edge-dart-port-design.md).
 - `results/retrieval/` comes from `scripts/compare_retrieval.py`. [docs/retrieval-comparison.md](docs/retrieval-comparison.md) quotes its numbers.
 - The README block between `<!-- fma-example:start -->` and `<!-- fma-example:end -->` must match the real CLI output for `samples/player_default` (`tests/test_readme_example.py`). When you change the output of a rule or of `report.py`, update that block in both `README.md` and `README.ko.md`; the test checks that the two blocks are the same.
 

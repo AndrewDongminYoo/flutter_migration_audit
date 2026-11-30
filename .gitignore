@@ -3,7 +3,7 @@
 .env
 .venv/
 __pycache__/
-/data/raw/
-/data/index/
+/data/raw
+/data/index
 .pytest_cache/
 *.egg-info/
