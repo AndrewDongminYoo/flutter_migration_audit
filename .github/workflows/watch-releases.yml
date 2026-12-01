@@ -1,0 +1,65 @@
+name: Watch releases
+
+# Once a week, look for Flutter releases that the audits do not cover yet and
+# for a pana release newer than the one CI pins. When there is one, open an
+# issue with the report, or update the open one; the issue stays until the
+# releases are added (docs/flutter-releases.md). A run that cannot read a
+# source fails. GitHub turns a schedule off after 60 days without activity
+# in the repository; then run this workflow by hand.
+on:
+  schedule:
+    - cron: 17 0 * * 1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once could both find no issue and open one each.
+concurrency:
+  group: watch-releases
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # To open or update the release issue.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+
+      - name: Install
+        run: dart pub get
+
+      - name: Check releases
+        run: dart run tool/check_releases.dart --output "$RUNNER_TEMP/release-report.md"
+
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: Flutter 또는 pana의 새 릴리스 반영하기
+        run: |
+          report="$RUNNER_TEMP/release-report.md"
+          if [ ! -f "$report" ]; then
+            echo "Nothing new."
+            exit 0
+          fi
+          # Every page of the open issues, by exact title. The issue list API
+          # sees an issue at once; the search index can lag behind a new one.
+          # The command substitution fails the step when the API call fails.
+          found=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number')
+          number=${found%%$'\n'*}
+          if [ -n "$number" ]; then
+            gh issue edit "$number" --repo "$GITHUB_REPOSITORY" --body-file "$report"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$report" \
+              --label external --assignee "$GITHUB_REPOSITORY_OWNER"
+          fi
