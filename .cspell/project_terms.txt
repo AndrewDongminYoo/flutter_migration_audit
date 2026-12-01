@@ -41,8 +41,11 @@ pana
 partialclonefilter
 pbxproj
 pinact
+plists
 pubignore
 safearea
+Siri
+SRCROOT
 subtags
 swiftpm
 systemuimode
@@ -52,11 +55,13 @@ unmatch
 unmodeled
 usematerial
 vrheadset
+WHENINUSE
 widecg
 xcodeproj
 xcscheme
 xcschemes
 xcshareddata
+xcworkspace
 xhdpi
 xlarge
 xxhdpi

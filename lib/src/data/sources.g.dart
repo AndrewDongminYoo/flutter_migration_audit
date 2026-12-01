@@ -108,6 +108,42 @@ const _appleAddPackageDependencies = SourceDocument(
       'https://developer.apple.com/tutorials/data/documentation/xcode/adding-package-dependencies-to-your-app.json',
 );
 
+const _permissionHandlerReadme = SourceDocument(
+  id: 'permission-handler-readme',
+  title: 'permission_handler README (permission_handler_apple 9.6.5)',
+  pinned:
+      'https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md',
+  live: 'https://pub.dev/packages/permission_handler',
+  liveRaw: 'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/main/permission_handler/README.md',
+);
+
+const _permissionHandlerAppleReadme = SourceDocument(
+  id: 'permission-handler-apple-readme',
+  title: 'permission_handler_apple README (9.6.5)',
+  pinned:
+      'https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/README.md',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/README.md',
+  live: 'https://pub.dev/packages/permission_handler_apple',
+  liveRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/main/permission_handler_apple/README.md',
+);
+
+const _permissionHandlerAppleManifest = SourceDocument(
+  id: 'permission-handler-apple-manifest',
+  title: 'permission_handler_apple Package.swift (9.6.5)',
+  pinned:
+      'https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/ios/permission_handler_apple/Package.swift',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/ios/permission_handler_apple/Package.swift',
+  live:
+      'https://github.com/Baseflow/flutter-permission-handler/blob/main/permission_handler_apple/ios/permission_handler_apple/Package.swift',
+  liveRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/main/permission_handler_apple/ios/permission_handler_apple/Package.swift',
+);
+
 const sources = <String, Source>{
   'manual-podfile-edits': Source(
       id: 'manual-podfile-edits',
@@ -226,4 +262,43 @@ const sources = <String, Source>{
       document: _appleAddPackageDependencies,
       quote:
           'You can also navigate to your target’s General pane, and in the “Frameworks, Libraries, and Embedded Content” section, click the + button, select Add Other, and choose Add Package Dependency.'),
+  'permission-handler-spm-macros': Source(
+      id: 'permission-handler-spm-macros',
+      document: _permissionHandlerAppleReadme,
+      quote:
+          'Under CocoaPods you set those macros yourself, in the `GCC_PREPROCESSOR_DEFINITIONS` block of your `Podfile`. Under Swift Package Manager the package manifest derives them instead: it locates your app\'s `Info.plist` files and enables a permission when the matching `NS*UsageDescription` key is present.'),
+  'permission-handler-plists-merged': Source(
+      id: 'permission-handler-plists-merged',
+      document: _permissionHandlerReadme,
+      quote:
+          'When an app has several of them, the keys are **merged**: a permission declared in any one of them is compiled into every build configuration.'),
+  'permission-handler-macro-table': Source(
+      id: 'permission-handler-macro-table',
+      document: _permissionHandlerAppleManifest,
+      quote: 'func enabled(_ envKey: String, plistKeys: String..., defaultValue: String = "0") -> String {'),
+  'permission-handler-notification-default': Source(
+      id: 'permission-handler-notification-default',
+      document: _permissionHandlerReadme,
+      quote:
+          '**`PermissionGroup.notification`** has no required `Info.plist` key and is **enabled by default**. To opt out, disable it via environment variable before building:'),
+  'permission-handler-critical-alerts-default': Source(
+      id: 'permission-handler-critical-alerts-default',
+      document: _permissionHandlerReadme,
+      quote:
+          'granted by Apple and is **disabled by default** to avoid compiling unused code into apps that don\'t need it. Enable it explicitly:'),
+  'permission-handler-reevaluate': Source(
+      id: 'permission-handler-reevaluate',
+      document: _permissionHandlerReadme,
+      quote:
+          '**After changing any env var or Info.plist key**, clear Xcode\'s package cache once so `Package.swift` is re-evaluated:'),
+  'permission-handler-xcode-app': Source(
+      id: 'permission-handler-xcode-app',
+      document: _permissionHandlerReadme,
+      quote:
+          'Builds started from Xcode.app run with `/` as their working directory and cannot be detected, so point the manifest at your `Info.plist` explicitly:'),
+  'permission-handler-flavors': Source(
+      id: 'permission-handler-flavors',
+      document: _permissionHandlerReadme,
+      quote:
+          'Declare a `permission_handler.yaml` next to your `pubspec.yaml` to give each flavor its own `Info.plist`, and select the flavor before building:'),
 };

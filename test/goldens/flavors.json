@@ -49,13 +49,68 @@
           ]
         },
         {
+          "rule": "podfile-permission-handler",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57
+          ],
+          "title": "post_install sets permission_handler macros: PERMISSION_NOTIFICATIONS=1, PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1",
+          "detail": "Under Swift Package Manager, the Package.swift of permission_handler_apple 9.6.5 sets these macros from the usage description keys in ios/Runner/Info.plist. PERMISSION_NOTIFICATIONS=1: Package.swift keeps it on, because it is on by default. PERMISSION_CAMERA=1: Package.swift keeps it on, because NSCameraUsageDescription is in ios/Runner/Info.plist. PERMISSION_MICROPHONE=1: Package.swift turns it off, because no Info.plist has NSMicrophoneUsageDescription. This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. A build started from Xcode.app finds no Info.plist, so Package.swift turns off every permission except notifications, which are on by default, unless PERMISSION_HANDLER_INFO_PLIST names the Info.plist or an environment variable such as PERMISSION_CAMERA=1 sets the permission.",
+          "action": "If the app requests this permission, add NSMicrophoneUsageDescription to its Info.plist. After a change of Info.plist keys, run `rm -rf ~/Library/Developer/Xcode/DerivedData` once, so that Package.swift is evaluated again.",
+          "verification": "On a device, request each permission that the app uses: a permission that is compiled in shows the system dialog, and one that is compiled out reports `denied`.",
+          "sources": [
+            {
+              "id": "permission-handler-spm-macros",
+              "quote": "Under CocoaPods you set those macros yourself, in the `GCC_PREPROCESSOR_DEFINITIONS` block of your `Podfile`. Under Swift Package Manager the package manifest derives them instead: it locates your app's `Info.plist` files and enables a permission when the matching `NS*UsageDescription` key is present.",
+              "document": "permission_handler_apple README (9.6.5)",
+              "pinned": "https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/README.md",
+              "live": "https://pub.dev/packages/permission_handler_apple"
+            },
+            {
+              "id": "permission-handler-macro-table",
+              "quote": "func enabled(_ envKey: String, plistKeys: String..., defaultValue: String = \"0\") -> String {",
+              "document": "permission_handler_apple Package.swift (9.6.5)",
+              "pinned": "https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/ios/permission_handler_apple/Package.swift",
+              "live": "https://github.com/Baseflow/flutter-permission-handler/blob/main/permission_handler_apple/ios/permission_handler_apple/Package.swift"
+            },
+            {
+              "id": "permission-handler-notification-default",
+              "quote": "**`PermissionGroup.notification`** has no required `Info.plist` key and is **enabled by default**. To opt out, disable it via environment variable before building:",
+              "document": "permission_handler README (permission_handler_apple 9.6.5)",
+              "pinned": "https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md",
+              "live": "https://pub.dev/packages/permission_handler"
+            },
+            {
+              "id": "permission-handler-reevaluate",
+              "quote": "**After changing any env var or Info.plist key**, clear Xcode's package cache once so `Package.swift` is re-evaluated:",
+              "document": "permission_handler README (permission_handler_apple 9.6.5)",
+              "pinned": "https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md",
+              "live": "https://pub.dev/packages/permission_handler"
+            },
+            {
+              "id": "permission-handler-xcode-app",
+              "quote": "Builds started from Xcode.app run with `/` as their working directory and cannot be detected, so point the manifest at your `Info.plist` explicitly:",
+              "document": "permission_handler README (permission_handler_apple 9.6.5)",
+              "pinned": "https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md",
+              "live": "https://pub.dev/packages/permission_handler"
+            }
+          ]
+        },
+        {
           "rule": "podfile-target-pods",
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            60,
-            61,
-            62
+            62,
+            63,
+            64
           ],
           "title": "Pods that only CocoaPods gives to target 'ImageNotification': Firebase/Messaging",
           "detail": "Target 'ImageNotification' gets this pod from CocoaPods, not from a Flutter plugin. After CocoaPods is removed, nothing provides it.",
@@ -199,31 +254,6 @@
           ]
         },
         {
-          "rule": "podfile-preprocessor-definitions",
-          "verdict": "needs check",
-          "file": "ios/Podfile",
-          "lines": [
-            51,
-            52,
-            53,
-            54,
-            55
-          ],
-          "title": "post_install sets preprocessor macros for pods: PERMISSION_NOTIFICATIONS=1",
-          "detail": "A plugin may read these macros to turn features on or off. Under Swift Package Manager this CocoaPods build setting no longer reaches the plugin. Find the plugin that reads them and how it takes this setting under Swift Package Manager, before you remove CocoaPods.",
-          "action": null,
-          "verification": "After CocoaPods is removed, the features that these macros turned on still work on a device.",
-          "sources": [
-            {
-              "id": "manual-podfile-edits",
-              "quote": "If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins, you must manually remove those changes.",
-              "document": "Swift Package Manager for app developers",
-              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
-              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
-            }
-          ]
-        },
-        {
           "rule": "podfile-build-configurations",
           "verdict": "not affected",
           "file": "ios/Podfile",
@@ -317,8 +347,8 @@
     }
   ],
   "summary": {
-    "affected": 4,
+    "affected": 5,
     "not affected": 2,
-    "needs check": 2
+    "needs check": 1
   }
 }

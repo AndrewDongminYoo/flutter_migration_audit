@@ -5,6 +5,7 @@ import '../podfile/podfile_template.dart';
 import '../podfile/template_match.dart';
 import '../xcode/xcode_project.dart';
 import 'finding.dart';
+import 'permission_handler.dart';
 import 'podfile_rules.dart';
 
 /// The Flutter release whose sources the rules were checked against.
@@ -99,7 +100,13 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
     match = matchTemplate(readPodfile(podfile.readAsStringSync()), platform, appTarget: project.appTargetName);
     findings
       ..add(_pluginsFinding('$dir/Podfile'))
-      ..addAll(podfileFindings(file: '$dir/Podfile', platform: platform, match: match, project: shown));
+      ..addAll(podfileFindings(
+        file: '$dir/Podfile',
+        platform: platform,
+        match: match,
+        project: shown,
+        permissionHandler: platform == ApplePlatform.ios ? PermissionHandlerSetup.read(appDir) : null,
+      ));
   }
 
   if (noRunnerTarget) {

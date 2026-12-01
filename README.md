@@ -55,6 +55,7 @@ What it checks:
 - `platform :ios` / `platform :osx` against the app target's Minimum Deployments, flavor build configuration maps, `use_modular_headers!`, pod deployment target floors, preprocessor macros, `xcodeproj` scripts, and pods that an app extension target gets only from CocoaPods.
 - Flavor schemes without the "Run Prepare Flutter Framework Script" pre-action. Flutter adds it only to the scheme of the build it runs, so a flavor that was never built with Swift Package Manager on lacks it.
 - `#include` lines in `Flutter/*.xcconfig` that still point at `Pods/` after CocoaPods is removed.
+- The `PERMISSION_*` macros that [`permission_handler`](https://pub.dev/packages/permission_handler) asks for in `ios/Podfile`. Under Swift Package Manager its `Package.swift` sets them from the usage description keys in the app's `Info.plist` files instead. For `permission_handler_apple` 9.6.2 to 9.6.5 from pub.dev, the tool finds those `Info.plist` files as the `Package.swift` does and tells, for each macro, whether the permission stays as the `Podfile` set it, and what to change if not.
 
 Every finding has a verdict (`affected`, `needs check`, `not affected`), the file and lines, an action and a check where the tool has a source for them, and the exact quoted sentence with a link pinned to a commit.
 When no source supports an action, the verdict is `needs check` and the tool says what to find out instead.

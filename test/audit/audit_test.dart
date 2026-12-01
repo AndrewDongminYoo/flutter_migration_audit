@@ -473,7 +473,22 @@ void main() {
     expect(rule('podfile-modular-headers').single.verdict, Verdict.notAffected);
   });
 
-  test('a preprocessor list with its comments is one finding that needs a check', () {
+  test('a preprocessor list of other macros is one general finding that needs a check', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    target.build_configurations.each do |config|',
+      "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'MY_FEATURE=1']",
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile);
+    final f = rule('podfile-preprocessor-definitions').single;
+    expect(f.verdict, Verdict.needsCheck);
+    expect(f.title, contains('MY_FEATURE=1'));
+    expect(ios().findings.where((f) => f.rule == 'podfile-permission-handler'), isEmpty);
+  });
+
+  test('a preprocessor list of permission_handler macros with its comments is one permission_handler finding', () {
     final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
       '    target.build_configurations.each do |config|',
       '      # You can remove unused permissions here',
@@ -487,16 +502,43 @@ void main() {
     app
       ..iosProject()
       ..write('ios/Podfile', podfile);
-    final f = rule('podfile-preprocessor-definitions').single;
+    // Without pubspec.lock, the permission_handler_apple version is not known.
+    final f = rule('podfile-permission-handler').single;
     expect(f.verdict, Verdict.needsCheck);
     expect(f.title, contains('PERMISSION_NOTIFICATIONS=1'));
     expect(f.action, isNull);
+    expect(ios().findings.where((f) => f.rule == 'podfile-preprocessor-definitions'), isEmpty);
     // The comment and every line of the list belong to the finding. A trailing
     // `end` may line up with a template `end` instead, so it is not counted.
     final podfileLines = podfile.split('\n');
     final covered = [for (final n in f.lines) podfileLines[n - 1].trim()];
     expect(covered, containsAll(['# You can remove unused permissions here', "'PERMISSION_NOTIFICATIONS=1',", ']']));
     expect(ios().findings.where((f) => f.rule == 'podfile-comment'), isEmpty);
+  });
+
+  test('permission_handler macros that differ per build configuration need a check in every group', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    target.build_configurations.each do |config|',
+      "      if config.name == 'Debug'",
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'PERMISSION_CAMERA=1']",
+      '      else',
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'PERMISSION_CAMERA=0']",
+      '      end',
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock', 'packages:\n  permission_handler_apple:\n    source: hosted\n    version: "9.6.5"\n')
+      ..write('ios/Runner/Info.plist', '<plist version="1.0"><dict><key>CFBundleName</key></dict></plist>');
+    // The Debug and the Release line are two groups, one finding each.
+    final findings = rule('podfile-permission-handler');
+    expect(findings, hasLength(2));
+    for (final f in findings) {
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.action, isNull);
+      expect(f.detail, contains('set to both 1 and 0'));
+    }
   });
 
   test('a post_install deployment target floor is not affected', () {

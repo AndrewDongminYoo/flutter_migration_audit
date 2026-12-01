@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- `spm`: reports the `PERMISSION_*` macros of permission_handler with what `permission_handler_apple` 9.6.2 to 9.6.5 does with them under Swift Package Manager, from the app's `Info.plist` keys.
+
 ## 0.1.0
 
 - First release.
