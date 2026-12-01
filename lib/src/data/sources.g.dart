@@ -168,6 +168,43 @@ const _geolocatorAppleManifest = SourceDocument(
       'https://raw.githubusercontent.com/Baseflow/flutter-geolocator/main/geolocator_apple/darwin/geolocator_apple/Package.swift',
 );
 
+const _firebaseAnalyticsGetStarted = SourceDocument(
+  id: 'firebase-analytics-get-started',
+  title: 'Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)',
+  pinned:
+      'https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/firebase/flutterfire/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md',
+  live: 'https://firebase.google.com/docs/analytics/get-started?platform=flutter',
+  liveRaw: 'https://raw.githubusercontent.com/firebase/flutterfire/main/docs/analytics/_get-started.md',
+);
+
+const _firebaseAnalyticsManifest = SourceDocument(
+  id: 'firebase-analytics-manifest',
+  title: 'firebase_analytics Package.swift (13.1.0)',
+  pinned:
+      'https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/firebase/flutterfire/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift',
+  live:
+      'https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift',
+  liveRaw:
+      'https://raw.githubusercontent.com/firebase/flutterfire/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift',
+);
+
+const _firebaseAnalyticsPodspec = SourceDocument(
+  id: 'firebase-analytics-podspec',
+  title: 'firebase_analytics podspec (13.1.0)',
+  pinned:
+      'https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/firebase/flutterfire/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec',
+  live:
+      'https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec',
+  liveRaw:
+      'https://raw.githubusercontent.com/firebase/flutterfire/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec',
+);
+
 const sources = <String, Source>{
   'manual-podfile-edits': Source(
       id: 'manual-podfile-edits',
@@ -344,4 +381,26 @@ const sources = <String, Source>{
       document: _geolocatorAppleManifest,
       quote:
           'let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "1" ? "1" : "0"'),
+  'firebase-analytics-idfa-free': Source(
+      id: 'firebase-analytics-idfa-free',
+      document: _firebaseAnalyticsGetStarted,
+      quote:
+          'If your app doesn\'t use IDFA, use the IDFA-free Analytics iOS dependency (`FirebaseAnalyticsCore` under SPM, or `FirebaseAnalytics/Core` under CocoaPods) instead of the default `FirebaseAnalytics` dependency to avoid App Store review questions about advertising identifiers.'),
+  'firebase-analytics-spm-environment': Source(
+      id: 'firebase-analytics-spm-environment',
+      document: _firebaseAnalyticsGetStarted,
+      quote: 'Set the `FIREBASE_ANALYTICS_WITHOUT_ADID` environment variable when building:'),
+  'firebase-analytics-xcode-scheme': Source(
+      id: 'firebase-analytics-xcode-scheme',
+      document: _firebaseAnalyticsGetStarted,
+      quote:
+          'You can also add this variable to your Xcode scheme\'s environment variables for persistent configuration.'),
+  'firebase-analytics-manifest-environment': Source(
+      id: 'firebase-analytics-manifest-environment',
+      document: _firebaseAnalyticsManifest,
+      quote: 'let useWithoutAdId = ProcessInfo.processInfo.environment["FIREBASE_ANALYTICS_WITHOUT_ADID"] != nil'),
+  'firebase-analytics-podspec-global': Source(
+      id: 'firebase-analytics-podspec-global',
+      document: _firebaseAnalyticsPodspec,
+      quote: 'if defined?(\$FirebaseAnalyticsWithoutAdIdSupport)'),
 };

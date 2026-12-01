@@ -14,11 +14,60 @@
       ],
       "findings": [
         {
+          "rule": "podfile-firebase-analytics",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            1
+          ],
+          "title": "Podfile builds firebase_analytics without the advertising ID",
+          "detail": "Under CocoaPods, the podspec of firebase_analytics uses FirebaseAnalytics/Core whenever the Podfile defines $FirebaseAnalyticsWithoutAdIdSupport, with any value. Under Swift Package Manager, the Podfile no longer reaches it: the Package.swift of firebase_analytics 13.1.0 uses FirebaseAnalyticsCore only when the environment variable FIREBASE_ANALYTICS_WITHOUT_ADID is set during the build, with any value, and FirebaseAnalytics otherwise. To keep the advertising ID, leave the variable unset. The docs also suggest the environment variables of the Xcode scheme; the tool has not confirmed that they reach Package.swift, so check builds started from Xcode as below.",
+          "action": "Set FIREBASE_ANALYTICS_WITHOUT_ADID for every build, for example `FIREBASE_ANALYTICS_WITHOUT_ADID=true flutter build ios`, in scripts and CI too.",
+          "verification": "After a build, confirm that the app links FirebaseAnalyticsCore and not FirebaseAnalytics, for example in the package dependencies that Xcode resolved for the build.",
+          "sources": [
+            {
+              "id": "firebase-analytics-podspec-global",
+              "quote": "if defined?($FirebaseAnalyticsWithoutAdIdSupport)",
+              "document": "firebase_analytics podspec (13.1.0)",
+              "pinned": "https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec",
+              "live": "https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec"
+            },
+            {
+              "id": "firebase-analytics-spm-environment",
+              "quote": "Set the `FIREBASE_ANALYTICS_WITHOUT_ADID` environment variable when building:",
+              "document": "Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)",
+              "pinned": "https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md",
+              "live": "https://firebase.google.com/docs/analytics/get-started?platform=flutter"
+            },
+            {
+              "id": "firebase-analytics-xcode-scheme",
+              "quote": "You can also add this variable to your Xcode scheme's environment variables for persistent configuration.",
+              "document": "Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)",
+              "pinned": "https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md",
+              "live": "https://firebase.google.com/docs/analytics/get-started?platform=flutter"
+            },
+            {
+              "id": "firebase-analytics-manifest-environment",
+              "quote": "let useWithoutAdId = ProcessInfo.processInfo.environment[\"FIREBASE_ANALYTICS_WITHOUT_ADID\"] != nil",
+              "document": "firebase_analytics Package.swift (13.1.0)",
+              "pinned": "https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift",
+              "live": "https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift"
+            },
+            {
+              "id": "firebase-analytics-idfa-free",
+              "quote": "If your app doesn't use IDFA, use the IDFA-free Analytics iOS dependency (`FirebaseAnalyticsCore` under SPM, or `FirebaseAnalytics/Core` under CocoaPods) instead of the default `FirebaseAnalytics` dependency to avoid App Store review questions about advertising identifiers.",
+              "document": "Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)",
+              "pinned": "https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md",
+              "live": "https://firebase.google.com/docs/analytics/get-started?platform=flutter"
+            }
+          ]
+        },
+        {
           "rule": "podfile-platform",
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            2
+            3
           ],
           "title": "Podfile platform 15.0 is higher than the Runner target",
           "detail": "The pods are built for 15.0, but every Runner build configuration (12) targets 13.0. A Swift package that needs 15.0 will not build for them.",
@@ -53,11 +102,11 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            50,
             51,
             52,
             53,
-            54
+            54,
+            55
           ],
           "title": "post_install sets the geolocator macro: BYPASS_PERMISSION_LOCATION_ALWAYS=1",
           "detail": "Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift (2.4.4) sets this macro to 1 only when the environment variable BYPASS_PERMISSION_LOCATION_ALWAYS is exactly 1 during the build, and to 0 otherwise. With 0, the code that requests location access \"Always\" is compiled in again, and the app needs NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist, which the macro set to 1 makes unnecessary.",
@@ -99,13 +148,13 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            56,
             57,
             58,
             59,
             60,
             61,
-            62
+            62,
+            63
           ],
           "title": "post_install sets permission_handler macros: PERMISSION_NOTIFICATIONS=1, PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1",
           "detail": "Under Swift Package Manager, the Package.swift of permission_handler_apple 9.6.5 sets these macros from the usage description keys in ios/Runner/Info.plist. PERMISSION_NOTIFICATIONS=1: Package.swift keeps it on, because it is on by default. PERMISSION_CAMERA=1: Package.swift keeps it on, because NSCameraUsageDescription is in ios/Runner/Info.plist. PERMISSION_MICROPHONE=1: Package.swift turns it off, because no Info.plist has NSMicrophoneUsageDescription. This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. A build started from Xcode.app finds no Info.plist, so Package.swift turns off every permission except notifications, which are on by default, unless PERMISSION_HANDLER_INFO_PLIST names the Info.plist or an environment variable such as PERMISSION_CAMERA=1 sets the permission.",
@@ -154,9 +203,9 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            67,
             68,
-            69
+            69,
+            70
           ],
           "title": "Pods that only CocoaPods gives to target 'ImageNotification': Firebase/Messaging",
           "detail": "Target 'ImageNotification' gets this pod from CocoaPods, not from a Flutter plugin. After CocoaPods is removed, nothing provides it.",
@@ -304,7 +353,6 @@
           "verdict": "not affected",
           "file": "ios/Podfile",
           "lines": [
-            11,
             12,
             13,
             14,
@@ -312,7 +360,8 @@
             16,
             17,
             18,
-            19
+            19,
+            20
           ],
           "title": "Build configurations mapped for CocoaPods: Debug-development, Profile-development, Release-development, Debug-staging, Profile-staging, Release-staging, Debug-production, Profile-production, Release-production",
           "detail": "This map tells CocoaPods whether each custom build configuration builds pods like Debug or like Release. It goes away with the Podfile. The flavors behind these configurations still need their schemes migrated; see the scheme findings.",
@@ -393,7 +442,7 @@
     }
   ],
   "summary": {
-    "affected": 6,
+    "affected": 7,
     "not affected": 2,
     "needs check": 1
   }

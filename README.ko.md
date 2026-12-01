@@ -57,6 +57,7 @@ Flutter 안내서는 `Podfile`에 손으로 넣은 수정을 "must be manually r
 - CocoaPods를 지운 뒤에도 `Flutter/*.xcconfig`에 남아 `Pods/`를 가리키는 `#include` 줄.
 - [`permission_handler`](https://pub.dev/packages/permission_handler)가 `ios/Podfile`에 넣게 하는 `PERMISSION_*` 매크로. Swift Package Manager에서는 이 플러그인의 `Package.swift`가 앱의 `Info.plist`에 있는 사용 목적 설명 키로 매크로를 대신 정합니다. pub.dev에서 받은 `permission_handler_apple` 9.6.2부터 9.6.5까지는, 도구가 `Package.swift`와 같은 방식으로 `Info.plist`를 찾고 매크로마다 권한이 `Podfile`에서 정한 대로 유지되는지, 아니라면 무엇을 바꿔야 하는지 알려 줍니다.
 - [`geolocator`](https://pub.dev/packages/geolocator)가 `ios/Podfile`에 넣게 하는 `BYPASS_PERMISSION_LOCATION_ALWAYS` 매크로. Swift Package Manager에서는 이 플러그인의 `Package.swift`가 같은 이름의 환경 변수로 매크로를 대신 정합니다. pub.dev에서 받은 `geolocator_apple` 2.3.15부터 2.4.4까지는, 빌드할 때마다 그 환경 변수를 설정하라고 알려 줍니다.
+- [`firebase_analytics`](https://pub.dev/packages/firebase_analytics)를 광고 식별자 없이 빌드하게 하는 `$FirebaseAnalyticsWithoutAdIdSupport` 전역 변수. Swift Package Manager에서는 이 플러그인의 `Package.swift`가 환경 변수 `FIREBASE_ANALYTICS_WITHOUT_ADID`로 이 선택을 대신 정합니다. pub.dev에서 받은 `firebase_analytics` 12.4.3부터 13.1.0까지는, 빌드할 때마다 그 환경 변수를 설정하라고 알려 줍니다.
 
 결과마다 판정(`affected`, `needs check`, `not affected`), 파일과 줄, 근거가 있는 경우의 할 일과 확인 방법, 그리고 커밋에 고정한 링크와 함께 정확히 인용한 문장이 붙습니다.
 할 일을 뒷받침하는 출처가 없으면 판정은 `needs check`이고, 대신 무엇을 알아봐야 하는지 알려 줍니다.

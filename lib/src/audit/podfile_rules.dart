@@ -2,6 +2,7 @@ import '../podfile/podfile_template.dart';
 import '../podfile/template_match.dart';
 import '../xcode/xcode_project.dart';
 import 'finding.dart';
+import 'firebase_analytics.dart';
 import 'geolocator.dart';
 import 'permission_handler.dart';
 import 'pubspec_lock.dart';
@@ -20,6 +21,7 @@ List<Finding> podfileFindings({
   required XcodeProject project,
   PermissionHandlerSetup? permissionHandler,
   LockedPackage? geolocator,
+  LockedPackage? firebaseAnalytics,
 }) {
   final changed = match.changed.toList();
   final blanks = {
@@ -51,6 +53,7 @@ List<Finding> podfileFindings({
           project: project,
           permissionHandler: permissionHandler,
           geolocator: geolocator,
+          firebaseAnalytics: firebaseAnalytics,
           podfileMacros: podfileMacros,
           geolocatorMacros: geolocatorMacros),
   ];
@@ -88,6 +91,16 @@ final _configMapLine = RegExp(r'''^['"][^'"]+['"]\s*=>\s*:(debug|release)\s*,?$'
 
 /// A call that only opens a block, such as `target.build_configurations.each do |config|`.
 final _wrapperLine = RegExp(r'^[\w.]+\s+do(\s*\|[^|]*\|)?$');
+
+/// The name of a `Podfile` global that a rule reads, such as
+/// `FirebaseAnalyticsWithoutAdIdSupport` in
+/// `$FirebaseAnalyticsWithoutAdIdSupport = true`, or null for other code.
+/// Only an assignment of a literal counts: a condition (`... if x`) or a
+/// computed value may leave the global undefined.
+String? _knownGlobal(String code) {
+  final name = RegExp(r'''^\$(\w+)\s*=\s*(true|false|nil|\d+|'[^']*'|"[^"]*")$''').firstMatch(code)?[1];
+  return const {firebaseAnalyticsGlobal}.contains(name) ? name : null;
+}
 
 bool _isCloser(String trimmed) => const {'end', ']', '}', ')'}.contains(trimmed);
 
@@ -163,6 +176,8 @@ Map<int, String> _classify(
       // The innermost target block gets the pod: a pod in the RunnerTests
       // block inside the Runner block is for RunnerTests.
       key = 'target:${targets.last}';
+    } else if (_knownGlobal(line.code) case final name? when line.blocks.isEmpty) {
+      key = 'global:$name';
     } else if (_isCloser(t)) {
       key = 'closer';
     } else if (_isOpener(t)) {
@@ -308,6 +323,7 @@ Finding _finding(
   required XcodeProject project,
   PermissionHandlerSetup? permissionHandler,
   LockedPackage? geolocator,
+  LockedPackage? firebaseAnalytics,
   List<String> podfileMacros = const [],
   List<String> geolocatorMacros = const [],
 }) {
@@ -518,6 +534,8 @@ Finding _finding(
             'This line is in another Flutter template, and no rule of this tool applies to it.',
         sources: const ['existing-podfile-kept'],
       );
+    case 'global:$firebaseAnalyticsGlobal' when firebaseAnalytics != null && platform == ApplePlatform.ios:
+      return firebaseAnalyticsFinding(file: file, lines: lines, lock: firebaseAnalytics);
     default:
       return Finding(
         rule: 'podfile-unknown',
