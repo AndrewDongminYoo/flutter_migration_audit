@@ -153,4 +153,16 @@ packages:
     expect(f.verdict, Verdict.affected);
     expect(f.lines, [4]);
   });
+
+  test('a marker in heredoc text cannot open a real block comment', () {
+    lock('7.0.4');
+    final report = findings(
+      "puts <<~'MESSAGE'\n=begin\n$strict = false\n  MESSAGE\n"
+      '$strict = true\n=begin\n$connector = true\n=end\n$template',
+    );
+    final f = report.singleWhere((f) => f.rule == strictRule);
+    expect(f.verdict, Verdict.affected);
+    expect(f.lines, contains(5));
+    expect(report.map((f) => f.rule), isNot(contains(connectorRule)));
+  });
 }
