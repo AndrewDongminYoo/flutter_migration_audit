@@ -541,6 +541,26 @@ void main() {
     }
   });
 
+  test('a macro in a trailing comment is not a macro of the list', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    target.build_configurations.each do |config|',
+      "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [",
+      "        '\$(inherited)',",
+      "        'PERMISSION_CAMERA=1', # Previously also 'PERMISSION_MICROPHONE=1'",
+      '      ]',
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock', 'packages:\n  permission_handler_apple:\n    source: hosted\n    version: "9.6.5"\n')
+      ..write('ios/Runner/Info.plist',
+          '<plist version="1.0"><dict><key>NSCameraUsageDescription</key><string>x</string></dict></plist>');
+    final f = rule('podfile-permission-handler').single;
+    expect(f.title, isNot(contains('PERMISSION_MICROPHONE')));
+    expect(f.verdict, Verdict.notAffected);
+  });
+
   test('a post_install deployment target floor is not affected', () {
     final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
       '    target.build_configurations.each do |config|',

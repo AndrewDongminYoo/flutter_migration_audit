@@ -44,11 +44,10 @@ List<Finding> podfileFindings({
   ];
 }
 
-/// The `NAME=VALUE` strings in the code lines of [g].
+/// The `NAME=VALUE` strings in the code of [g], without comments.
 List<String> _macros(_Group g) => [
       for (final m in g.lines)
-        if (!m.line.isComment)
-          for (final match in RegExp(r'''['"]([A-Z][A-Z0-9_]*=[^'"]*)['"]''').allMatches(m.line.trimmed)) match[1]!,
+        for (final match in RegExp(r'''['"]([A-Z][A-Z0-9_]*=[^'"]*)['"]''').allMatches(m.line.code)) match[1]!,
     ];
 
 class _Group {
