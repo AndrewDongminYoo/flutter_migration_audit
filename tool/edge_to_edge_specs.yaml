@@ -6,7 +6,8 @@
 # src/fma/rules.py, and `EXPECTED_ABSENT` of scripts/extract_evidence.py, at
 # the git tag python-rag-final.
 #
-# A spec has:
+# A spec has the keys below. Any other key, or a value of another shape,
+# makes the file fail to load.
 #   must_contain: text that the section must contain. Both sides are compared
 #     after collapsing runs of whitespace, without regard to case.
 #   heading: the exact section heading, when set.
