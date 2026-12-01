@@ -108,8 +108,7 @@ Finding geolocatorFinding({
   // The tool reads only the values 0 and 1; Ruby can compute others.
   bool resolved(String m) => m == '$_macro=0' || m == '$_macro=1';
   final all = [...?podfileMacros, ...macros].where(isGeolocatorMacro).toSet();
-  final verification = 'On a device, request location permission: with the macro set to 1, the app does not ask for '
-      'access "Always".';
+  final verification = 'Confirm that every build command, in scripts and CI too, sets $_macro=1.';
   if (ours.length > 1 || !ours.every(resolved) || all.length > 1) {
     final unreadable = all.where((m) => !resolved(m)).toList();
     return result(
@@ -137,8 +136,8 @@ Finding geolocatorFinding({
     Verdict.affected,
     'Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift ($version) sets '
     'this macro to 1 only when the environment variable $_macro is exactly 1 during the build, and to 0 otherwise. '
-    'With 0, the app requests location access "Always" again, which needs '
-    'NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist.',
+    'With 0, the code that requests location access "Always" is compiled in again, and the app needs '
+    'NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist, which the macro set to 1 makes unnecessary.',
     action: 'Set $_macro to 1 for every build, for example `$_macro=1 flutter build ios`.',
     verification: verification,
     sources: const ['geolocator-manifest-environment', 'geolocator-spm-default', 'geolocator-bypass-effect'],

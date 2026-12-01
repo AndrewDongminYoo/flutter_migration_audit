@@ -14,9 +14,9 @@ iOS: Podfile present; Swift Package Manager integration started
 
   [affected] ios/Podfile:50-54
     post_install sets the geolocator macro: BYPASS_PERMISSION_LOCATION_ALWAYS=1
-    Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift (2.4.4) sets this macro to 1 only when the environment variable BYPASS_PERMISSION_LOCATION_ALWAYS is exactly 1 during the build, and to 0 otherwise. With 0, the app requests location access "Always" again, which needs NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist.
+    Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift (2.4.4) sets this macro to 1 only when the environment variable BYPASS_PERMISSION_LOCATION_ALWAYS is exactly 1 during the build, and to 0 otherwise. With 0, the code that requests location access "Always" is compiled in again, and the app needs NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist, which the macro set to 1 makes unnecessary.
     Action: Set BYPASS_PERMISSION_LOCATION_ALWAYS to 1 for every build, for example `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios`.
-    Check: On a device, request location permission: with the macro set to 1, the app does not ask for access "Always".
+    Check: Confirm that every build command, in scripts and CI too, sets BYPASS_PERMISSION_LOCATION_ALWAYS=1.
     Sources: [4] [5] [6] [7]
 
   [affected] ios/Podfile:56-62

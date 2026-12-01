@@ -370,6 +370,7 @@ void main() {
       expect(f.verdict, Verdict.needsCheck);
       expect(f.detail, contains('macro of geolocator'));
       expect(f.detail, contains('without permission_handler macros'));
+      expect(f.detail, contains('if target.name == "geolocator_apple"'));
       expect(f.sources, contains('manual-podfile-edits'));
     });
 

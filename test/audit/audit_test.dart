@@ -729,6 +729,23 @@ void main() {
     }
   });
 
+  test('a macro defined without a value is a macro of the list, not the build setting name', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    target.build_configurations.each do |config|',
+      "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'BYPASS_PERMISSION_LOCATION_ALWAYS=0', 'MY_FEATURE']",
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock',
+          'packages:\n  geolocator_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n');
+    final f = rule('podfile-geolocator').single;
+    expect(f.verdict, Verdict.needsCheck);
+    expect(f.detail, contains('MY_FEATURE'));
+    expect(f.detail, isNot(contains('GCC_PREPROCESSOR_DEFINITIONS,')));
+  });
+
   test('a post_install deployment target floor is not affected', () {
     final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
       '    target.build_configurations.each do |config|',

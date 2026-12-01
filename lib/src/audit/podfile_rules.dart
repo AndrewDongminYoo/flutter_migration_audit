@@ -56,10 +56,16 @@ List<Finding> podfileFindings({
   ];
 }
 
-/// The `NAME=VALUE` strings in the code of [g], without comments.
+/// The macros (`NAME=VALUE` or `NAME`) in the code of [g], without comments.
+///
+/// A macro may have no value, such as `'MY_FEATURE'`; the name of a build
+/// setting, such as in `build_settings['GCC_PREPROCESSOR_DEFINITIONS']`, is not
+/// a macro.
 List<String> _macros(_Group g) => [
       for (final m in g.lines)
-        for (final match in RegExp(r'''['"]([A-Z][A-Z0-9_]*=[^'"]*)['"]''').allMatches(m.line.code)) match[1]!,
+        for (final match in RegExp(r'''['"]([A-Z][A-Z0-9_]*(?:=[^'"]*)?)['"]''')
+            .allMatches(m.line.code.replaceAll(RegExp(r'''build_settings\[\s*['"][^'"]*['"]\s*\]'''), '')))
+          match[1]!,
     ];
 
 class _Group {

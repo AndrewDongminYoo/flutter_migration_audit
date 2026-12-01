@@ -303,8 +303,8 @@ Finding permissionHandlerFinding({
       : [
           if (geolocator.isNotEmpty)
             '${geolocator.join(', ')} is the macro of geolocator. The tool judges it only in a list without '
-                'permission_handler macros, so put it in a list of its own, or find how geolocator_apple takes it '
-                'under Swift Package Manager.',
+                'permission_handler macros, so put it in the `if target.name == "geolocator_apple"` block that the '
+                'geolocator README gives, or find how geolocator_apple takes it under Swift Package Manager.',
           if (unknown.isNotEmpty)
             'The other macros (${unknown.join(', ')}) are not permission_handler macros; find the plugin that reads '
                 'them and how it takes them under Swift Package Manager.',

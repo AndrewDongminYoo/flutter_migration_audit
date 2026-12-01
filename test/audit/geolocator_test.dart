@@ -46,7 +46,9 @@ void main() {
         expect(f.verdict, Verdict.affected, reason: v);
         expect(f.action, contains('BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios'), reason: v);
         expect(f.sources, containsAll(['geolocator-spm-environment', 'geolocator-manifest-environment']), reason: v);
-        expect(f.verification, isNotNull, reason: v);
+        expect(f.verification, contains('every build'), reason: v);
+        expect(f.detail, isNot(contains('requests location access "Always" again')), reason: v);
+        expect(f.detail, contains('compiled in'), reason: v);
       }
     });
 
