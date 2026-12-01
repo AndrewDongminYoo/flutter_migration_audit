@@ -78,6 +78,16 @@ The README block between `<!-- fma-example:start -->` and `<!-- fma-example:end 
 `test/readme_example_test.dart` checks the block against that golden, and checks that `README.md` and `README.ko.md` hold the same block.
 When you change the output of a rule or of `report.dart`, rewrite the goldens and update that block in both READMEs.
 
+## Releases
+
+The package is on pub.dev under the publisher `donminzzi.kr`.
+`.github/workflows/publish.yml` publishes it when a tag `v<version>` is pushed; pub.dev accepts the run through GitHub OIDC for the tag pattern `v{{version}}`.
+
+1. In a pull request, raise `version` in `pubspec.yaml` and add its section to `CHANGELOG.md`. Merge it after CI passes, `pana` included.
+2. Tag the merge commit on `main` and push the tag: `git tag -a v<version> -m "flutter_migration_audit <version>"`, then `git push origin refs/tags/v<version>`.
+3. The workflow fails without publishing if the tagged commit is not on `main`, if the tag is not `v` plus the `pubspec.yaml` version, if the CI run that the push to `main` started for that commit has not passed, or if `dart pub publish --dry-run` fails. Push the tag after that CI run passes; if it was still running, run the workflow again.
+4. After it passes, create the GitHub release from the tag with the `CHANGELOG.md` section as its notes.
+
 ## Conventions
 
 - The existing docs under `docs/` other than the English ones below are in Korean on purpose. Do not translate them.

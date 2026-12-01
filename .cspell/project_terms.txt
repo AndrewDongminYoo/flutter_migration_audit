@@ -6,6 +6,7 @@ CLDR
 codelab
 deintegrate
 dongmin
+donminzzi
 endtemplate
 fastembed
 hdpi
