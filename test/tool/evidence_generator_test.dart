@@ -173,6 +173,52 @@ expected_absent: {}
     }
   });
 
+  test('a spec file with an unknown key or a value of the wrong shape names the spec and the key', () {
+    const ok = 'must_contain: a, targets: [t1]';
+    for (final (name, yaml, words) in [
+      (
+        'unknown spec key',
+        'specs:\n  s: {$ok, later_corrections: [t1]}\nexpected_absent: {}\n',
+        ['s', 'later_corrections']
+      ),
+      (
+        'later_correction not a list',
+        'specs:\n  s: {$ok, later_correction: t1}\nexpected_absent: {}\n',
+        ['s', 'later_correction']
+      ),
+      (
+        'must_contain_at a list',
+        'specs:\n  s: {$ok, must_contain_at: [t1]}\nexpected_absent: {}\n',
+        ['s', 'must_contain_at']
+      ),
+      (
+        'must_contain_at without text',
+        'specs:\n  s: {$ok, must_contain_at: {t1: }}\nexpected_absent: {}\n',
+        ['s', 'must_contain_at']
+      ),
+      ('kinds not a list', 'specs:\n  s: {$ok, kinds: api}\nexpected_absent: {}\n', ['s', 'kinds']),
+      ('heading not text', 'specs:\n  s: {$ok, heading: [a]}\nexpected_absent: {}\n', ['s', 'heading']),
+      ('no must_contain', 'specs:\n  s: {targets: [t1]}\nexpected_absent: {}\n', ['s', 'must_contain']),
+      ('no targets', 'specs:\n  s: {must_contain: a}\nexpected_absent: {}\n', ['s', 'targets']),
+      ('spec not a map', 'specs:\n  s: a\nexpected_absent: {}\n', ['s']),
+      (
+        'unknown top-level key',
+        'specs:\n  s: {$ok}\nexpected_absent: {}\nexpected_absence: {}\n',
+        ['expected_absence']
+      ),
+      ('no expected_absent', 'specs:\n  s: {$ok}\n', ['expected_absent']),
+      ('expected_absent value not a list', 'specs:\n  s: {$ok}\nexpected_absent: {t1: s}\n', ['expected_absent', 't1']),
+    ]) {
+      final file = File('${temp.path}/shape.yaml')..writeAsStringSync(yaml);
+      expect(
+        () => EvidenceSpecs.read(file.path),
+        throwsA(
+            isA<FormatException>().having((e) => e.message, 'message', allOf([for (final w in words) contains(w)]))),
+        reason: name,
+      );
+    }
+  });
+
   test('extractEvidence fails when a spec matches no chunk or two', () {
     final twice = [...good, _chunk('e', 't2', 'the needle again')];
     expect(
