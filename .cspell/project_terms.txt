@@ -36,6 +36,7 @@ notouch
 notround
 nowidecg
 openstep
+pana
 partialclonefilter
 pbxproj
 pinact
