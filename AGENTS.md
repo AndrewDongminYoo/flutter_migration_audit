@@ -23,13 +23,16 @@ dart run tool/extract_evidence.dart        # rewrite lib/src/data/edge_to_edge_e
 dart format lib/src/data/edge_to_edge_evidence.g.dart   # always after the line above
 dart run tool/extract_evidence.dart --check-website   # compare the website records of the evidence file with the pinned docs, write nothing
 
+dart pub global activate pana 0.23.19      # the version that CI pins
+dart pub global run pana --no-warning --exit-code-threshold 0 .   # the pub.dev score; fails below 160/160
+
 trunk fmt                                  # dart format, prettier, taplo
 trunk check                                # dart analyze, markdownlint, yamllint, cspell, and others
 ```
 
 `trunk fmt` and `trunk check` are the gate before a commit.
 CI (`.github/workflows/ci.yml`) does not run trunk.
-CI restores the clones `data/raw/website.git` and `data/raw/flutter.git` from a cache keyed on `data/manifest/*.json*`, runs the evidence generator and `dart format` on its output, and saves the clones. It then runs analyze, format, tests, the other two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`, and a second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows.
+CI restores the clones `data/raw/website.git` and `data/raw/flutter.git` from a cache keyed on `data/manifest/*.json*`, runs the evidence generator and `dart format` on its output, and saves the clones. It then runs analyze, format, tests, the other two generators followed by `git diff --exit-code -- lib/src/data`, the source check, and `dart pub publish --dry-run`. A second job analyzes and tests on the lowest SDK that `pubspec.yaml` allows, and a third scores the package with `pana` and fails on any lost point.
 
 Dart rules to keep:
 
