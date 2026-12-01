@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_migration_audit/src/audit/finding.dart';
 import 'package:flutter_migration_audit/src/audit/permission_handler.dart';
+import 'package:flutter_migration_audit/src/audit/pubspec_lock.dart';
 import 'package:test/test.dart';
 
 import 'fixture_app.dart';
@@ -353,6 +354,23 @@ void main() {
         expect(f.verdict, Verdict.needsCheck, reason: source);
         expect(f.detail, contains(source), reason: source);
       }
+    });
+
+    test('a permission_handler_apple from another package server', () {
+      verifiedApp(keys: ['NSCameraUsageDescription']);
+      app.write('pubspec.lock', _lock('9.6.5').replaceAll('https://pub.dev', 'https://pub.example.com'));
+      final f = finding(['PERMISSION_CAMERA=1']);
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.detail, contains('https://pub.example.com'));
+    });
+
+    test('the geolocator macro in the same list is named with its environment variable', () {
+      verifiedApp(keys: ['NSCameraUsageDescription']);
+      final f = finding(['PERMISSION_CAMERA=1', 'BYPASS_PERMISSION_LOCATION_ALWAYS=1']);
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.detail, contains('macro of geolocator'));
+      expect(f.detail, contains('without permission_handler macros'));
+      expect(f.sources, contains('manual-podfile-edits'));
     });
 
     test('every early check keeps the other macros of the group', () {

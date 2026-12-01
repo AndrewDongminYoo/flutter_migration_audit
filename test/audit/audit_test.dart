@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_migration_audit/src/audit/audit.dart';
 import 'package:flutter_migration_audit/src/audit/finding.dart';
 import 'package:flutter_migration_audit/src/audit/podfile_rules.dart';
@@ -529,7 +531,8 @@ void main() {
     app
       ..iosProject()
       ..write('ios/Podfile', podfile)
-      ..write('pubspec.lock', 'packages:\n  permission_handler_apple:\n    source: hosted\n    version: "9.6.5"\n')
+      ..write('pubspec.lock',
+          'packages:\n  permission_handler_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "9.6.5"\n')
       ..write('ios/Runner/Info.plist', '<plist version="1.0"><dict><key>CFBundleName</key></dict></plist>');
     // The Debug and the Release line are two groups, one finding each.
     final findings = rule('podfile-permission-handler');
@@ -553,12 +556,177 @@ void main() {
     app
       ..iosProject()
       ..write('ios/Podfile', podfile)
-      ..write('pubspec.lock', 'packages:\n  permission_handler_apple:\n    source: hosted\n    version: "9.6.5"\n')
+      ..write('pubspec.lock',
+          'packages:\n  permission_handler_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "9.6.5"\n')
       ..write('ios/Runner/Info.plist',
           '<plist version="1.0"><dict><key>NSCameraUsageDescription</key><string>x</string></dict></plist>');
     final f = rule('podfile-permission-handler').single;
     expect(f.title, isNot(contains('PERMISSION_MICROPHONE')));
     expect(f.verdict, Verdict.notAffected);
+  });
+
+  test('the geolocator macro of the README is one geolocator finding', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    if target.name == "geolocator_apple"',
+      '      target.build_configurations.each do |config|',
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock',
+          'packages:\n  geolocator_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n');
+    final f = rule('podfile-geolocator').single;
+    expect(f.verdict, Verdict.affected);
+    // The `if target.name` lines belong to the finding, not to another one.
+    expect(ios().findings.map((f) => f.rule).toSet(),
+        {'plugins-support-swiftpm', 'scheme-not-migrated', 'podfile-geolocator'});
+  });
+
+  test('a geolocator block next to a permission_handler block is a finding of its own, in either order', () {
+    const geolocator = [
+      '    if target.name == "geolocator_apple"',
+      '      target.build_configurations.each do |config|',
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+    ];
+    const permissions = [
+      '    target.build_configurations.each do |config|',
+      "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'PERMISSION_CAMERA=1']",
+      '    end',
+    ];
+    for (final (name, first, second) in [
+      ('geolocator first', geolocator, permissions),
+      ('permissions first', permissions, geolocator)
+    ]) {
+      app.delete();
+      app = FixtureApp()
+        ..iosProject()
+        ..write('ios/Podfile',
+            insertAfter(template, 'flutter_additional_ios_build_settings(target)', [...first, ...second]))
+        ..write('pubspec.lock',
+            'packages:\n  geolocator_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n');
+      final geo = rule('podfile-geolocator');
+      final perm = rule('podfile-permission-handler');
+      expect(geo, hasLength(1), reason: name);
+      expect(perm, hasLength(1), reason: name);
+      expect(geo.single.title, isNot(contains('PERMISSION_CAMERA')), reason: name);
+      expect(perm.single.detail, isNot(contains('BYPASS')), reason: name);
+      // The code lines of each block belong to its finding. A closing `end`
+      // may line up with a template `end` instead, so it is not counted.
+      final lines = File('${app.dir.path}/ios/Podfile').readAsStringSync().split('\n');
+      List<String> covered(Finding f) => [for (final n in f.lines) lines[n - 1].trim()];
+      expect(covered(geo.single), containsAll([geolocator[0].trim(), geolocator[2].trim()]), reason: name);
+      expect(covered(perm.single), contains(permissions[1].trim()), reason: name);
+      expect(ios().findings.where((f) => f.rule == 'podfile-unknown'), isEmpty, reason: name);
+    }
+  });
+
+  test('the geolocator macro for other targets than geolocator_apple keeps the general finding', () {
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+      '    unless target.name == "geolocator_apple"',
+      '      target.build_configurations.each do |config|',
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+    ]);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock',
+          'packages:\n  geolocator_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n');
+    expect(rule('podfile-geolocator'), isEmpty);
+    expect(rule('podfile-preprocessor-definitions').single.verdict, Verdict.needsCheck);
+  });
+
+  test('the geolocator rule reads only a list for every pod target or the README guard', () {
+    const lock = 'packages:\n  geolocator_apple:\n    description:\n      url: "https://pub.dev"\n'
+        '    source: hosted\n    version: "2.4.4"\n';
+    const setting = "config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', ";
+    // The else branch of the README guard sets the macro for other pods.
+    final elseBranch = [
+      '    if target.name == "geolocator_apple"',
+      '      puts target.name',
+      '    else',
+      '      target.build_configurations.each do |config|',
+      "        ${setting}'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+    ];
+    app
+      ..iosProject()
+      ..write('ios/Podfile', insertAfter(template, 'flutter_additional_ios_build_settings(target)', elseBranch))
+      ..write('pubspec.lock', lock);
+    expect(rule('podfile-geolocator'), isEmpty);
+
+    // Any other condition around the list keeps the general finding.
+    for (final condition in ["if target.name != 'geolocator_apple'", "if config.name == 'Debug'"]) {
+      app.delete();
+      app = FixtureApp()
+        ..iosProject()
+        ..write(
+            'ios/Podfile',
+            insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
+              '    target.build_configurations.each do |config|',
+              '      $condition',
+              "        ${setting}'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+              '      end',
+              '    end',
+            ]))
+        ..write('pubspec.lock', lock);
+      expect(rule('podfile-geolocator'), isEmpty, reason: condition);
+    }
+
+    // A 0 for another pod target does not conflict with the 1 for geolocator_apple.
+    final twoGuards = [
+      '    if target.name == "geolocator_apple"',
+      '      target.build_configurations.each do |config|',
+      "        ${setting}'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+      '    if target.name == "other_pod"',
+      '      target.build_configurations.each do |config|',
+      "        ${setting}'BYPASS_PERMISSION_LOCATION_ALWAYS=0']",
+      '      end',
+      '    end',
+    ];
+    app.delete();
+    app = FixtureApp()
+      ..iosProject()
+      ..write('ios/Podfile', insertAfter(template, 'flutter_additional_ios_build_settings(target)', twoGuards))
+      ..write('pubspec.lock', lock);
+    final f = rule('podfile-geolocator').single;
+    expect(f.verdict, Verdict.affected);
+    expect(f.action, isNotNull);
+  });
+
+  test('comments above, inside, and after the README guard stay with the geolocator finding', () {
+    final block = [
+      '    # Skip the "Always" request: we ask only if the user opens the map',
+      '    if target.name == "geolocator_apple" # geolocator README',
+      '      # Set it if the app never needs background location',
+      '      target.build_configurations.each do |config|',
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+    ];
+    final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', block);
+    app
+      ..iosProject()
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock',
+          'packages:\n  geolocator_apple:\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n');
+    final f = rule('podfile-geolocator').single;
+    expect(f.verdict, Verdict.affected);
+    final lines = podfile.split('\n');
+    final covered = [for (final n in f.lines) lines[n - 1].trim()];
+    expect(covered, containsAll([block[0].trim(), block[1].trim(), block[2].trim()]));
+    for (final other in ['podfile-preprocessor-definitions', 'podfile-unknown', 'podfile-comment']) {
+      expect(rule(other), isEmpty, reason: other);
+    }
   });
 
   test('a post_install deployment target floor is not affected', () {

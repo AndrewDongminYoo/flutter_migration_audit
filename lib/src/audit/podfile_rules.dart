@@ -2,18 +2,24 @@ import '../podfile/podfile_template.dart';
 import '../podfile/template_match.dart';
 import '../xcode/xcode_project.dart';
 import 'finding.dart';
+import 'geolocator.dart';
 import 'permission_handler.dart';
+import 'pubspec_lock.dart';
 
 /// Turns the lines of a `Podfile` that its closest template lacks into
 /// findings, one per group of adjacent lines with the same rule. With
 /// [permissionHandler], an iOS group of preprocessor macros that has
-/// permission_handler macros gets the rule of permission_handler.dart.
+/// permission_handler macros gets the rule of permission_handler.dart; with
+/// [geolocator], the `pubspec.lock` entry of geolocator_apple, one that has
+/// the geolocator macro and no permission_handler macro gets the rule of
+/// geolocator.dart.
 List<Finding> podfileFindings({
   required String file,
   required ApplePlatform platform,
   required TemplateMatch match,
   required XcodeProject project,
   PermissionHandlerSetup? permissionHandler,
+  LockedPackage? geolocator,
 }) {
   final changed = match.changed.toList();
   final blanks = {
@@ -33,6 +39,10 @@ List<Finding> podfileFindings({
     for (final g in groups)
       if (g.key == 'preprocessor') ..._macros(g),
   ];
+  final geolocatorMacros = [
+    for (final g in groups)
+      if (g.key == 'preprocessor' && _forGeolocator(g)) ..._macros(g),
+  ];
   return [
     for (final g in groups)
       _finding(g,
@@ -40,7 +50,9 @@ List<Finding> podfileFindings({
           platform: platform,
           project: project,
           permissionHandler: permissionHandler,
-          podfileMacros: podfileMacros),
+          geolocator: geolocator,
+          podfileMacros: podfileMacros,
+          geolocatorMacros: geolocatorMacros),
   ];
 }
 
@@ -73,7 +85,12 @@ final _wrapperLine = RegExp(r'^[\w.]+\s+do(\s*\|[^|]*\|)?$');
 
 bool _isCloser(String trimmed) => const {'end', ']', '}', ')'}.contains(trimmed);
 
-bool _isOpener(String trimmed) => _wrapperLine.hasMatch(trimmed) && !trimmed.startsWith('post_install');
+/// A condition that only selects a pod target, such as
+/// `if target.name == "geolocator_apple"` in the README of geolocator.
+final _targetGuardLine = RegExp(r'''^(if|unless)\s+target\.name\s*==\s*['"][^'"]+['"]\s*(#.*)?$''');
+
+bool _isOpener(String trimmed) =>
+    (_wrapperLine.hasMatch(trimmed) && !trimmed.startsWith('post_install')) || _targetGuardLine.hasMatch(trimmed);
 
 /// Assigns a rule key to each changed line. Comments and structure lines get
 /// the key of the code they belong to: a closer (`end`, `]`) the code right
@@ -189,6 +206,13 @@ String? _targetName(String blockHeader) => RegExp(r'''^target\s+['"]([^'"]+)['"]
 
 List<_Group> _group(List<MatchedLine> changed, Map<int, String> keys) {
   final groups = <_Group>[];
+  // A comment takes the guard of the code below it, as it takes its key.
+  final guards = <int, String?>{};
+  String? below;
+  for (final m in changed.reversed) {
+    if (!m.line.isComment) below = _guardOf(m);
+    guards[m.line.number] = below;
+  }
   for (final m in changed) {
     final key = keys[m.line.number]!;
     // A lone `end` or `x.each do` with no code next to it belongs to code
@@ -201,7 +225,11 @@ List<_Group> _group(List<MatchedLine> changed, Map<int, String> keys) {
     // after a declaration belongs to the next declaration.
     final secondPlatform =
         key == 'platform' && last != null && last.lines.any((l) => _platformLine.hasMatch(l.line.trimmed));
-    final sameRun = last != null && last.key == key && !secondPlatform && _sameRun(last.lines.last, m, keys, changed);
+    final sameRun = last != null &&
+        last.key == key &&
+        !secondPlatform &&
+        _sameRun(last.lines.last, m, keys, changed) &&
+        (key != 'preprocessor' || _sameGuard(last, m, guards));
     if (sameRun) {
       last.lines.add(m);
     } else {
@@ -209,6 +237,50 @@ List<_Group> _group(List<MatchedLine> changed, Map<int, String> keys) {
     }
   }
   return groups;
+}
+
+/// The innermost `if target.name == ...` block of [m], or the guard that
+/// [m] opens: macros for different pod targets are different findings.
+String? _guardOf(MatchedLine m) {
+  if (_targetGuardLine.hasMatch(m.line.trimmed)) return m.line.code;
+  for (final b in m.line.blocks.reversed) {
+    if (_targetGuardLine.hasMatch(b)) return b;
+  }
+  return null;
+}
+
+/// Whether the macros of [g] reach geolocator_apple in a form that the
+/// geolocator rule reads: a list for every pod target, or a list in the
+/// `if target.name == "geolocator_apple"` block of its README, with the guard
+/// line in [g]. Other guards and `else` branches keep the general finding.
+bool _forGeolocator(_Group g) {
+  final code = [
+    for (final l in g.lines)
+      if (!_isCloser(l.line.trimmed) && !l.line.isComment) l,
+  ];
+  if (code.isEmpty) return false;
+  // Every condition around or on the lines: only the README guard is read.
+  final conditional = RegExp(r'^(if|unless|elsif|else|case|when)\b|\s(if|unless)\s');
+  final conditions = {
+    for (final l in code) ...[
+      for (final b in l.line.blocks)
+        if (conditional.hasMatch(b)) b,
+      if (conditional.hasMatch(l.line.code)) l.line.code,
+    ],
+  };
+  if (conditions.isEmpty) return true;
+  if (conditions.length > 1) return false;
+  final guard = conditions.single;
+  return RegExp(r'''^if\s+target\.name\s*==\s*['"]geolocator_apple['"]$''').hasMatch(guard) &&
+      code.any((l) => l.line.code == guard);
+}
+
+/// Whether [m] has the guard of the last line of [g] that is not a closer. A
+/// closer, such as the `end` of a guard, stays with the lines above it.
+bool _sameGuard(_Group g, MatchedLine m, Map<int, String?> guards) {
+  if (_isCloser(m.line.trimmed)) return true;
+  final code = g.lines.lastWhere((l) => !_isCloser(l.line.trimmed), orElse: () => g.lines.last);
+  return guards[code.line.number] == guards[m.line.number];
 }
 
 /// Lines with the same key belong to one finding when no differently keyed
@@ -229,7 +301,9 @@ Finding _finding(
   required ApplePlatform platform,
   required XcodeProject project,
   PermissionHandlerSetup? permissionHandler,
+  LockedPackage? geolocator,
   List<String> podfileMacros = const [],
+  List<String> geolocatorMacros = const [],
 }) {
   final lines = [for (final m in g.lines) m.line.number];
   final codeLines = [
@@ -385,6 +459,11 @@ Finding _finding(
       if (permissionHandler != null && platform == ApplePlatform.ios && macros.any(isPermissionHandlerMacro)) {
         return permissionHandlerFinding(
             file: file, lines: lines, macros: macros, setup: permissionHandler, podfileMacros: podfileMacros);
+      }
+      // The README of geolocator gives the macro for iOS only.
+      if (geolocator != null && platform == ApplePlatform.ios && _forGeolocator(g) && macros.any(isGeolocatorMacro)) {
+        return geolocatorFinding(
+            file: file, lines: lines, macros: macros, lock: geolocator, podfileMacros: geolocatorMacros);
       }
       return Finding(
         rule: 'podfile-preprocessor-definitions',

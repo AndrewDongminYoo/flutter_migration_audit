@@ -24,8 +24,9 @@ void main() {
   }
 
   /// Flavors, a platform line above the Runner target, a list of
-  /// permission_handler macros with the camera key in Info.plist, and an app
-  /// extension with pods; two of four schemes migrated.
+  /// permission_handler macros with the camera key in Info.plist, the
+  /// geolocator macro as its README gives it, and an app extension with pods;
+  /// two of four schemes migrated.
   FixtureApp flavorsApp() {
     final configs = [
       for (final f in ['development', 'staging', 'production'])
@@ -46,6 +47,13 @@ void main() {
       '      ]',
       '    end',
     ]);
+    podfile = insertAfter(podfile, 'installer.pods_project.targets.each do |target|', [
+      '    if target.name == "geolocator_apple"',
+      '      target.build_configurations.each do |config|',
+      "        config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)', 'BYPASS_PERMISSION_LOCATION_ALWAYS=1']",
+      '      end',
+      '    end',
+    ]);
     podfile = [podfile, "target 'ImageNotification' do", "  pod 'Firebase/Messaging'", 'end', ''].join('\n');
     return FixtureApp()
       ..iosProject(
@@ -58,8 +66,10 @@ void main() {
         },
       )
       ..write('ios/Podfile', podfile)
-      ..write('pubspec.lock',
-          'packages:\n  permission_handler_apple:\n    dependency: transitive\n    source: hosted\n    version: "9.6.5"\n')
+      ..write(
+          'pubspec.lock',
+          'packages:\n  geolocator_apple:\n    dependency: transitive\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n'
+              '  permission_handler_apple:\n    dependency: transitive\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "9.6.5"\n')
       ..write(
           'ios/Runner/Info.plist',
           '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n  <key>NSCameraUsageDescription</key>\n'

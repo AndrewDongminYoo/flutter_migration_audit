@@ -7,6 +7,7 @@ import '../xcode/xcode_project.dart';
 import 'finding.dart';
 import 'permission_handler.dart';
 import 'podfile_rules.dart';
+import 'pubspec_lock.dart';
 
 /// The Flutter release whose sources the rules were checked against.
 const rulesVerifiedAgainst = 'Flutter 3.50.0';
@@ -106,6 +107,7 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
         match: match,
         project: shown,
         permissionHandler: platform == ApplePlatform.ios ? PermissionHandlerSetup.read(appDir) : null,
+        geolocator: platform == ApplePlatform.ios ? LockedPackage.read(appDir, 'geolocator_apple') : null,
       ));
   }
 
