@@ -23,8 +23,9 @@ void main() {
     expect(actual, file.readAsStringSync(), reason: 'golden $name (UPDATE_GOLDENS=1 rewrites it)');
   }
 
-  /// Flavors, a platform line above the Runner target, a preprocessor list,
-  /// and an app extension with pods; two of four schemes migrated.
+  /// Flavors, a platform line above the Runner target, a list of
+  /// permission_handler macros with the camera key in Info.plist, and an app
+  /// extension with pods; two of four schemes migrated.
   FixtureApp flavorsApp() {
     final configs = [
       for (final f in ['development', 'staging', 'production'])
@@ -40,6 +41,8 @@ void main() {
       "      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= [",
       "        '\$(inherited)',",
       "        'PERMISSION_NOTIFICATIONS=1',",
+      "        'PERMISSION_CAMERA=1',",
+      "        'PERMISSION_MICROPHONE=1',",
       '      ]',
       '    end',
     ]);
@@ -54,7 +57,13 @@ void main() {
           'production': plainScheme,
         },
       )
-      ..write('ios/Podfile', podfile);
+      ..write('ios/Podfile', podfile)
+      ..write('pubspec.lock',
+          'packages:\n  permission_handler_apple:\n    dependency: transitive\n    source: hosted\n    version: "9.6.5"\n')
+      ..write(
+          'ios/Runner/Info.plist',
+          '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n  <key>NSCameraUsageDescription</key>\n'
+              '  <string>Scan a code</string>\n</dict>\n</plist>\n');
   }
 
   /// CocoaPods removed from iOS with a leftover include; macOS still has a

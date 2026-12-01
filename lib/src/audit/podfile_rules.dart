@@ -2,14 +2,18 @@ import '../podfile/podfile_template.dart';
 import '../podfile/template_match.dart';
 import '../xcode/xcode_project.dart';
 import 'finding.dart';
+import 'permission_handler.dart';
 
 /// Turns the lines of a `Podfile` that its closest template lacks into
-/// findings, one per group of adjacent lines with the same rule.
+/// findings, one per group of adjacent lines with the same rule. With
+/// [permissionHandler], an iOS group of preprocessor macros that has
+/// permission_handler macros gets the rule of permission_handler.dart.
 List<Finding> podfileFindings({
   required String file,
   required ApplePlatform platform,
   required TemplateMatch match,
   required XcodeProject project,
+  PermissionHandlerSetup? permissionHandler,
 }) {
   final changed = match.changed.toList();
   final blanks = {
@@ -25,10 +29,26 @@ List<Finding> podfileFindings({
 
   final keys = _classify(changed, adjacent, _flutterTargets(project.appTargetName));
   final groups = _group(changed, keys);
+  final podfileMacros = [
+    for (final g in groups)
+      if (g.key == 'preprocessor') ..._macros(g),
+  ];
   return [
-    for (final g in groups) _finding(g, file: file, platform: platform, project: project),
+    for (final g in groups)
+      _finding(g,
+          file: file,
+          platform: platform,
+          project: project,
+          permissionHandler: permissionHandler,
+          podfileMacros: podfileMacros),
   ];
 }
+
+/// The `NAME=VALUE` strings in the code of [g], without comments.
+List<String> _macros(_Group g) => [
+      for (final m in g.lines)
+        for (final match in RegExp(r'''['"]([A-Z][A-Z0-9_]*=[^'"]*)['"]''').allMatches(m.line.code)) match[1]!,
+    ];
 
 class _Group {
   _Group(this.key);
@@ -203,7 +223,14 @@ bool _sameRun(MatchedLine a, MatchedLine b, Map<int, String> keys, List<MatchedL
   return true;
 }
 
-Finding _finding(_Group g, {required String file, required ApplePlatform platform, required XcodeProject project}) {
+Finding _finding(
+  _Group g, {
+  required String file,
+  required ApplePlatform platform,
+  required XcodeProject project,
+  PermissionHandlerSetup? permissionHandler,
+  List<String> podfileMacros = const [],
+}) {
   final lines = [for (final m in g.lines) m.line.number];
   final codeLines = [
     for (final m in g.lines)
@@ -352,10 +379,13 @@ Finding _finding(_Group g, {required String file, required ApplePlatform platfor
         sources: ['higher-os-version-error', 'raise-minimum-deployments', regenerate],
       );
     case 'preprocessor':
-      final macros = [
-        for (final l in codeLines)
-          for (final m in RegExp(r'''['"]([A-Z][A-Z0-9_]*=[^'"]*)['"]''').allMatches(l)) m[1]!,
-      ];
+      final macros = _macros(g);
+      // permission_handler_apple is an iOS package, so a macOS Podfile keeps
+      // the general finding.
+      if (permissionHandler != null && platform == ApplePlatform.ios && macros.any(isPermissionHandlerMacro)) {
+        return permissionHandlerFinding(
+            file: file, lines: lines, macros: macros, setup: permissionHandler, podfileMacros: podfileMacros);
+      }
       return Finding(
         rule: 'podfile-preprocessor-definitions',
         file: file,

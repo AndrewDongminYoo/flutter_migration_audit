@@ -18,6 +18,9 @@ class PodfileLine {
 
   bool get isComment => trimmed.startsWith('#');
 
+  /// The line without a trailing comment outside strings, trimmed.
+  String get code => _scan(text, keepStrings: true).trim();
+
   @override
   String toString() => '$number: $text';
 }
