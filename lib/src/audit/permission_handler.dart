@@ -394,11 +394,20 @@ Finding permissionHandlerFinding({
 
   String nameOf(String macro) => macro.split('=').first;
   bool isOn(String macro) => !macro.endsWith('=0');
-  final conflicting = {
+  // The tool reads only the values 0 and 1. Ruby can compute others, for
+  // example with `#{...}`, and other spellings are left to a check.
+  bool resolved(String macro) => RegExp(r'=[01]$').hasMatch(macro);
+  final known = [
     for (final m in podfileMacros ?? macros)
-      if (isPermissionHandlerMacro(m) &&
-          (podfileMacros ?? macros).any((o) => nameOf(o) == nameOf(m) && isOn(o) != isOn(m)))
-        nameOf(m),
+      if (isPermissionHandlerMacro(m) && resolved(m)) m,
+  ];
+  final computed = {
+    for (final m in podfileMacros ?? macros)
+      if (isPermissionHandlerMacro(m) && !resolved(m)) nameOf(m),
+  };
+  final conflicting = {
+    for (final m in known)
+      if (known.any((o) => nameOf(o) == nameOf(m) && isOn(o) != isOn(m))) nameOf(m),
   };
   var needsEnv = false;
 
@@ -422,6 +431,23 @@ Finding permissionHandlerFinding({
             : 'no Info.plist has ${m.keys.join(' or ')}';
     if (name == 'PERMISSION_NOTIFICATIONS') sources.add('permission-handler-notification-default');
     if (name == 'PERMISSION_CRITICAL_ALERTS') sources.add('permission-handler-critical-alerts-default');
+    if (!resolved(macro)) {
+      raise(Verdict.needsCheck);
+      sentences.add('$macro: the tool cannot tell this value, as it reads only 0 and 1, so it cannot compare it with '
+          'Package.swift, which ${outcome == _Outcome.on ? 'turns it on' : 'leaves it off'}, because $why.');
+      continue;
+    }
+    if (computed.contains(name)) {
+      // A value elsewhere that the tool cannot read may differ per build
+      // configuration, so no single change fits every configuration.
+      raise(Verdict.needsCheck);
+      sentences.add(
+          '$macro: the Podfile also sets $name to a value that the tool cannot read, so its value may differ per build '
+          'configuration. Package.swift gives it one value for every configuration: '
+          '${outcome == _Outcome.on ? 'on' : 'off'}, because $why.');
+      sources.add('permission-handler-plists-merged');
+      continue;
+    }
     if (conflicting.contains(name)) {
       // One sentence for the name, however many values the group has.
       if (sentences.any((s) => s.startsWith('$name is set to'))) continue;

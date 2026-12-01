@@ -236,6 +236,31 @@ void main() {
       expect(f.sources, contains('permission-handler-plists-merged'));
     });
 
+    test('a macro whose value Ruby computes needs a check and takes no part in conflicts', () {
+      verifiedApp(keys: ['NSCameraUsageDescription']);
+      final f = finding([r'PERMISSION_CAMERA=#{camera_enabled ? 1 : 0}']);
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.action, isNull);
+      expect(f.detail, contains('cannot tell'));
+      // Only 0 and 1 are read; another spelling, such as 00, is not judged.
+      expect(finding(['PERMISSION_CAMERA=00']).verdict, Verdict.needsCheck);
+      final mixed = finding([r'PERMISSION_CAMERA=#{flag}', 'PERMISSION_CAMERA=1']);
+      expect(mixed.detail, isNot(contains('set to both')));
+    });
+
+    test('a literal value needs a check when another group computes the same macro', () {
+      verifiedApp(keys: ['NSCameraUsageDescription']);
+      final f = permissionHandlerFinding(
+        file: 'ios/Podfile',
+        lines: const [40],
+        macros: ['PERMISSION_CAMERA=0'],
+        setup: PermissionHandlerSetup.read(app.dir),
+        podfileMacros: ['PERMISSION_CAMERA=0', r'PERMISSION_CAMERA=#{flag}'],
+      );
+      expect(f.verdict, Verdict.needsCheck);
+      expect(f.action, isNull);
+    });
+
     test('a macro repeated with the same value is judged once', () {
       verifiedApp(keys: ['NSCameraUsageDescription']);
       final f = finding(['PERMISSION_CAMERA=1', 'PERMISSION_CAMERA=1']);
