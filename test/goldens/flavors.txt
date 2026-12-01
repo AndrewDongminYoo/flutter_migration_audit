@@ -6,206 +6,250 @@ iOS: Podfile present; Swift Package Manager integration started
   Closest Flutter Podfile template: 3.47.0/Podfile-ios to 3.50.0/Podfile-ios
 
   [affected] ios/Podfile:1
+    Podfile configures AppsFlyer Strict mode
+    In appsflyer_sdk 7.0.4, the CocoaPods podspec enables Strict mode when $AppsFlyerStrictMode is truthy. Swift Package Manager links the Regular AppsFlyer SDK, so the app loses the Strict SDK variant.
+    Action: To keep Strict mode, keep ios/Podfile and set flutter.config.enable-swift-package-manager to false in pubspec.yaml. This setting uses CocoaPods for all Flutter plugin dependencies in the app. If you also enable Purchase Connector, confirm with AppsFlyer Support that your versions can be used together. CocoaPods may otherwise report duplicate frameworks.
+    Check: After building with CocoaPods, check that Podfile.lock lists AppsFlyerFramework/Strict.
+    Sources: [1] [2] [3] [4]
+
+  [affected] ios/Podfile:2
+    Podfile configures AppsFlyer Purchase Connector
+    In appsflyer_sdk 7.0.4, the CocoaPods podspec enables Purchase Connector whenever $AppsFlyerPurchaseConnector is defined, including false or nil. Swift Package Manager omits the native Purchase Connector. Calling its API can throw MissingPluginException.
+    Action: To keep Purchase Connector, keep ios/Podfile and set flutter.config.enable-swift-package-manager to false in pubspec.yaml. This setting uses CocoaPods for all Flutter plugin dependencies in the app.
+    Check: After building with CocoaPods, check that Podfile.lock lists appsflyer_sdk/PurchaseConnector and exercise the Purchase Connector API.
+    Sources: [5] [6] [4]
+
+  [affected] ios/Podfile:3
     Podfile builds firebase_analytics without the advertising ID
     Under CocoaPods, the podspec of firebase_analytics uses FirebaseAnalytics/Core whenever the Podfile defines $FirebaseAnalyticsWithoutAdIdSupport, with any value. Under Swift Package Manager, the Podfile no longer reaches it: the Package.swift of firebase_analytics 13.1.0 uses FirebaseAnalyticsCore only when the environment variable FIREBASE_ANALYTICS_WITHOUT_ADID is set during the build, with any value, and FirebaseAnalytics otherwise. To keep the advertising ID, leave the variable unset. The docs also suggest the environment variables of the Xcode scheme; the tool has not confirmed that they reach Package.swift, so check builds started from Xcode as below.
     Action: Set FIREBASE_ANALYTICS_WITHOUT_ADID for every build, for example `FIREBASE_ANALYTICS_WITHOUT_ADID=true flutter build ios`, in scripts and CI too.
     Check: After a build, confirm that the app links FirebaseAnalyticsCore and not FirebaseAnalytics, for example in the package dependencies that Xcode resolved for the build.
-    Sources: [1] [2] [3] [4] [5]
+    Sources: [7] [8] [9] [10] [11]
 
-  [affected] ios/Podfile:3
+  [affected] ios/Podfile:5
     Podfile platform 15.0 is higher than the Runner target
     The pods are built for 15.0, but every Runner build configuration (12) targets 13.0. A Swift package that needs 15.0 will not build for them.
     Action: In Xcode, set the Minimum Deployments of the Runner target to 15.0 (General tab), then run `flutter build ios --config-only`.
     Check: Every Runner build configuration in ios/Runner.xcodeproj/project.pbxproj sets IPHONEOS_DEPLOYMENT_TARGET to 15.0 or higher.
-    Sources: [6] [7] [8]
+    Sources: [12] [13] [14]
 
-  [affected] ios/Podfile:51-55
+  [affected] ios/Podfile:53-57
     post_install sets the geolocator macro: BYPASS_PERMISSION_LOCATION_ALWAYS=1
     Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift (2.4.4) sets this macro to 1 only when the environment variable BYPASS_PERMISSION_LOCATION_ALWAYS is exactly 1 during the build, and to 0 otherwise. With 0, the code that requests location access "Always" is compiled in again, and the app needs NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist, which the macro set to 1 makes unnecessary.
     Action: Set BYPASS_PERMISSION_LOCATION_ALWAYS to 1 for every build, for example `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios`.
     Check: Confirm that every build command, in scripts and CI too, sets BYPASS_PERMISSION_LOCATION_ALWAYS=1.
-    Sources: [9] [10] [11] [12]
+    Sources: [15] [16] [17] [18]
 
-  [affected] ios/Podfile:57-63
+  [affected] ios/Podfile:59-65
     post_install sets permission_handler macros: PERMISSION_NOTIFICATIONS=1, PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1
     Under Swift Package Manager, the Package.swift of permission_handler_apple 9.6.5 sets these macros from the usage description keys in ios/Runner/Info.plist. PERMISSION_NOTIFICATIONS=1: Package.swift keeps it on, because it is on by default. PERMISSION_CAMERA=1: Package.swift keeps it on, because NSCameraUsageDescription is in ios/Runner/Info.plist. PERMISSION_MICROPHONE=1: Package.swift turns it off, because no Info.plist has NSMicrophoneUsageDescription. This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. A build started from Xcode.app finds no Info.plist, so Package.swift turns off every permission except notifications, which are on by default, unless PERMISSION_HANDLER_INFO_PLIST names the Info.plist or an environment variable such as PERMISSION_CAMERA=1 sets the permission.
     Action: If the app requests this permission, add NSMicrophoneUsageDescription to its Info.plist. After a change of Info.plist keys, run `rm -rf ~/Library/Developer/Xcode/DerivedData` once, so that Package.swift is evaluated again.
     Check: On a device, request each permission that the app uses: a permission that is compiled in shows the system dialog, and one that is compiled out reports `denied`.
-    Sources: [13] [14] [15] [16] [17]
+    Sources: [19] [20] [21] [22] [23]
 
-  [affected] ios/Podfile:68-70
+  [affected] ios/Podfile:70-72
     Pods that only CocoaPods gives to target 'ImageNotification': Firebase/Messaging
     Target 'ImageNotification' gets this pod from CocoaPods, not from a Flutter plugin. After CocoaPods is removed, nothing provides it.
     Action: In Xcode, add a Swift package that provides each pod to target 'ImageNotification': select the target, open the General tab, and under Frameworks, Libraries, and Embedded Content click + > Add Other > Add Package Dependency. This tool does not know which Swift package provides a pod; the pod's own documentation does.
     Check: After CocoaPods is removed, target 'ImageNotification' builds and the code that uses the pod still links.
-    Sources: [18] [19]
+    Sources: [24] [25]
 
   [affected] ios/Runner.xcodeproj/xcshareddata/xcschemes/production.xcscheme
     Scheme 'production' has no Swift Package Manager pre-action
     Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.
     Action: With Swift Package Manager turned on, run `flutter build ios --config-only --flavor production`.
     Check: The scheme file now contains `xcode_backend.sh`.
-    Sources: [20] [21] [22] [23] [24]
+    Sources: [26] [27] [28] [29] [30]
 
   [affected] ios/Runner.xcodeproj/xcshareddata/xcschemes/staging.xcscheme
     Scheme 'staging' has no Swift Package Manager pre-action
     Flutter adds the "Run Prepare Flutter Framework Script" pre-action only to the scheme of the build it runs. A scheme that was never built with Swift Package Manager turned on lacks it, and a build started from Xcode with this scheme fails: the plugins' Swift packages cannot find the Flutter module.
     Action: With Swift Package Manager turned on, run `flutter build ios --config-only --flavor staging`.
     Check: The scheme file now contains `xcode_backend.sh`.
-    Sources: [20] [21] [22] [23] [24]
+    Sources: [26] [27] [28] [29] [30]
 
   [needs check] ios/Podfile
     Every plugin must support Swift Package Manager before CocoaPods is removed
     Flutter falls back to CocoaPods for a plugin without Swift Package Manager support. This tool does not check plugins; `flutter_spm_doctor` (pub.dev) checks them from pubspec.lock.
     Check: Every plugin in pubspec.lock that has iOS or macOS code has a Package.swift.
-    Sources: [25] [26]
+    Sources: [31] [32]
 
-  [not affected] ios/Podfile:12-20
+  [not affected] ios/Podfile:14-22
     Build configurations mapped for CocoaPods: Debug-development, Profile-development, Release-development, Debug-staging, Profile-staging, Release-staging, Debug-production, Profile-production, Release-production
     This map tells CocoaPods whether each custom build configuration builds pods like Debug or like Release. It goes away with the Podfile. The flavors behind these configurations still need their schemes migrated; see the scheme findings.
-    Sources: [27] [20]
+    Sources: [33] [26]
 
   [not affected] ios/Runner.xcodeproj/xcshareddata/xcschemes
     Schemes with the Swift Package Manager pre-action: Runner, development
     These schemes already run the "Run Prepare Flutter Framework Script" pre-action.
-    Sources: [20] [21] [22] [23] [24]
+    Sources: [26] [27] [28] [29] [30]
 
 macOS: no Xcode project
 
-Summary: 7 affected, 1 needs check, 2 not affected
+Summary: 9 affected, 1 needs check, 2 not affected
 
 Sources
 
-[1] "if defined?($FirebaseAnalyticsWithoutAdIdSupport)"
+[1] "if defined?($AppsFlyerStrictMode) && $AppsFlyerStrictMode"
+    appsflyer_sdk podspec (7.0.4)
+    Pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec#L17-L36
+    Live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/ios/appsflyer_sdk.podspec
+
+[2] "Strict mode requires CocoaPods for this plugin."
+    AppsFlyer Flutter installation guide (7.0.4)
+    Pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md#L96-L132
+    Live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/installation-guide.md
+
+[3] "duplicate-framework error until those native pins align."
+    AppsFlyer Flutter installation guide (7.0.4)
+    Pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md#L96-L132
+    Live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/installation-guide.md
+
+[4] "Disabling Swift Package Manager causes Flutter to use CocoaPods for all dependencies."
+    Swift Package Manager for app developers
+    Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
+    Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
+
+[5] "if defined?($AppsFlyerPurchaseConnector) s.default_subspecs = 'Core', 'PurchaseConnector'"
+    appsflyer_sdk podspec (7.0.4)
+    Pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec#L17-L36
+    Live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/ios/appsflyer_sdk.podspec
+
+[6] "iOS: CocoaPods only — not compatible with Swift Package Manager."
+    AppsFlyer Flutter Purchase Connector (7.0.4)
+    Pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/purchase-connector.md#L76-L104
+    Live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/purchase-connector.md
+
+[7] "if defined?($FirebaseAnalyticsWithoutAdIdSupport)"
     firebase_analytics podspec (13.1.0)
     Pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
     Live: https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
 
-[2] "Set the `FIREBASE_ANALYTICS_WITHOUT_ADID` environment variable when building:"
+[8] "Set the `FIREBASE_ANALYTICS_WITHOUT_ADID` environment variable when building:"
     Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)
     Pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md
     Live: https://firebase.google.com/docs/analytics/get-started?platform=flutter
 
-[3] "You can also add this variable to your Xcode scheme's environment variables for persistent configuration."
+[9] "You can also add this variable to your Xcode scheme's environment variables for persistent configuration."
     Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)
     Pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md
     Live: https://firebase.google.com/docs/analytics/get-started?platform=flutter
 
-[4] "let useWithoutAdId = ProcessInfo.processInfo.environment["FIREBASE_ANALYTICS_WITHOUT_ADID"] != nil"
+[10] "let useWithoutAdId = ProcessInfo.processInfo.environment["FIREBASE_ANALYTICS_WITHOUT_ADID"] != nil"
     firebase_analytics Package.swift (13.1.0)
     Pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift
     Live: https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift
 
-[5] "If your app doesn't use IDFA, use the IDFA-free Analytics iOS dependency (`FirebaseAnalyticsCore` under SPM, or `FirebaseAnalytics/Core` under CocoaPods) instead of the default `FirebaseAnalytics` dependency to avoid App Store review questions about advertising identifiers."
+[11] "If your app doesn't use IDFA, use the IDFA-free Analytics iOS dependency (`FirebaseAnalyticsCore` under SPM, or `FirebaseAnalytics/Core` under CocoaPods) instead of the default `FirebaseAnalytics` dependency to avoid App Store review questions about advertising identifiers."
     Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)
     Pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md
     Live: https://firebase.google.com/docs/analytics/get-started?platform=flutter
 
-[6] "Specifies the platform for which a static library should be built."
+[12] "Specifies the platform for which a static library should be built."
     CocoaPods Podfile DSL
     Pinned: https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb
     Live: https://guides.cocoapods.org/syntax/podfile.html
 
-[7] "Increase your app's target **Minimum Deployments**."
+[13] "Increase your app's target **Minimum Deployments**."
     Swift Package Manager for app developers
     Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
     Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
 
-[8] "If you updated your iOS app's **Minimum Deployments**, regenerate the iOS project's configuration files:"
+[14] "If you updated your iOS app's **Minimum Deployments**, regenerate the iOS project's configuration files:"
     Swift Package Manager for app developers
     Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
     Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
 
-[9] "When your project uses Swift Package Manager (SPM) instead of CocoaPods, set the `BYPASS_PERMISSION_LOCATION_ALWAYS` environment variable to `1` when building. This defines the same preprocessor macro for the `geolocator_apple` package:"
+[15] "When your project uses Swift Package Manager (SPM) instead of CocoaPods, set the `BYPASS_PERMISSION_LOCATION_ALWAYS` environment variable to `1` when building. This defines the same preprocessor macro for the `geolocator_apple` package:"
     geolocator README (geolocator_apple 2.4.4)
     Pinned: https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md
     Live: https://pub.dev/packages/geolocator
 
-[10] "let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "1" ? "1" : "0""
+[16] "let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "1" ? "1" : "0""
     geolocator_apple Package.swift (2.4.4)
     Pinned: https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator_apple/darwin/geolocator_apple/Package.swift
     Live: https://github.com/Baseflow/flutter-geolocator/blob/main/geolocator_apple/darwin/geolocator_apple/Package.swift
 
-[11] "Leaving the variable unset (or `0`) keeps the default behavior and requests the "always" authorization."
+[17] "Leaving the variable unset (or `0`) keeps the default behavior and requests the "always" authorization."
     geolocator README (geolocator_apple 2.4.4)
     Pinned: https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md
     Live: https://pub.dev/packages/geolocator
 
-[12] "Setting this flag prevents your app from requiring the `NSLocationAlwaysAndWhenInUseUsageDescription` entry in Info.plist, and avoids questions from Apple when submitting your app."
+[18] "Setting this flag prevents your app from requiring the `NSLocationAlwaysAndWhenInUseUsageDescription` entry in Info.plist, and avoids questions from Apple when submitting your app."
     geolocator README (geolocator_apple 2.4.4)
     Pinned: https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md
     Live: https://pub.dev/packages/geolocator
 
-[13] "Under CocoaPods you set those macros yourself, in the `GCC_PREPROCESSOR_DEFINITIONS` block of your `Podfile`. Under Swift Package Manager the package manifest derives them instead: it locates your app's `Info.plist` files and enables a permission when the matching `NS*UsageDescription` key is present."
+[19] "Under CocoaPods you set those macros yourself, in the `GCC_PREPROCESSOR_DEFINITIONS` block of your `Podfile`. Under Swift Package Manager the package manifest derives them instead: it locates your app's `Info.plist` files and enables a permission when the matching `NS*UsageDescription` key is present."
     permission_handler_apple README (9.6.5)
     Pinned: https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/README.md
     Live: https://pub.dev/packages/permission_handler_apple
 
-[14] "func enabled(_ envKey: String, plistKeys: String..., defaultValue: String = "0") -> String {"
+[20] "func enabled(_ envKey: String, plistKeys: String..., defaultValue: String = "0") -> String {"
     permission_handler_apple Package.swift (9.6.5)
     Pinned: https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler_apple/ios/permission_handler_apple/Package.swift
     Live: https://github.com/Baseflow/flutter-permission-handler/blob/main/permission_handler_apple/ios/permission_handler_apple/Package.swift
 
-[15] "**`PermissionGroup.notification`** has no required `Info.plist` key and is **enabled by default**. To opt out, disable it via environment variable before building:"
+[21] "**`PermissionGroup.notification`** has no required `Info.plist` key and is **enabled by default**. To opt out, disable it via environment variable before building:"
     permission_handler README (permission_handler_apple 9.6.5)
     Pinned: https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md
     Live: https://pub.dev/packages/permission_handler
 
-[16] "**After changing any env var or Info.plist key**, clear Xcode's package cache once so `Package.swift` is re-evaluated:"
+[22] "**After changing any env var or Info.plist key**, clear Xcode's package cache once so `Package.swift` is re-evaluated:"
     permission_handler README (permission_handler_apple 9.6.5)
     Pinned: https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md
     Live: https://pub.dev/packages/permission_handler
 
-[17] "Builds started from Xcode.app run with `/` as their working directory and cannot be detected, so point the manifest at your `Info.plist` explicitly:"
+[23] "Builds started from Xcode.app run with `/` as their working directory and cannot be detected, so point the manifest at your `Info.plist` explicitly:"
     permission_handler README (permission_handler_apple 9.6.5)
     Pinned: https://github.com/Baseflow/flutter-permission-handler/blob/40901caa9dda1abd75415f4a29280a2c0cd1e5a8/permission_handler/README.md
     Live: https://pub.dev/packages/permission_handler
 
-[18] "If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins, you must manually remove those changes."
+[24] "If you have manually edited your `Podfile` to add CocoaPods dependencies or logic other than Flutter plugins, you must manually remove those changes."
     Swift Package Manager for app developers
     Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
     Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
 
-[19] "You can also navigate to your target’s General pane, and in the “Frameworks, Libraries, and Embedded Content” section, click the + button, select Add Other, and choose Add Package Dependency."
+[25] "You can also navigate to your target’s General pane, and in the “Frameworks, Libraries, and Embedded Content” section, click the + button, select Add Other, and choose Add Package Dependency."
     Adding package dependencies to your app (Apple Developer Documentation)
     Live: https://developer.apple.com/documentation/xcode/adding-package-dependencies-to-your-app
 
-[20] "final String? scheme = projectInfo.schemeFor(_buildInfo);"
+[26] "final String? scheme = projectInfo.schemeFor(_buildInfo);"
     flutter_tools SwiftPM integration migration (Flutter 3.50.0)
     Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
     Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
 
-[21] "The following steps must be completed for each flavor."
+[27] "The following steps must be completed for each flavor."
     Swift Package Manager for app developers, adding SwiftPM integration manually (iOS)
     Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/_includes/docs/swift-package-manager/migrate-ios-project-manually.md
     Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers#how-to-add-swift-package-manager-integration-manually
 
-[22] "schemeInfo.schemeContent.contains('xcode_backend.sh')"
+[28] "schemeInfo.schemeContent.contains('xcode_backend.sh')"
     flutter_tools SwiftPM integration migration (Flutter 3.50.0)
     Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
     Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/migrations/swift_package_manager_integration_migration.dart
 
-[23] "return sentenceCase(buildInfo?.flavor ?? 'runner');"
+[29] "return sentenceCase(buildInfo?.flavor ?? 'runner');"
     flutter_tools Xcode project info (Flutter 3.50.0)
     Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart
     Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart
 
-[24] "return candidate.toLowerCase() == expectedScheme.toLowerCase();"
+[30] "return candidate.toLowerCase() == expectedScheme.toLowerCase();"
     flutter_tools Xcode project info (Flutter 3.50.0)
     Pinned: https://github.com/flutter/flutter/blob/ab2912035e160d9cad6306df307576da6128ebdb/packages/flutter_tools/lib/src/ios/xcodeproj.dart
     Live: https://github.com/flutter/flutter/blob/master/packages/flutter_tools/lib/src/ios/xcodeproj.dart
 
-[25] "Note that Flutter falls back to CocoaPods for dependencies that don't yet support Swift Package Manager."
+[31] "Note that Flutter falls back to CocoaPods for dependencies that don't yet support Swift Package Manager."
     Swift Package Manager for app developers
     Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
     Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
 
-[26] "Ensure that all plugins in your project support Swift Package Manager before removing CocoaPods."
+[32] "Ensure that all plugins in your project support Swift Package Manager before removing CocoaPods."
     Swift Package Manager for app developers
     Pinned: https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md
     Live: https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers
 
-[27] "It is possible also to specify whether the build settings of your custom build configurations should be modelled after the release or the debug presets."
+[33] "It is possible also to specify whether the build settings of your custom build configurations should be modelled after the release or the debug presets."
     CocoaPods Podfile DSL
     Pinned: https://github.com/CocoaPods/Core/blob/8eeeded7f012cf54dcdabcc2e633cdc778a537c4/lib/cocoapods-core/podfile/dsl.rb
     Live: https://guides.cocoapods.org/syntax/podfile.html

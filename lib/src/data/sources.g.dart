@@ -205,6 +205,39 @@ const _firebaseAnalyticsPodspec = SourceDocument(
       'https://raw.githubusercontent.com/firebase/flutterfire/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec',
 );
 
+const _appsflyerInstallation = SourceDocument(
+  id: 'appsflyer-installation',
+  title: 'AppsFlyer Flutter installation guide (7.0.4)',
+  pinned:
+      'https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md#L96-L132',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md',
+  live: 'https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/installation-guide.md',
+  liveRaw: 'https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/master/doc/installation-guide.md',
+);
+
+const _appsflyerPodspec = SourceDocument(
+  id: 'appsflyer-podspec',
+  title: 'appsflyer_sdk podspec (7.0.4)',
+  pinned:
+      'https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec#L17-L36',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec',
+  live: 'https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/ios/appsflyer_sdk.podspec',
+  liveRaw: 'https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/master/ios/appsflyer_sdk.podspec',
+);
+
+const _appsflyerPurchaseConnector = SourceDocument(
+  id: 'appsflyer-purchase-connector',
+  title: 'AppsFlyer Flutter Purchase Connector (7.0.4)',
+  pinned:
+      'https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/purchase-connector.md#L76-L104',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/purchase-connector.md',
+  live: 'https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/purchase-connector.md',
+  liveRaw: 'https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/master/doc/purchase-connector.md',
+);
+
 const sources = <String, Source>{
   'manual-podfile-edits': Source(
       id: 'manual-podfile-edits',
@@ -216,6 +249,10 @@ const sources = <String, Source>{
       document: _flutterSpmAppDevelopers,
       quote:
           'Note that Flutter falls back to CocoaPods for dependencies that don\'t yet support Swift Package Manager.'),
+  'swiftpm-disable-for-project': Source(
+      id: 'swiftpm-disable-for-project',
+      document: _flutterSpmAppDevelopers,
+      quote: 'Disabling Swift Package Manager causes Flutter to use CocoaPods for all dependencies.'),
   'all-plugins-support-spm': Source(
       id: 'all-plugins-support-spm',
       document: _flutterSpmAppDevelopers,
@@ -403,4 +440,24 @@ const sources = <String, Source>{
       id: 'firebase-analytics-podspec-global',
       document: _firebaseAnalyticsPodspec,
       quote: 'if defined?(\$FirebaseAnalyticsWithoutAdIdSupport)'),
+  'appsflyer-connector-cocoapods-only': Source(
+      id: 'appsflyer-connector-cocoapods-only',
+      document: _appsflyerPurchaseConnector,
+      quote: 'iOS: CocoaPods only — not compatible with Swift Package Manager.'),
+  'appsflyer-connector-podspec': Source(
+      id: 'appsflyer-connector-podspec',
+      document: _appsflyerPodspec,
+      quote: 'if defined?(\$AppsFlyerPurchaseConnector) s.default_subspecs = \'Core\', \'PurchaseConnector\''),
+  'appsflyer-strict-cocoapods-only': Source(
+      id: 'appsflyer-strict-cocoapods-only',
+      document: _appsflyerInstallation,
+      quote: 'Strict mode requires CocoaPods for this plugin.'),
+  'appsflyer-strict-connector-conflict': Source(
+      id: 'appsflyer-strict-connector-conflict',
+      document: _appsflyerInstallation,
+      quote: 'duplicate-framework error until those native pins align.'),
+  'appsflyer-strict-podspec': Source(
+      id: 'appsflyer-strict-podspec',
+      document: _appsflyerPodspec,
+      quote: 'if defined?(\$AppsFlyerStrictMode) && \$AppsFlyerStrictMode'),
 };

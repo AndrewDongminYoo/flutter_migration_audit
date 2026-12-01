@@ -26,8 +26,8 @@ void main() {
   /// Flavors, a platform line above the Runner target, a list of
   /// permission_handler macros with the camera key in Info.plist, the
   /// geolocator macro as its README gives it, the global that builds
-  /// firebase_analytics without the advertising ID, and an app extension with
-  /// pods; two of four schemes migrated.
+  /// firebase_analytics without the advertising ID, the AppsFlyer globals,
+  /// and an app extension with pods; two of four schemes migrated.
   FixtureApp flavorsApp() {
     final configs = [
       for (final f in ['development', 'staging', 'production'])
@@ -56,6 +56,7 @@ void main() {
       '    end',
     ]);
     podfile = '\$FirebaseAnalyticsWithoutAdIdSupport = true\n$podfile';
+    podfile = '\$AppsFlyerStrictMode = true\n\$AppsFlyerPurchaseConnector = true\n$podfile';
     podfile = [podfile, "target 'ImageNotification' do", "  pod 'Firebase/Messaging'", 'end', ''].join('\n');
     return FixtureApp()
       ..iosProject(
@@ -70,7 +71,9 @@ void main() {
       ..write('ios/Podfile', podfile)
       ..write(
           'pubspec.lock',
-          'packages:\n  firebase_analytics:\n    dependency: "direct main"\n    description:\n'
+          'packages:\n  appsflyer_sdk:\n    dependency: "direct main"\n    description:\n'
+              '      url: "https://pub.dev"\n    source: hosted\n    version: "7.0.4"\n'
+              '  firebase_analytics:\n    dependency: "direct main"\n    description:\n'
               '      url: "https://pub.dev"\n    source: hosted\n    version: "13.1.0"\n'
               '  geolocator_apple:\n    dependency: transitive\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "2.4.4"\n'
               '  permission_handler_apple:\n    dependency: transitive\n    description:\n      url: "https://pub.dev"\n    source: hosted\n    version: "9.6.5"\n')

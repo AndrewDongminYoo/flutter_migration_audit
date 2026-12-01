@@ -109,6 +109,7 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
         permissionHandler: platform == ApplePlatform.ios ? PermissionHandlerSetup.read(appDir) : null,
         geolocator: platform == ApplePlatform.ios ? LockedPackage.read(appDir, 'geolocator_apple') : null,
         firebaseAnalytics: platform == ApplePlatform.ios ? LockedPackage.read(appDir, 'firebase_analytics') : null,
+        appsFlyer: platform == ApplePlatform.ios ? LockedPackage.read(appDir, 'appsflyer_sdk') : null,
       ));
   }
 

@@ -1,6 +1,12 @@
 /// One line of a `Podfile`, with the blocks that contain it.
 class PodfileLine {
-  const PodfileLine({required this.number, required this.text, required this.blocks});
+  const PodfileLine({
+    required this.number,
+    required this.text,
+    required this.blocks,
+    this.inBlockComment = false,
+    this.inHeredoc = false,
+  });
 
   /// 1-based line number.
   final int number;
@@ -12,14 +18,18 @@ class PodfileLine {
   /// `["target 'Runner'", 'post_install']`.
   final List<String> blocks;
 
+  final bool inBlockComment;
+  final bool inHeredoc;
+
   String get trimmed => text.trim();
 
-  bool get isBlank => trimmed.isEmpty;
+  /// Heredoc contents belong to the expression on the opening line.
+  bool get isBlank => inHeredoc || trimmed.isEmpty;
 
-  bool get isComment => trimmed.startsWith('#');
+  bool get isComment => inBlockComment || trimmed.startsWith('#');
 
   /// The line without a trailing comment outside strings, trimmed.
-  String get code => _scan(text, keepStrings: true).trim();
+  String get code => inBlockComment || inHeredoc ? '' : _scan(text, keepStrings: true).trim();
 
   @override
   String toString() => '$number: $text';
@@ -37,9 +47,24 @@ List<PodfileLine> readPodfile(String source) {
   final stack = <String>[];
   final rawLines = source.split('\n');
   if (rawLines.isNotEmpty && rawLines.last.isEmpty) rawLines.removeLast();
+  final lastBlockCommentEnd = rawLines.lastIndexWhere(_blockCommentEnd.hasMatch);
+  var inBlockComment = false;
+  var heredocEnd = -1;
   for (var i = 0; i < rawLines.length; i++) {
     final text = rawLines[i].endsWith('\r') ? rawLines[i].substring(0, rawLines[i].length - 1) : rawLines[i];
-    final code = _scan(text, keepStrings: false).trim();
+    if (i <= heredocEnd) {
+      lines.add(PodfileLine(number: i + 1, text: text, blocks: List.unmodifiable(stack), inHeredoc: true));
+      continue;
+    }
+    if (i < lastBlockCommentEnd && _blockCommentStart.hasMatch(text)) inBlockComment = true;
+    if (inBlockComment) {
+      lines.add(PodfileLine(number: i + 1, text: text, blocks: List.unmodifiable(stack), inBlockComment: true));
+      if (_blockCommentEnd.hasMatch(text)) inBlockComment = false;
+      continue;
+    }
+    final heredocStarts = <Match>[];
+    final code = _scan(text, keepStrings: false, heredocStarts: heredocStarts).trim();
+    heredocEnd = _heredocEnd(rawLines, i, heredocStarts);
     final closes = _closers(code);
     for (var c = 0; c < closes && stack.isNotEmpty; c++) {
       stack.removeLast();
@@ -51,6 +76,28 @@ List<PodfileLine> readPodfile(String source) {
     }
   }
   return lines;
+}
+
+// Ruby's embedded documentation markers are recognized at column one.
+final _blockCommentStart = RegExp(r'^=begin(?:\s|$)');
+final _blockCommentEnd = RegExp(r'^=end(?:\s|$)');
+
+final _heredocStart = RegExp(r'''<<([-~]?)(?:([a-zA-Z_]\w*)|'([^']+)'|"([^"]+)"|`([^`]+)`)''');
+final _heredocPrefix = RegExp(r'[\s=(:,\[]');
+
+int _heredocEnd(List<String> lines, int opener, List<Match> heredocStarts) {
+  var end = opener;
+  for (final match in heredocStarts) {
+    final indented = match[1]!.isNotEmpty;
+    final label = match[2] ?? match[3] ?? match[4] ?? match[5]!;
+    final next = lines.indexWhere((line) {
+      final candidate = indented ? line.trimLeft() : line;
+      return candidate == label || candidate == '$label\r';
+    }, end + 1);
+    if (next < 0) break;
+    end = next;
+  }
+  return end;
 }
 
 final _openKeyword = RegExp(r'^(def|if|unless|case|while|until|for|begin|class|module)\b');
@@ -102,7 +149,7 @@ String _header(String code) {
 /// not counted. Each line is scanned on its own: a string that spans lines is
 /// not tracked, so that a quote in a Ruby regex such as `/"/` cannot open a
 /// string for the rest of the file.
-String _scan(String line, {required bool keepStrings}) {
+String _scan(String line, {required bool keepStrings, List<Match>? heredocStarts}) {
   final out = StringBuffer();
   String? quote;
   for (var i = 0; i < line.length; i++) {
@@ -124,6 +171,9 @@ String _scan(String line, {required bool keepStrings}) {
     // `#{` is interpolation, as in the regex `/^\s*#{symbol}/` of early
     // Flutter templates, not the start of a comment.
     if (ch == '#' && !line.startsWith('#{', i)) break;
+    if (heredocStarts != null && ch == '<' && (i == 0 || _heredocPrefix.hasMatch(line[i - 1]))) {
+      if (_heredocStart.matchAsPrefix(line, i) case final match?) heredocStarts.add(match);
+    }
     if (ch == "'" || ch == '"') {
       quote = ch;
       out.write(ch);

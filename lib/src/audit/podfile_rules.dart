@@ -1,6 +1,7 @@
 import '../podfile/podfile_template.dart';
 import '../podfile/template_match.dart';
 import '../xcode/xcode_project.dart';
+import 'appsflyer.dart';
 import 'finding.dart';
 import 'firebase_analytics.dart';
 import 'geolocator.dart';
@@ -22,6 +23,7 @@ List<Finding> podfileFindings({
   PermissionHandlerSetup? permissionHandler,
   LockedPackage? geolocator,
   LockedPackage? firebaseAnalytics,
+  LockedPackage? appsFlyer,
 }) {
   final changed = match.changed.toList();
   final blanks = {
@@ -45,6 +47,8 @@ List<Finding> podfileFindings({
     for (final g in groups)
       if (g.key == 'preprocessor' && _forGeolocator(g)) ..._macros(g),
   ];
+  final strictModeEnabled =
+      groups.any((g) => g.key == 'global:$appsFlyerStrictModeGlobal') ? _strictModeEnabled(changed) : null;
   return [
     for (final g in groups)
       _finding(g,
@@ -54,6 +58,8 @@ List<Finding> podfileFindings({
           permissionHandler: permissionHandler,
           geolocator: geolocator,
           firebaseAnalytics: firebaseAnalytics,
+          appsFlyer: appsFlyer,
+          strictModeEnabled: strictModeEnabled,
           podfileMacros: podfileMacros,
           geolocatorMacros: geolocatorMacros),
   ];
@@ -92,14 +98,31 @@ final _configMapLine = RegExp(r'''^['"][^'"]+['"]\s*=>\s*:(debug|release)\s*,?$'
 /// A call that only opens a block, such as `target.build_configurations.each do |config|`.
 final _wrapperLine = RegExp(r'^[\w.]+\s+do(\s*\|[^|]*\|)?$');
 
-/// The name of a `Podfile` global that a rule reads, such as
-/// `FirebaseAnalyticsWithoutAdIdSupport` in
-/// `$FirebaseAnalyticsWithoutAdIdSupport = true`, or null for other code.
-/// Only an assignment of a literal counts: a condition (`... if x`) or a
-/// computed value may leave the global undefined.
+// Only literal assignments count. A condition or computed expression may
+// leave the global undefined.
+final _globalAssignment = RegExp(r'''^\$(\w+)\s*=\s*(true|false|nil|\d+|'[^']*'|"[^"]*")$''');
+
+/// The name of a Podfile global that a rule reads, or null for other code.
 String? _knownGlobal(String code) {
-  final name = RegExp(r'''^\$(\w+)\s*=\s*(true|false|nil|\d+|'[^']*'|"[^"]*")$''').firstMatch(code)?[1];
-  return const {firebaseAnalyticsGlobal}.contains(name) ? name : null;
+  final name = _globalAssignment.firstMatch(code)?[1];
+  return const {appsFlyerPurchaseConnectorGlobal, appsFlyerStrictModeGlobal, firebaseAnalyticsGlobal}.contains(name)
+      ? name
+      : null;
+}
+
+final _strictModeReference = RegExp(r'\$' + appsFlyerStrictModeGlobal + r'\b');
+
+/// Inspect other references that may change the effective Strict setting.
+bool? _strictModeEnabled(List<MatchedLine> changed) {
+  final values = <bool>{};
+  for (final m in changed) {
+    final line = m.line;
+    if (!_strictModeReference.hasMatch(line.code)) continue;
+    final assignment = _globalAssignment.firstMatch(line.code);
+    if (assignment == null || assignment[1] != appsFlyerStrictModeGlobal || line.blocks.isNotEmpty) return null;
+    values.add(assignment[2] != 'false' && assignment[2] != 'nil');
+  }
+  return values.length == 1 ? values.single : null;
 }
 
 bool _isCloser(String trimmed) => const {'end', ']', '}', ')'}.contains(trimmed);
@@ -152,6 +175,8 @@ Map<int, String> _classify(
       key = _isCloser(t) ? 'closer' : 'target:${enclosingExtra.last}';
     } else if (line.isComment) {
       key = 'comment';
+    } else if (_knownGlobal(line.code) case final name? when line.blocks.isEmpty) {
+      key = 'global:$name';
     } else if (_platformLine.hasMatch(t)) {
       key = 'platform';
     } else if (t == 'use_modular_headers!') {
@@ -176,8 +201,6 @@ Map<int, String> _classify(
       // The innermost target block gets the pod: a pod in the RunnerTests
       // block inside the Runner block is for RunnerTests.
       key = 'target:${targets.last}';
-    } else if (_knownGlobal(line.code) case final name? when line.blocks.isEmpty) {
-      key = 'global:$name';
     } else if (_isCloser(t)) {
       key = 'closer';
     } else if (_isOpener(t)) {
@@ -324,6 +347,8 @@ Finding _finding(
   PermissionHandlerSetup? permissionHandler,
   LockedPackage? geolocator,
   LockedPackage? firebaseAnalytics,
+  LockedPackage? appsFlyer,
+  bool? strictModeEnabled,
   List<String> podfileMacros = const [],
   List<String> geolocatorMacros = const [],
 }) {
@@ -534,6 +559,10 @@ Finding _finding(
             'This line is in another Flutter template, and no rule of this tool applies to it.',
         sources: const ['existing-podfile-kept'],
       );
+    case 'global:$appsFlyerPurchaseConnectorGlobal' when appsFlyer != null && platform == ApplePlatform.ios:
+      return appsFlyerFinding(file: file, lines: lines, lock: appsFlyer, strictMode: false, enabled: true);
+    case 'global:$appsFlyerStrictModeGlobal' when appsFlyer != null && platform == ApplePlatform.ios:
+      return appsFlyerFinding(file: file, lines: lines, lock: appsFlyer, strictMode: true, enabled: strictModeEnabled);
     case 'global:$firebaseAnalyticsGlobal' when firebaseAnalytics != null && platform == ApplePlatform.ios:
       return firebaseAnalyticsFinding(file: file, lines: lines, lock: firebaseAnalytics);
     default:

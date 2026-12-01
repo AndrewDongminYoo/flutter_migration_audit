@@ -135,6 +135,27 @@ documents:
     live: https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
     live_raw: https://raw.githubusercontent.com/firebase/flutterfire/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
 
+  appsflyer-installation:
+    title: AppsFlyer Flutter installation guide (7.0.4)
+    pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md#L96-L132
+    pinned_raw: https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md
+    live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/installation-guide.md
+    live_raw: https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/master/doc/installation-guide.md
+
+  appsflyer-podspec:
+    title: appsflyer_sdk podspec (7.0.4)
+    pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec#L17-L36
+    pinned_raw: https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec
+    live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/ios/appsflyer_sdk.podspec
+    live_raw: https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/master/ios/appsflyer_sdk.podspec
+
+  appsflyer-purchase-connector:
+    title: AppsFlyer Flutter Purchase Connector (7.0.4)
+    pinned: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/purchase-connector.md#L76-L104
+    pinned_raw: https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/purchase-connector.md
+    live: https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/purchase-connector.md
+    live_raw: https://raw.githubusercontent.com/AppsFlyerSDK/flutter_appsflyer_sdk/master/doc/purchase-connector.md
+
 sources:
   manual-podfile-edits:
     document: flutter-spm-app-developers
@@ -145,6 +166,11 @@ sources:
   cocoapods-fallback:
     document: flutter-spm-app-developers
     quote: Note that Flutter falls back to CocoaPods for dependencies that don't yet support Swift Package Manager.
+
+  swiftpm-disable-for-project:
+    document: flutter-spm-app-developers
+    quote: >-
+      Disabling Swift Package Manager causes Flutter to use CocoaPods for all dependencies.
 
   all-plugins-support-spm:
     document: flutter-spm-app-developers
@@ -358,3 +384,29 @@ sources:
     document: firebase-analytics-podspec
     quote: >-
       if defined?($FirebaseAnalyticsWithoutAdIdSupport)
+
+  appsflyer-connector-cocoapods-only:
+    document: appsflyer-purchase-connector
+    quote: >-
+      iOS: CocoaPods only — not compatible with Swift Package Manager.
+
+  appsflyer-connector-podspec:
+    document: appsflyer-podspec
+    quote: >-
+      if defined?($AppsFlyerPurchaseConnector)
+      s.default_subspecs = 'Core', 'PurchaseConnector'
+
+  appsflyer-strict-cocoapods-only:
+    document: appsflyer-installation
+    quote: >-
+      Strict mode requires CocoaPods for this plugin.
+
+  appsflyer-strict-connector-conflict:
+    document: appsflyer-installation
+    quote: >-
+      duplicate-framework error until those native pins align.
+
+  appsflyer-strict-podspec:
+    document: appsflyer-podspec
+    quote: >-
+      if defined?($AppsFlyerStrictMode) && $AppsFlyerStrictMode
