@@ -14,11 +14,88 @@
       ],
       "findings": [
         {
-          "rule": "podfile-firebase-analytics",
+          "rule": "podfile-appsflyer-strict-mode",
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
             1
+          ],
+          "title": "Podfile configures AppsFlyer Strict mode",
+          "detail": "In appsflyer_sdk 7.0.4, the CocoaPods podspec enables Strict mode when $AppsFlyerStrictMode is truthy. Swift Package Manager links the Regular AppsFlyer SDK, so the app loses the Strict SDK variant.",
+          "action": "To keep Strict mode, keep ios/Podfile and set flutter.config.enable-swift-package-manager to false in pubspec.yaml. This setting uses CocoaPods for all Flutter plugin dependencies in the app. If you also enable Purchase Connector, confirm with AppsFlyer Support that your versions can be used together. CocoaPods may otherwise report duplicate frameworks.",
+          "verification": "After building with CocoaPods, check that Podfile.lock lists AppsFlyerFramework/Strict.",
+          "sources": [
+            {
+              "id": "appsflyer-strict-podspec",
+              "quote": "if defined?($AppsFlyerStrictMode) && $AppsFlyerStrictMode",
+              "document": "appsflyer_sdk podspec (7.0.4)",
+              "pinned": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec#L17-L36",
+              "live": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/ios/appsflyer_sdk.podspec"
+            },
+            {
+              "id": "appsflyer-strict-cocoapods-only",
+              "quote": "Strict mode requires CocoaPods for this plugin.",
+              "document": "AppsFlyer Flutter installation guide (7.0.4)",
+              "pinned": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md#L96-L132",
+              "live": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/installation-guide.md"
+            },
+            {
+              "id": "appsflyer-strict-connector-conflict",
+              "quote": "duplicate-framework error until those native pins align.",
+              "document": "AppsFlyer Flutter installation guide (7.0.4)",
+              "pinned": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/installation-guide.md#L96-L132",
+              "live": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/installation-guide.md"
+            },
+            {
+              "id": "swiftpm-disable-for-project",
+              "quote": "Disabling Swift Package Manager causes Flutter to use CocoaPods for all dependencies.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            }
+          ]
+        },
+        {
+          "rule": "podfile-appsflyer-purchase-connector",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            2
+          ],
+          "title": "Podfile configures AppsFlyer Purchase Connector",
+          "detail": "In appsflyer_sdk 7.0.4, the CocoaPods podspec enables Purchase Connector whenever $AppsFlyerPurchaseConnector is defined, including false or nil. Swift Package Manager omits the native Purchase Connector. Calling its API can throw MissingPluginException.",
+          "action": "To keep Purchase Connector, keep ios/Podfile and set flutter.config.enable-swift-package-manager to false in pubspec.yaml. This setting uses CocoaPods for all Flutter plugin dependencies in the app.",
+          "verification": "After building with CocoaPods, check that Podfile.lock lists appsflyer_sdk/PurchaseConnector and exercise the Purchase Connector API.",
+          "sources": [
+            {
+              "id": "appsflyer-connector-podspec",
+              "quote": "if defined?($AppsFlyerPurchaseConnector) s.default_subspecs = 'Core', 'PurchaseConnector'",
+              "document": "appsflyer_sdk podspec (7.0.4)",
+              "pinned": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/ios/appsflyer_sdk.podspec#L17-L36",
+              "live": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/ios/appsflyer_sdk.podspec"
+            },
+            {
+              "id": "appsflyer-connector-cocoapods-only",
+              "quote": "iOS: CocoaPods only — not compatible with Swift Package Manager.",
+              "document": "AppsFlyer Flutter Purchase Connector (7.0.4)",
+              "pinned": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/0ea6a1710c36b68143003437c524ae32b5e93c15/doc/purchase-connector.md#L76-L104",
+              "live": "https://github.com/AppsFlyerSDK/flutter_appsflyer_sdk/blob/master/doc/purchase-connector.md"
+            },
+            {
+              "id": "swiftpm-disable-for-project",
+              "quote": "Disabling Swift Package Manager causes Flutter to use CocoaPods for all dependencies.",
+              "document": "Swift Package Manager for app developers",
+              "pinned": "https://github.com/flutter/website/blob/7c32e59eb1a26ff5f1e510230dea96c33b5f168a/sites/docs/src/content/packages-and-plugins/swift-package-manager/for-app-developers.md",
+              "live": "https://docs.flutter.dev/packages-and-plugins/swift-package-manager/for-app-developers"
+            }
+          ]
+        },
+        {
+          "rule": "podfile-firebase-analytics",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            3
           ],
           "title": "Podfile builds firebase_analytics without the advertising ID",
           "detail": "Under CocoaPods, the podspec of firebase_analytics uses FirebaseAnalytics/Core whenever the Podfile defines $FirebaseAnalyticsWithoutAdIdSupport, with any value. Under Swift Package Manager, the Podfile no longer reaches it: the Package.swift of firebase_analytics 13.1.0 uses FirebaseAnalyticsCore only when the environment variable FIREBASE_ANALYTICS_WITHOUT_ADID is set during the build, with any value, and FirebaseAnalytics otherwise. To keep the advertising ID, leave the variable unset. The docs also suggest the environment variables of the Xcode scheme; the tool has not confirmed that they reach Package.swift, so check builds started from Xcode as below.",
@@ -67,7 +144,7 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            3
+            5
           ],
           "title": "Podfile platform 15.0 is higher than the Runner target",
           "detail": "The pods are built for 15.0, but every Runner build configuration (12) targets 13.0. A Swift package that needs 15.0 will not build for them.",
@@ -102,11 +179,11 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            51,
-            52,
             53,
             54,
-            55
+            55,
+            56,
+            57
           ],
           "title": "post_install sets the geolocator macro: BYPASS_PERMISSION_LOCATION_ALWAYS=1",
           "detail": "Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift (2.4.4) sets this macro to 1 only when the environment variable BYPASS_PERMISSION_LOCATION_ALWAYS is exactly 1 during the build, and to 0 otherwise. With 0, the code that requests location access \"Always\" is compiled in again, and the app needs NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist, which the macro set to 1 makes unnecessary.",
@@ -148,13 +225,13 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            57,
-            58,
             59,
             60,
             61,
             62,
-            63
+            63,
+            64,
+            65
           ],
           "title": "post_install sets permission_handler macros: PERMISSION_NOTIFICATIONS=1, PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1",
           "detail": "Under Swift Package Manager, the Package.swift of permission_handler_apple 9.6.5 sets these macros from the usage description keys in ios/Runner/Info.plist. PERMISSION_NOTIFICATIONS=1: Package.swift keeps it on, because it is on by default. PERMISSION_CAMERA=1: Package.swift keeps it on, because NSCameraUsageDescription is in ios/Runner/Info.plist. PERMISSION_MICROPHONE=1: Package.swift turns it off, because no Info.plist has NSMicrophoneUsageDescription. This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. A build started from Xcode.app finds no Info.plist, so Package.swift turns off every permission except notifications, which are on by default, unless PERMISSION_HANDLER_INFO_PLIST names the Info.plist or an environment variable such as PERMISSION_CAMERA=1 sets the permission.",
@@ -203,9 +280,9 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            68,
-            69,
-            70
+            70,
+            71,
+            72
           ],
           "title": "Pods that only CocoaPods gives to target 'ImageNotification': Firebase/Messaging",
           "detail": "Target 'ImageNotification' gets this pod from CocoaPods, not from a Flutter plugin. After CocoaPods is removed, nothing provides it.",
@@ -353,15 +430,15 @@
           "verdict": "not affected",
           "file": "ios/Podfile",
           "lines": [
-            12,
-            13,
             14,
             15,
             16,
             17,
             18,
             19,
-            20
+            20,
+            21,
+            22
           ],
           "title": "Build configurations mapped for CocoaPods: Debug-development, Profile-development, Release-development, Debug-staging, Profile-staging, Release-staging, Debug-production, Profile-production, Release-production",
           "detail": "This map tells CocoaPods whether each custom build configuration builds pods like Debug or like Release. It goes away with the Podfile. The flavors behind these configurations still need their schemes migrated; see the scheme findings.",
@@ -442,7 +519,7 @@
     }
   ],
   "summary": {
-    "affected": 7,
+    "affected": 9,
     "not affected": 2,
     "needs check": 1
   }

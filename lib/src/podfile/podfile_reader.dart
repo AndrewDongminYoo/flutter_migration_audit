@@ -1,6 +1,6 @@
 /// One line of a `Podfile`, with the blocks that contain it.
 class PodfileLine {
-  const PodfileLine({required this.number, required this.text, required this.blocks});
+  const PodfileLine({required this.number, required this.text, required this.blocks, this.inBlockComment = false});
 
   /// 1-based line number.
   final int number;
@@ -12,14 +12,16 @@ class PodfileLine {
   /// `["target 'Runner'", 'post_install']`.
   final List<String> blocks;
 
+  final bool inBlockComment;
+
   String get trimmed => text.trim();
 
   bool get isBlank => trimmed.isEmpty;
 
-  bool get isComment => trimmed.startsWith('#');
+  bool get isComment => inBlockComment || trimmed.startsWith('#');
 
   /// The line without a trailing comment outside strings, trimmed.
-  String get code => _scan(text, keepStrings: true).trim();
+  String get code => inBlockComment ? '' : _scan(text, keepStrings: true).trim();
 
   @override
   String toString() => '$number: $text';
@@ -37,8 +39,16 @@ List<PodfileLine> readPodfile(String source) {
   final stack = <String>[];
   final rawLines = source.split('\n');
   if (rawLines.isNotEmpty && rawLines.last.isEmpty) rawLines.removeLast();
+  final lastBlockCommentEnd = rawLines.lastIndexWhere(_blockCommentEnd.hasMatch);
+  var inBlockComment = false;
   for (var i = 0; i < rawLines.length; i++) {
     final text = rawLines[i].endsWith('\r') ? rawLines[i].substring(0, rawLines[i].length - 1) : rawLines[i];
+    if (i < lastBlockCommentEnd && _blockCommentStart.hasMatch(text)) inBlockComment = true;
+    if (inBlockComment) {
+      lines.add(PodfileLine(number: i + 1, text: text, blocks: List.unmodifiable(stack), inBlockComment: true));
+      if (_blockCommentEnd.hasMatch(text)) inBlockComment = false;
+      continue;
+    }
     final code = _scan(text, keepStrings: false).trim();
     final closes = _closers(code);
     for (var c = 0; c < closes && stack.isNotEmpty; c++) {
@@ -52,6 +62,10 @@ List<PodfileLine> readPodfile(String source) {
   }
   return lines;
 }
+
+// Ruby's embedded documentation markers are recognized at column one.
+final _blockCommentStart = RegExp(r'^=begin(?:\s|$)');
+final _blockCommentEnd = RegExp(r'^=end(?:\s|$)');
 
 final _openKeyword = RegExp(r'^(def|if|unless|case|while|until|for|begin|class|module)\b');
 

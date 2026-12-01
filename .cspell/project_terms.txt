@@ -48,6 +48,7 @@ pubignore
 safearea
 Siri
 SRCROOT
+subspecs
 subtags
 swiftpm
 systemuimode
