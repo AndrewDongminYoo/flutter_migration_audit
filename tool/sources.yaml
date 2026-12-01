@@ -113,6 +113,28 @@ documents:
     live: https://github.com/Baseflow/flutter-geolocator/blob/main/geolocator_apple/darwin/geolocator_apple/Package.swift
     live_raw: https://raw.githubusercontent.com/Baseflow/flutter-geolocator/main/geolocator_apple/darwin/geolocator_apple/Package.swift
 
+  # firebase_analytics 13.1.0, the version on pub.dev when the rule was written (#103).
+  firebase-analytics-get-started:
+    title: Get started with Google Analytics, Flutter (firebase_analytics 13.1.0)
+    pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md
+    pinned_raw: https://raw.githubusercontent.com/firebase/flutterfire/6c05baf70438121e826146db5cb8bb83b64527a4/docs/analytics/_get-started.md
+    live: https://firebase.google.com/docs/analytics/get-started?platform=flutter
+    live_raw: https://raw.githubusercontent.com/firebase/flutterfire/main/docs/analytics/_get-started.md
+
+  firebase-analytics-manifest:
+    title: firebase_analytics Package.swift (13.1.0)
+    pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift
+    pinned_raw: https://raw.githubusercontent.com/firebase/flutterfire/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift
+    live: https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift
+    live_raw: https://raw.githubusercontent.com/firebase/flutterfire/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics/Package.swift
+
+  firebase-analytics-podspec:
+    title: firebase_analytics podspec (13.1.0)
+    pinned: https://github.com/firebase/flutterfire/blob/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
+    pinned_raw: https://raw.githubusercontent.com/firebase/flutterfire/6c05baf70438121e826146db5cb8bb83b64527a4/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
+    live: https://github.com/firebase/flutterfire/blob/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
+    live_raw: https://raw.githubusercontent.com/firebase/flutterfire/main/packages/firebase_analytics/firebase_analytics/ios/firebase_analytics.podspec
+
 sources:
   manual-podfile-edits:
     document: flutter-spm-app-developers
@@ -309,3 +331,30 @@ sources:
     quote: >-
       let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "1" ?
       "1" : "0"
+
+  firebase-analytics-idfa-free:
+    document: firebase-analytics-get-started
+    quote: >-
+      If your app doesn't use IDFA, use the IDFA-free Analytics iOS dependency (`FirebaseAnalyticsCore` under SPM,
+      or `FirebaseAnalytics/Core` under CocoaPods) instead of the default `FirebaseAnalytics` dependency to avoid App
+      Store review questions about advertising identifiers.
+
+  firebase-analytics-spm-environment:
+    document: firebase-analytics-get-started
+    quote: >-
+      Set the `FIREBASE_ANALYTICS_WITHOUT_ADID` environment variable when building:
+
+  firebase-analytics-xcode-scheme:
+    document: firebase-analytics-get-started
+    quote: >-
+      You can also add this variable to your Xcode scheme's environment variables for persistent configuration.
+
+  firebase-analytics-manifest-environment:
+    document: firebase-analytics-manifest
+    quote: >-
+      let useWithoutAdId = ProcessInfo.processInfo.environment["FIREBASE_ANALYTICS_WITHOUT_ADID"] != nil
+
+  firebase-analytics-podspec-global:
+    document: firebase-analytics-podspec
+    quote: >-
+      if defined?($FirebaseAnalyticsWithoutAdIdSupport)

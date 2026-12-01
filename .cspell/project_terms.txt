@@ -1,3 +1,4 @@
+ADID
 Alamofire
 anydpi
 AOSP
@@ -11,6 +12,7 @@ endtemplate
 fastembed
 hdpi
 highdr
+IDFA
 infoplist
 iphoneos
 keysexposed

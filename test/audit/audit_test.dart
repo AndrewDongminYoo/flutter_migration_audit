@@ -746,6 +746,43 @@ void main() {
     expect(f.detail, isNot(contains('GCC_PREPROCESSOR_DEFINITIONS,')));
   });
 
+  test('the global that selects Analytics without the ad ID is a firebase_analytics finding', () {
+    const lock = 'packages:\n  firebase_analytics:\n    description:\n      url: "https://pub.dev"\n'
+        '    source: hosted\n    version: "13.1.0"\n';
+    // The podspec checks `defined?`, so false selects it too.
+    for (final line in [
+      r'$FirebaseAnalyticsWithoutAdIdSupport = true',
+      r'$FirebaseAnalyticsWithoutAdIdSupport = false # set for review',
+    ]) {
+      app.delete();
+      app = FixtureApp()
+        ..iosProject()
+        ..write('ios/Podfile', '$line\n$template')
+        ..write('pubspec.lock', lock);
+      final f = rule('podfile-firebase-analytics').single;
+      expect(f.verdict, Verdict.affected, reason: line);
+      expect(f.lines, [1], reason: line);
+      expect(rule('podfile-unknown'), isEmpty, reason: line);
+    }
+  });
+
+  test('another global, or the analytics global inside a block, keeps the general finding', () {
+    for (final podfile in [
+      '\$Foo = 1\n$template',
+      "\$FirebaseAnalyticsWithoutAdIdSupport = true if ENV['NO_AD_ID'] == '1'\n$template",
+      '\$FirebaseAnalyticsWithoutAdIdSupport = ENV.key?("NO_AD_ID")\n$template',
+      insertAfter(template, 'flutter_additional_ios_build_settings(target)',
+          [r'    $FirebaseAnalyticsWithoutAdIdSupport = true']),
+    ]) {
+      app.delete();
+      app = FixtureApp()
+        ..iosProject()
+        ..write('ios/Podfile', podfile);
+      expect(rule('podfile-firebase-analytics'), isEmpty);
+      expect(rule('podfile-unknown'), hasLength(1));
+    }
+  });
+
   test('a post_install deployment target floor is not affected', () {
     final podfile = insertAfter(template, 'flutter_additional_ios_build_settings(target)', [
       '    target.build_configurations.each do |config|',
