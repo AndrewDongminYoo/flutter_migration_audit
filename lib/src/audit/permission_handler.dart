@@ -9,7 +9,9 @@ library;
 import 'dart:io';
 
 import 'finding.dart';
+import 'geolocator.dart' show isGeolocatorMacro;
 import 'podfile_rules.dart' show compareVersions;
+import 'pubspec_lock.dart';
 
 /// One macro of the manifest: the `Info.plist` keys that turn it on, and its
 /// value when none of them is present.
@@ -101,7 +103,7 @@ class PermissionHandlerSetup {
       lockFound: lock.existsSync(),
       lockUnreadable: lockUnreadable,
       lockedVersion: lockText == null ? null : lockedPackageVersion(lockText, 'permission_handler_apple'),
-      lockedSource: lockText == null ? null : lockedPackageSource(lockText, 'permission_handler_apple'),
+      lockedSource: lockText == null ? null : _origin(lockText),
       flavorConfig: File('${app.path}/permission_handler.yaml').existsSync(),
       infoPlists: plists,
       unreadable: unreadable,
@@ -118,7 +120,8 @@ class PermissionHandlerSetup {
   final String? lockedVersion;
 
   /// Where `pubspec.lock` says permission_handler_apple comes from: `hosted`
-  /// for a release from pub.dev, `path` or `git` for another copy.
+  /// for a release from pub.dev, the server of another package server, or
+  /// `path` or `git` for another copy.
   final String? lockedSource;
 
   /// Whether `permission_handler.yaml` is next to `pubspec.yaml`.
@@ -133,24 +136,6 @@ class PermissionHandlerSetup {
 
   /// The keys of every readable plist of [infoPlists].
   final Set<String> keys;
-}
-
-/// The version of [package] in the text of a `pubspec.lock`, or null.
-String? lockedPackageVersion(String lock, String package) => _lockedField(lock, package, 'version');
-
-/// The source of [package] in the text of a `pubspec.lock`, such as `hosted`,
-/// or null.
-String? lockedPackageSource(String lock, String package) => _lockedField(lock, package, 'source');
-
-String? _lockedField(String lock, String package, String field) {
-  var inPackage = false;
-  for (final line in lock.split('\n')) {
-    if (RegExp(r'^  \S').hasMatch(line)) inPackage = line.trimRight() == '  $package:';
-    if (!inPackage) continue;
-    final match = RegExp('^    $field: "?([^"\\s]+)"?').firstMatch(line);
-    if (match != null) return match[1];
-  }
-  return null;
 }
 
 /// The keys of the top-level dictionary of an XML property list, the only
@@ -176,6 +161,16 @@ Set<String>? infoPlistKeys(String source) {
     }
   }
   return keys;
+}
+
+/// `hosted` for a permission_handler_apple from pub.dev, else where it comes
+/// from.
+String? _origin(String lock) {
+  const package = 'permission_handler_apple';
+  final source = lockedPackageSource(lock, package);
+  final url = lockedPackageUrl(lock, package);
+  if (isPubDev(source, url)) return 'hosted';
+  return source == 'hosted' ? url ?? 'an unknown package server' : source;
 }
 
 const _skippedDirectories = {'Pods', 'build', 'DerivedData', 'ephemeral', '.dart_tool', '.symlinks', '.git'};
@@ -299,10 +294,24 @@ Finding permissionHandlerFinding({
   final others = macros.where((m) => !isPermissionHandlerMacro(m)).toSet().toList();
   final title = 'post_install sets permission_handler macros: ${ours.join(', ')}';
   const base = ['permission-handler-spm-macros'];
+  // The geolocator macro has a rule of its own (geolocator.dart), which reads
+  // a group without permission_handler macros only.
+  final geolocator = others.where(isGeolocatorMacro).toList();
+  final unknown = others.where((m) => !isGeolocatorMacro(m)).toList();
   final othersSentence = others.isEmpty
       ? null
-      : 'The other macros (${others.join(', ')}) are not permission_handler macros; find the plugin that reads them '
-          'and how it takes them under Swift Package Manager.';
+      : [
+          if (geolocator.isNotEmpty)
+            '${geolocator.join(', ')} is the macro of geolocator. The tool judges it only in a list without '
+                'permission_handler macros, so put it in the `if target.name == "geolocator_apple"` block that the '
+                'geolocator README gives, or find how geolocator_apple takes it under Swift Package Manager.',
+          if (unknown.isNotEmpty)
+            'The other macros (${unknown.join(', ')}) are not permission_handler macros; find the plugin that reads '
+                'them and how it takes them under Swift Package Manager.',
+        ].join(' ');
+  final othersSources = [
+    if (others.isNotEmpty) 'manual-podfile-edits',
+  ];
 
   Finding needsCheck(String detail, String verification, List<String> sources) => Finding(
         rule: 'podfile-permission-handler',
@@ -312,7 +321,7 @@ Finding permissionHandlerFinding({
         title: title,
         detail: othersSentence == null ? detail : '$detail $othersSentence',
         verification: verification,
-        sources: [...base, ...sources, if (othersSentence != null) 'manual-podfile-edits'],
+        sources: [...base, ...sources, ...othersSources],
       );
 
   const versionCheck = 'Find the permission_handler_apple version in pubspec.lock. From $_firstVerified to '
@@ -480,7 +489,7 @@ Finding permissionHandlerFinding({
   }
   if (othersSentence != null) {
     raise(Verdict.needsCheck);
-    sources.add('manual-podfile-edits');
+    sources.addAll(othersSources);
     sentences.add(othersSentence);
   }
   sentences.add('This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. '

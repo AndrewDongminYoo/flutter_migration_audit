@@ -49,17 +49,63 @@
           ]
         },
         {
+          "rule": "podfile-geolocator",
+          "verdict": "affected",
+          "file": "ios/Podfile",
+          "lines": [
+            50,
+            51,
+            52,
+            53,
+            54
+          ],
+          "title": "post_install sets the geolocator macro: BYPASS_PERMISSION_LOCATION_ALWAYS=1",
+          "detail": "Under Swift Package Manager, the Podfile no longer reaches geolocator_apple. Its Package.swift (2.4.4) sets this macro to 1 only when the environment variable BYPASS_PERMISSION_LOCATION_ALWAYS is exactly 1 during the build, and to 0 otherwise. With 0, the code that requests location access \"Always\" is compiled in again, and the app needs NSLocationAlwaysAndWhenInUseUsageDescription in Info.plist, which the macro set to 1 makes unnecessary.",
+          "action": "Set BYPASS_PERMISSION_LOCATION_ALWAYS to 1 for every build, for example `BYPASS_PERMISSION_LOCATION_ALWAYS=1 flutter build ios`.",
+          "verification": "Confirm that every build command, in scripts and CI too, sets BYPASS_PERMISSION_LOCATION_ALWAYS=1.",
+          "sources": [
+            {
+              "id": "geolocator-spm-environment",
+              "quote": "When your project uses Swift Package Manager (SPM) instead of CocoaPods, set the `BYPASS_PERMISSION_LOCATION_ALWAYS` environment variable to `1` when building. This defines the same preprocessor macro for the `geolocator_apple` package:",
+              "document": "geolocator README (geolocator_apple 2.4.4)",
+              "pinned": "https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md",
+              "live": "https://pub.dev/packages/geolocator"
+            },
+            {
+              "id": "geolocator-manifest-environment",
+              "quote": "let bypassLocationAlways = ProcessInfo.processInfo.environment[\"BYPASS_PERMISSION_LOCATION_ALWAYS\"] == \"1\" ? \"1\" : \"0\"",
+              "document": "geolocator_apple Package.swift (2.4.4)",
+              "pinned": "https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator_apple/darwin/geolocator_apple/Package.swift",
+              "live": "https://github.com/Baseflow/flutter-geolocator/blob/main/geolocator_apple/darwin/geolocator_apple/Package.swift"
+            },
+            {
+              "id": "geolocator-spm-default",
+              "quote": "Leaving the variable unset (or `0`) keeps the default behavior and requests the \"always\" authorization.",
+              "document": "geolocator README (geolocator_apple 2.4.4)",
+              "pinned": "https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md",
+              "live": "https://pub.dev/packages/geolocator"
+            },
+            {
+              "id": "geolocator-bypass-effect",
+              "quote": "Setting this flag prevents your app from requiring the `NSLocationAlwaysAndWhenInUseUsageDescription` entry in Info.plist, and avoids questions from Apple when submitting your app.",
+              "document": "geolocator README (geolocator_apple 2.4.4)",
+              "pinned": "https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md",
+              "live": "https://pub.dev/packages/geolocator"
+            }
+          ]
+        },
+        {
           "rule": "podfile-permission-handler",
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            51,
-            52,
-            53,
-            54,
-            55,
             56,
-            57
+            57,
+            58,
+            59,
+            60,
+            61,
+            62
           ],
           "title": "post_install sets permission_handler macros: PERMISSION_NOTIFICATIONS=1, PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1",
           "detail": "Under Swift Package Manager, the Package.swift of permission_handler_apple 9.6.5 sets these macros from the usage description keys in ios/Runner/Info.plist. PERMISSION_NOTIFICATIONS=1: Package.swift keeps it on, because it is on by default. PERMISSION_CAMERA=1: Package.swift keeps it on, because NSCameraUsageDescription is in ios/Runner/Info.plist. PERMISSION_MICROPHONE=1: Package.swift turns it off, because no Info.plist has NSMicrophoneUsageDescription. This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. A build started from Xcode.app finds no Info.plist, so Package.swift turns off every permission except notifications, which are on by default, unless PERMISSION_HANDLER_INFO_PLIST names the Info.plist or an environment variable such as PERMISSION_CAMERA=1 sets the permission.",
@@ -108,9 +154,9 @@
           "verdict": "affected",
           "file": "ios/Podfile",
           "lines": [
-            62,
-            63,
-            64
+            67,
+            68,
+            69
           ],
           "title": "Pods that only CocoaPods gives to target 'ImageNotification': Firebase/Messaging",
           "detail": "Target 'ImageNotification' gets this pod from CocoaPods, not from a Flutter plugin. After CocoaPods is removed, nothing provides it.",
@@ -347,7 +393,7 @@
     }
   ],
   "summary": {
-    "affected": 5,
+    "affected": 6,
     "not affected": 2,
     "needs check": 1
   }

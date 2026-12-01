@@ -144,6 +144,30 @@ const _permissionHandlerAppleManifest = SourceDocument(
       'https://raw.githubusercontent.com/Baseflow/flutter-permission-handler/main/permission_handler_apple/ios/permission_handler_apple/Package.swift',
 );
 
+const _geolocatorReadme = SourceDocument(
+  id: 'geolocator-readme',
+  title: 'geolocator README (geolocator_apple 2.4.4)',
+  pinned:
+      'https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-geolocator/aad30732a765f0a475d94790103b08a289b00715/geolocator/README.md',
+  live: 'https://pub.dev/packages/geolocator',
+  liveRaw: 'https://raw.githubusercontent.com/Baseflow/flutter-geolocator/main/geolocator/README.md',
+);
+
+const _geolocatorAppleManifest = SourceDocument(
+  id: 'geolocator-apple-manifest',
+  title: 'geolocator_apple Package.swift (2.4.4)',
+  pinned:
+      'https://github.com/Baseflow/flutter-geolocator/blob/aad30732a765f0a475d94790103b08a289b00715/geolocator_apple/darwin/geolocator_apple/Package.swift',
+  pinnedRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-geolocator/aad30732a765f0a475d94790103b08a289b00715/geolocator_apple/darwin/geolocator_apple/Package.swift',
+  live:
+      'https://github.com/Baseflow/flutter-geolocator/blob/main/geolocator_apple/darwin/geolocator_apple/Package.swift',
+  liveRaw:
+      'https://raw.githubusercontent.com/Baseflow/flutter-geolocator/main/geolocator_apple/darwin/geolocator_apple/Package.swift',
+);
+
 const sources = <String, Source>{
   'manual-podfile-edits': Source(
       id: 'manual-podfile-edits',
@@ -301,4 +325,23 @@ const sources = <String, Source>{
       document: _permissionHandlerReadme,
       quote:
           'Declare a `permission_handler.yaml` next to your `pubspec.yaml` to give each flavor its own `Info.plist`, and select the flavor before building:'),
+  'geolocator-spm-environment': Source(
+      id: 'geolocator-spm-environment',
+      document: _geolocatorReadme,
+      quote:
+          'When your project uses Swift Package Manager (SPM) instead of CocoaPods, set the `BYPASS_PERMISSION_LOCATION_ALWAYS` environment variable to `1` when building. This defines the same preprocessor macro for the `geolocator_apple` package:'),
+  'geolocator-spm-default': Source(
+      id: 'geolocator-spm-default',
+      document: _geolocatorReadme,
+      quote: 'Leaving the variable unset (or `0`) keeps the default behavior and requests the "always" authorization.'),
+  'geolocator-bypass-effect': Source(
+      id: 'geolocator-bypass-effect',
+      document: _geolocatorReadme,
+      quote:
+          'Setting this flag prevents your app from requiring the `NSLocationAlwaysAndWhenInUseUsageDescription` entry in Info.plist, and avoids questions from Apple when submitting your app.'),
+  'geolocator-manifest-environment': Source(
+      id: 'geolocator-manifest-environment',
+      document: _geolocatorAppleManifest,
+      quote:
+          'let bypassLocationAlways = ProcessInfo.processInfo.environment["BYPASS_PERMISSION_LOCATION_ALWAYS"] == "1" ? "1" : "0"'),
 };

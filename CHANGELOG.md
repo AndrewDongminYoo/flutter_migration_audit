@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- `spm`: reports the `PERMISSION_*` macros of permission_handler with what `permission_handler_apple` 9.6.2 to 9.6.5 does with them under Swift Package Manager, from the app's `Info.plist` keys.
+- `spm`: reports the `BYPASS_PERMISSION_LOCATION_ALWAYS` macro of geolocator with the environment variable that `geolocator_apple` 2.3.15 to 2.4.4 from pub.dev reads instead under Swift Package Manager.
+- `spm`: reports the `PERMISSION_*` macros of permission_handler with what `permission_handler_apple` 9.6.2 to 9.6.5 from pub.dev does with them under Swift Package Manager, from the app's `Info.plist` keys.
 
 ## 0.1.0
 
