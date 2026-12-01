@@ -1,0 +1,64 @@
+name: Publish to pub.dev
+
+# pub.dev accepts a publish from this workflow when the tag matches the tag
+# pattern of the package, v{{version}}. pub.dev authenticates the run with
+# the GitHub OIDC token, so the repository holds no pub.dev credentials.
+# Every tag that starts with v starts the workflow; "Check the tag" decides
+# whether it names the package version, pre-releases and build suffixes
+# included.
+on:
+  push:
+    tags:
+      - v*
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # To read the CI runs of the tagged commit.
+      contents: read
+      id-token: write # The OIDC token that pub.dev checks.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      # Publish only what CI checked: the CI run that the push to main
+      # started for the tagged commit must have passed. A tag pushed while
+      # that run is still going fails here; run this workflow again after CI
+      # passes.
+      - name: Check that CI passed on the tagged commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+          passed=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
+            --event push --status success --json databaseId --jq length)
+          test "$passed" -ge 1
+
+      - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
+        with:
+          sdk: stable
+
+      - name: Install
+        run: dart pub get
+
+      # The version as pub reads it from pubspec.yaml.
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(dart pub deps --json | jq -r '.packages[] | select(.kind == "root") | .version')
+          test -n "$version"
+          test "$TAG" = "v$version"
+
+      - name: Publish dry run
+        run: dart pub publish --dry-run
+
+      - name: Publish
+        run: dart pub publish --force
