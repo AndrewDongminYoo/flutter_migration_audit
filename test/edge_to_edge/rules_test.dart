@@ -55,6 +55,42 @@ void main() {
     });
   }
 
+  group('layout near the system bars', () {
+    for (final (current, target) in [..._ranges, ('3.32.5', '3.50.0')]) {
+      for (final (label, code) in [
+        ('SafeArea', 'Widget build(BuildContext context) => SafeArea(child: Text("Details"));'),
+        ('edge-to-edge request', 'void configure() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);'),
+      ]) {
+        test('$current → $target checks layout when another file contains a clue for $label', () {
+          final inputs = AppInputs();
+          readGradle('targetSdk = flutter.targetSdkVersion', 'build.gradle', inputs);
+          readManifest(
+            '<meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme" />',
+            'AndroidManifest.xml',
+            inputs,
+          );
+          final optOut =
+              current == '3.32.5' ? '<item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>' : '';
+          readStyles(
+            '<resources><style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">$optOut</style>'
+                '</resources>',
+            'values/styles.xml',
+            'values',
+            inputs,
+          );
+          readDart('Widget build(BuildContext context) => Scaffold(body: Text("Home"));', 'lib/main.dart', inputs);
+          readDart(code, 'lib/details.dart', inputs);
+
+          final finding = audit(current, target, inputs).findings.singleWhere((f) => f.key == 'layout');
+          expect(finding.verdict, Verdict.needsCheck);
+          expect(finding.clues.map((c) => c.file), containsAll(['lib/main.dart', 'lib/details.dart']));
+          expect(finding.check, contains('each screen'));
+          expect(finding.tests.single, contains('before and after the upgrade'));
+        });
+      }
+    }
+  });
+
   group('opt-out item on Android 16 devices', () {
     EdgeToEdgeFinding crash(List<(String, String?)> styles) {
       final inputs = AppInputs();

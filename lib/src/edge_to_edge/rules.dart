@@ -240,6 +240,20 @@ class Auditor {
     const title = 'targetSdk change';
     final compare = 'On a $device emulator, open the first screen of the $curLabel build and of the $tgtLabel build, '
         'and compare the areas around the status bar and the navigation bar.';
+    final unresolved = inp.unresolvedTargetSdks;
+    if (unresolved.isNotEmpty) {
+      add(
+        'target_sdk',
+        title,
+        Verdict.needsCheck,
+        'The Gradle declarations do not give one targetSdk for all build variants.',
+        clues: [for (final sdk in unresolved) sdk.clue],
+        specs: [targetDefaultSpec],
+        check: 'Check the targetSdk of the build variant you ship before and after the Flutter upgrade.',
+      );
+      conditional = true;
+      return true;
+    }
     if (!inp.gradleProvided || ts == null) {
       final where = !inp.gradleProvided ? 'No build.gradle was given' : 'build.gradle has no targetSdk line';
       add(
@@ -351,7 +365,7 @@ class Auditor {
       return (null, const []); // several FlutterActivities, none the launcher
     }
     if (inp.normalFramework != null && inp.normalTheme == null) {
-      return (null, const []); // the meta-data names a theme styles.xml cannot hold
+      return (null, const []); // the meta-data names a theme the app's styles cannot hold
     }
     final found = inp.normalTheme ?? inp.launchTheme;
     if (found != null) return (found.$1, [found.$2]);
@@ -365,15 +379,15 @@ class Auditor {
     final inp = inputs;
     if (!inp.stylesProvided) {
       final where = inp.variantStyles.isNotEmpty
-          ? 'No styles.xml of the main source set (src/main) was given (only styles.xml of build-type source sets)'
-          : 'No styles.xml was given';
+          ? 'No styles from the main source set (src/main) were given (only styles from build-type source sets)'
+          : 'No Android style definitions were given';
       add(
         'opt_out',
         optOutTitle,
         Verdict.needsCheck,
         '$where, so whether the app opts out is not known.',
         specs: [E.edgeDefault],
-        check: 'Check whether NormalTheme in res/values/styles.xml has the item '
+        check: 'Check whether NormalTheme in the Android style resources has the item '
             'android:windowOptOutEdgeToEdgeEnforcement.',
       );
       return null;
@@ -388,7 +402,8 @@ class Auditor {
             'is not known which style to check for the opt-out.';
         framework = null;
       } else if (framework != null) {
-        reason = 'FlutterActivity uses the theme `${framework.$1}`, which is not an app style, so styles.xml cannot '
+        reason =
+            'FlutterActivity uses the theme `${framework.$1}`, which is not an app style, so the app resources cannot '
             'tell whether the app opts out.';
       } else {
         reason = 'AndroidManifest.xml names no theme for FlutterActivity (a NormalTheme meta-data or '
@@ -443,7 +458,7 @@ class Auditor {
         'opt_out',
         optOutTitle,
         Verdict.needsCheck,
-        'The style `$themeName` that the app uses is not in the given res/values/styles.xml.',
+        'The style `$themeName` that the app uses is not in the given Android style resources.',
         clues: clues,
         check: 'Find the definition of the style `$themeName` and check its opt-out item.',
       );
@@ -469,11 +484,11 @@ class Auditor {
         'opt_out',
         optOutTitle,
         Verdict.needsCheck,
-        'The style `${day.missingParent}`, the parent of `$themeName`, is not in the given styles.xml, so it is '
+        'The style `${day.missingParent}`, the parent of `$themeName`, is not in the given Android styles, so it is '
             'not known whether the opt-out item is inherited.',
         clues: [...clues, own.clue],
         specs: [E.optOutParent],
-        check: 'Add the styles.xml that defines the style `${day.missingParent}`.',
+        check: 'Include the XML resource that defines the style `${day.missingParent}`.',
       );
       return null;
     }
@@ -735,7 +750,7 @@ class Auditor {
           'ui_mode_$mode',
           '$title: edgeToEdge',
           Verdict.notAffected,
-          'The app already turns on SystemUiMode.edgeToEdge, so by the docs it is already migrated.',
+          'This call already requests SystemUiMode.edgeToEdge, the default after the upgrade.',
           clues: clues,
           specs: [E.alreadyMigrated],
         );
@@ -772,17 +787,31 @@ class Auditor {
       );
       return;
     }
-    if (inp.uiModes.any((m) => m.$1 == 'edgeToEdge')) {
+    final requestsEdgeToEdge = inp.uiModes.any((mode) => mode.$1 == 'edgeToEdge');
+    final hasSafeArea = inp.safeAreas.isNotEmpty;
+    if (requestsEdgeToEdge || hasSafeArea) {
       add(
         'layout',
         title,
-        Verdict.notAffected,
-        'The app already turns on edge-to-edge, so this change does not change the layout.',
-        clues: [
-          for (final (m, c) in inp.uiModes)
-            if (m == 'edgeToEdge') c,
+        Verdict.needsCheck,
+        [
+          if (requestsEdgeToEdge)
+            'The code requests edge-to-edge. Which screens drew behind the system bars before the upgrade is unknown.',
+          if (hasSafeArea)
+            'The code contains SafeArea. Which screen content it protects from the system bars is unknown.',
+        ].join(' '),
+        clues: _unique([
+          for (final (_, clue) in inp.uiModes) clue,
+          ...inp.safeAreas,
+          ...inp.appBars,
+          ...inp.scaffolds,
+        ]),
+        specs: [if (requestsEdgeToEdge) E.alreadyMigrated, if (hasSafeArea) E.safeArea],
+        tests: [
+          'On a $device emulator, open each screen before and after the upgrade. Check for content overlapping '
+              'the status and navigation bars, using both 3-button and gesture navigation.',
         ],
-        specs: [E.alreadyMigrated],
+        check: 'Check which system UI mode applies to each screen and how its content handles insets.',
       );
       return;
     }
@@ -790,17 +819,7 @@ class Auditor {
       'On a $device emulator, check that text and buttons at the top of the screen do not overlap the status bar, '
           'and that buttons at the bottom do not overlap the navigation bar (both 3-button and gesture).',
     ];
-    if (inp.safeAreas.isNotEmpty) {
-      add(
-        'layout',
-        title,
-        Verdict.notAffected,
-        'The given screens keep out of the system bars with SafeArea. Other screens were not checked.',
-        clues: inp.safeAreas,
-        specs: [E.safeArea],
-        tests: tests,
-      );
-    } else if (inp.appBars.isNotEmpty) {
+    if (inp.appBars.isNotEmpty) {
       add(
         'layout',
         title,

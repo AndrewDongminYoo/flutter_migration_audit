@@ -5,10 +5,7 @@
 /// clue came from (file and line) so the report can point back to it, and
 /// records which inputs were missing so a rule can stop instead of guessing.
 ///
-/// The readers keep the Python reader's results: the same patterns (with
-/// Python's Unicode `\w`, `\s` and `\b`), the same line splitting, and the
-/// same XML acceptance for styles. `test/edge_to_edge/signals_parity_test.dart`
-/// replays the Python results.
+/// The original Python fixtures cover the shared string, path, and XML behavior.
 library;
 
 import 'dart:convert';
@@ -108,6 +105,11 @@ class AppInputs {
   bool stylesProvided = false;
   bool dartProvided = false;
   TargetSdk? targetSdk;
+  final _targetSdkDeclarations = <TargetSdk>[];
+  bool _hasBaseTargetSdk = false;
+
+  List<TargetSdk> get unresolvedTargetSdks => targetSdk == null ? List.unmodifiable(_targetSdkDeclarations) : const [];
+
   Named? normalTheme;
   Named? launchTheme;
 
@@ -192,18 +194,93 @@ Iterable<(int, String)> _lines(String text) sync* {
 
 final _targetSdk = pyRegExp(
   '^$pyWhitespace*targetSdk(?:Version)?$pyWhitespace*'
-  '(?:=$pyWhitespace*|$pyWhitespace+)([^\\n]+?)$pyWhitespace*\$',
+  '(?:=$pyWhitespace*|(?=\\()|$pyWhitespace+)([^\\n]+?)$pyWhitespace*\$',
 );
+
+// Quoted strings are single tokens, so braces and comment markers in them
+// do not stand for Gradle syntax.
+final _gradleToken = RegExp(
+  r'''//[^\n]*|/\*|"{3}[\s\S]*?"{3}|'{3}[\s\S]*?'{3}|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|[{};\n]''',
+);
+final _blockCommentToken = RegExp(r'/\*|\*/');
+const _memberChain = r'(?:\s*\.\s*\w+(?:\([^()\n]*\))?|\[[^\]\n]*\])*';
+const _flavorReceiver = r'(?:android\s*\.\s*)?productFlavors' + _memberChain;
+final _flavorBlock = RegExp('^\\s*$_flavorReceiver\\s*\$');
+final _qualifiedFlavor = RegExp('^\\s*$_flavorReceiver\\s*\\.\\s*(?=targetSdk)');
+final _flavorMember = RegExp('^\\s*\\w+(?:\\([^()\\n]*\\))?$_memberChain\\s*\\.\\s*(?=targetSdk)');
+final _gradleContinuation = RegExp(r'[ \t]*\.');
+
+String _withoutGradleComments(String text, {required bool nested}) {
+  final result = StringBuffer();
+  var start = 0;
+  while (start < text.length) {
+    final comment = _gradleToken.allMatches(text, start).where((match) => match[0]!.startsWith('/')).firstOrNull;
+    if (comment == null) break;
+    var end = comment.end;
+    if (comment[0] == '/*') {
+      var depth = 1;
+      end = text.length;
+      for (final token in _blockCommentToken.allMatches(text, comment.end)) {
+        if (token[0] == '*/') {
+          if (--depth == 0) {
+            end = token.end;
+            break;
+          }
+        } else if (nested) {
+          depth++;
+        }
+      }
+    }
+    result
+      ..write(text.substring(start, comment.start))
+      ..write(blank(text.substring(comment.start, end)));
+    start = end;
+  }
+  result.write(text.substring(start));
+  return result.toString();
+}
 
 void readGradle(String text, String name, AppInputs inputs) {
   inputs.gradleProvided = true;
-  for (final (no, line) in _lines(text)) {
-    final m = _targetSdk.firstMatch(line);
-    if (m != null) {
-      final raw = pyStripChars(pyStrip(m.group(1)!), '"\'');
-      inputs.targetSdk = TargetSdk(raw, Clue(name, no, line));
+  final cleaned = _withoutGradleComments(text, nested: name.endsWith('.kts'));
+  final lines = pySplitLines(text);
+  var start = 0;
+  var depth = 0;
+  int? flavorsDepth;
+  void readStatement(int end) {
+    final statement = cleaned.substring(start, end);
+    final flavor = (flavorsDepth == null ? _qualifiedFlavor : _flavorMember).firstMatch(statement);
+    final match = _targetSdk.firstMatch(statement.substring(flavor?.end ?? 0));
+    if (match == null) return;
+    var value = pyStrip(match[1]!);
+    if (value.startsWith('(') && value.endsWith(')')) {
+      value = pyStrip(value.substring(1, value.length - 1));
     }
+    final line = countNewlines(text, start + (flavor?.end ?? 0)) + 1;
+    inputs._targetSdkDeclarations.add(TargetSdk(pyStripChars(value, '"\''), Clue(name, line, lines[line - 1])));
+    if (flavorsDepth == null && flavor == null) inputs._hasBaseTargetSdk = true;
   }
+
+  for (final match in _gradleToken.allMatches(cleaned)) {
+    final token = match[0]!;
+    if (token.length != 1) continue;
+    if (token == '\n' && _gradleContinuation.matchAsPrefix(cleaned, match.end) != null) continue;
+    readStatement(match.start);
+    if (token == '{') {
+      depth++;
+      if (flavorsDepth == null && _flavorBlock.hasMatch(cleaned.substring(start, match.start))) flavorsDepth = depth;
+    } else if (token == '}') {
+      if (flavorsDepth == depth) flavorsDepth = null;
+      depth--;
+    }
+    start = match.end;
+  }
+  readStatement(cleaned.length);
+
+  final declarations = inputs._targetSdkDeclarations;
+  inputs.targetSdk = inputs._hasBaseTargetSdk && declarations.every((sdk) => sdk.raw == declarations.first.raw)
+      ? declarations.first
+      : null;
 }
 
 // --- AndroidManifest.xml ----------------------------------------------------
@@ -508,10 +585,11 @@ List<_FoundStyle> _scanStylesRegex(String text) {
   return found;
 }
 
-void readStyles(String text, String name, String qualifier, AppInputs inputs) {
-  inputs.stylesProvided = true;
+bool readStyles(String text, String name, String qualifier, AppInputs inputs, {bool onlyWithStyles = false}) {
   final lines = pySplitLines(text);
   final parsed = _parseStylesXml(text) ?? _scanStylesRegex(text);
+  if (onlyWithStyles && parsed.isEmpty) return false;
+  inputs.stylesProvided = true;
   // A stable sort by line, as Python's `sorted`.
   final order = [for (var i = 0; i < parsed.length; i++) i]..sort((a, b) {
       final byLine = parsed[a].line.compareTo(parsed[b].line);
@@ -540,6 +618,7 @@ void readStyles(String text, String name, String qualifier, AppInputs inputs) {
       ),
     );
   }
+  return true;
 }
 
 // --- Dart -------------------------------------------------------------------
@@ -709,14 +788,19 @@ AppInputs readPaths(List<String> paths, {String? root}) {
     for (var i = 0; i < paths.length; i++) normalizePath(paths[i]): i,
   };
 
-  // Look for source sets below the input root only.
-  String rel(String path) => root != null ? relativeTo(path, root) : path;
+  // Look for source sets below the input root, including a src directory
+  // supplied as the root itself.
+  String sourcePath(String path) {
+    if (root == null) return path;
+    final relative = relativeTo(path, root);
+    return _baseName(root) == 'src' ? 'src/$relative' : relative;
+  }
 
   // src/main's manifest first: build-type manifests (src/debug, src/profile)
   // only add to the base source set; they do not decide the audited theme.
   // Other manifests keep the order they were given.
   (int, int) order(String path) =>
-      _baseName(path) == 'AndroidManifest.xml' && sourceSet(rel(path)) != 'main' ? (1, given[path]!) : (0, 0);
+      _baseName(path) == 'AndroidManifest.xml' && sourceSet(sourcePath(path)) != 'main' ? (1, given[path]!) : (0, 0);
 
   final sorted = [for (final p in paths) normalizePath(p)];
   final keys = {for (final p in sorted) p: order(p)};
@@ -738,15 +822,16 @@ AppInputs readPaths(List<String> paths, {String? root}) {
       readGradle(text(), name, inputs);
     } else if (base == 'AndroidManifest.xml') {
       readManifest(text(), name, inputs);
-    } else if (base == 'styles.xml') {
+    } else if (base == 'styles.xml' || (_suffix(path) == '.xml' && _isValues(_parentName(path)))) {
       final parent = _parentName(path);
-      final qualifier = parent.startsWith('values') ? parent : 'values';
-      if (!_buildTypeStyles(path, rel(path))) {
-        readStyles(text(), name, qualifier, inputs);
+      final qualifier = _isValues(parent) ? parent : 'values';
+      final onlyWithStyles = base != 'styles.xml';
+      if (!_buildTypeStyles(path, sourcePath(path))) {
+        if (!readStyles(text(), name, qualifier, inputs, onlyWithStyles: onlyWithStyles)) continue;
       } else {
         // a build-type source set: recorded, not judged
         final variant = AppInputs();
-        readStyles(text(), name, qualifier, variant);
+        if (!readStyles(text(), name, qualifier, variant, onlyWithStyles: onlyWithStyles)) continue;
         inputs.variantStyles.addAll(variant.styles);
       }
     } else if (_suffix(path) == '.dart') {
@@ -759,22 +844,32 @@ AppInputs readPaths(List<String> paths, {String? root}) {
   return inputs;
 }
 
-/// Finds inputs in a directory laid out like a Flutter project (or a
-/// subset).
+bool _isValues(String name) => name == 'values' || name.startsWith('values-');
+
+const _generatedDirectories = {'.dart_tool', '.git', '.gradle', 'build'};
+const _nonAppDirectories = {'example', 'integration_test', 'test', 'test_driver'};
+
+/// Finds inputs in a Flutter app or a directory of snippets.
 AppInputs discover(String root) {
   final wanted = <String>[];
   // Python's `rglob` finds nothing below a missing path or a plain file.
   if (!FileSystemEntity.isDirectorySync(root)) return readPaths(wanted, root: root);
-  for (final entity in _walk(Directory(root))) {
+  final modulePath = Directory('$root/android/app').existsSync()
+      ? ['android', 'app']
+      : Directory('$root/app').existsSync()
+          ? ['app']
+          : const <String>[];
+  final hasLib = Directory('$root/lib').existsSync();
+  final sourceSetRoot = modulePath.isEmpty && _baseName(root) == 'src';
+  for (final entity in _walk(Directory(root), skipNonAppDirectories: !sourceSetRoot)) {
     final path = entity.path;
     final isFile = entity is File || (entity is Link && FileSystemEntity.isFileSync(path));
     if (!isFile) continue;
-    final name = _baseName(path);
-    if (name == 'AndroidManifest.xml' ||
-        name == 'styles.xml' ||
-        _suffix(path) == '.dart' ||
-        // Only the app module sets targetSdk; skip the root build file.
-        ((name == 'build.gradle' || name == 'build.gradle.kts') && _parentName(path) == 'app')) {
+    final rel = pathParts(relativeTo(path, root));
+    final dartInput = _suffix(path) == '.dart' &&
+        (hasLib ? rel.first == 'lib' : !rel.take(rel.length - 1).any(_nonAppDirectories.contains));
+    final androidPath = sourceSetRoot ? ['src', ...rel] : rel;
+    if (dartInput || _isAndroidInput(androidPath, modulePath)) {
       wanted.add(normalizePath(path));
     }
   }
@@ -782,9 +877,25 @@ AppInputs discover(String root) {
   return readPaths(wanted, root: root);
 }
 
+bool _isAndroidInput(List<String> path, List<String> modulePath) {
+  if (path.length <= modulePath.length) return false;
+  for (final (index, component) in modulePath.indexed) {
+    if (path[index] != component) return false;
+  }
+  return switch (path.sublist(modulePath.length)) {
+    ['build.gradle' || 'build.gradle.kts' || 'AndroidManifest.xml' || 'styles.xml'] => true,
+    ['src', _, 'AndroidManifest.xml'] => true,
+    ['src', _, 'res', final values, final file] ||
+    ['res', final values, final file] ||
+    [final values, final file] =>
+      _isValues(values) && _suffix(file) == '.xml',
+    _ => false,
+  };
+}
+
 /// Every entity below [dir], without following links. Like Python's `rglob`,
 /// it skips a directory that it cannot list and reads the rest.
-Iterable<FileSystemEntity> _walk(Directory dir) sync* {
+Iterable<FileSystemEntity> _walk(Directory dir, {bool skipNonAppDirectories = false}) sync* {
   final List<FileSystemEntity> children;
   try {
     children = dir.listSync(followLinks: false);
@@ -793,6 +904,10 @@ Iterable<FileSystemEntity> _walk(Directory dir) sync* {
   }
   for (final entity in children) {
     yield entity;
-    if (entity is Directory) yield* _walk(entity);
+    if (entity is! Directory) continue;
+    final name = _baseName(entity.path);
+    if (_generatedDirectories.contains(name)) continue;
+    if (skipNonAppDirectories && _nonAppDirectories.contains(name)) continue;
+    yield* _walk(entity);
   }
 }
