@@ -50,7 +50,9 @@ Dart rules to keep:
 
 `flutter_migration_audit edge-to-edge` (`lib/src/cli.dart`) runs these steps:
 
-1. `signals.dart` finds the inputs below the app directory (`discover`) and reads clues from them (`build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, Dart). Each clue keeps its file and line. The reader also records which inputs are missing, and `qualifiers.dart` resolves Android resource qualifiers for the opt-out style (see [docs/resource-qualifiers.md](docs/resource-qualifiers.md)).
+1. `signals.dart` finds the app module's Gradle script, manifests, and style definitions under `res/values*`, and reads Dart from `lib/` when present.
+   Each clue keeps its file and line.
+   The reader also records which inputs are missing, and `qualifiers.dart` resolves Android resource qualifiers for the opt-out style (see [docs/resource-qualifiers.md](docs/resource-qualifiers.md)).
 2. `versions.dart` maps a Flutter version to a docs snapshot and to the default `targetSdk`. Three ranges are supported: 3.24.x → 3.27.x (`targetSdk` 34 → 35), and 3.32.x → 3.35.x and 3.32.x → 3.50.x (35 → 36).
 3. `rules.dart` gives each rule a verdict: `affected`, `not affected`, or `needs check`. Each rule names its evidence with a spec key. A target whose default `targetSdk` is 36 uses `Android16Auditor` instead: there the apps that change are the ones whose style on an Android 16 device, in any modeled configuration such as `values-night`, opts out. `allSpecs(release)` lists every spec key a target can request.
 4. `evidenceFor` looks the spec key up in `edgeToEdgeEvidence` for the target snapshot. If there is no evidence, the rule drops to `needs check`.
@@ -61,7 +63,8 @@ Invariants:
 - Each quote comes from the docs snapshot of the target release. A quote marked `laterCorrection` comes from a later docs revision that fixes an omission in the target revision, and the report labels it.
 - The tool is read-only. It never writes to the app it audits.
 
-The Dart readers and rules are a port of a Python tool that was removed in #76. They keep its results, including the behavior of Python's string and path operations (`python_text.dart`); the replay tests below hold this.
+The Dart readers and rules are a port of a Python tool that was removed in #76.
+The replay tests preserve the recorded behavior, with deliberate changes recorded in the same fixtures.
 
 ## Frozen data
 

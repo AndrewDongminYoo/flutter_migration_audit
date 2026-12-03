@@ -485,7 +485,8 @@ Finding permissionHandlerFinding({
   if (actions.isNotEmpty) {
     sources.add('permission-handler-reevaluate');
     actions.add('After ${needsEnv ? 'a change of these variables or Info.plist keys' : 'a change of Info.plist keys'}'
-        ', run `rm -rf ~/Library/Developer/Xcode/DerivedData` once, so that Package.swift is evaluated again.');
+        ', use Xcode Settings > Locations to find DerivedData. '
+        "Clear only this project's DerivedData folder, then rebuild so that Package.swift is evaluated again.");
   }
   if (othersSentence != null) {
     raise(Verdict.needsCheck);

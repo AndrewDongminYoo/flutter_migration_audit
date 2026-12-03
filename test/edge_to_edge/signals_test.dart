@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_migration_audit/src/edge_to_edge/qualifiers.dart';
+import 'package:flutter_migration_audit/src/edge_to_edge/rules.dart' as edge;
 import 'package:flutter_migration_audit/src/edge_to_edge/signals.dart';
 import 'package:flutter_migration_audit/src/edge_to_edge/xml_events.dart';
 import 'package:test/test.dart';
@@ -14,6 +15,159 @@ void main() {
       final inputs = discover(root);
       expect(inputs.toJson(), AppInputs().toJson(), reason: root);
     }
+  });
+
+  group('app input discovery', () {
+    late Directory app;
+
+    setUp(() {
+      app = Directory.systemTemp.createTempSync('fma_app_inputs_');
+      addTearDown(() => app.deleteSync(recursive: true));
+    });
+
+    void write(String path, String contents) {
+      File('${app.path}/$path')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(contents);
+    }
+
+    test('a nested example app cannot override the main app Gradle file', () {
+      write('android/app/build.gradle', 'targetSdk = flutter.targetSdkVersion');
+      write('example/android/app/build.gradle', 'targetSdk 34');
+      write('example/android/app/src/main/AndroidManifest.xml', '<manifest/>');
+      final inputs = discover(app.path);
+
+      expect(inputs.targetSdk!.usesFlutterDefault, isTrue);
+      expect(inputs.files, ['android/app/build.gradle']);
+    });
+
+    test('an Android project directory can be audited without the Flutter root', () {
+      write('android/app/build.gradle.kts', 'targetSdk = flutter.targetSdkVersion');
+      write('android/app/src/main/AndroidManifest.xml', '<manifest/>');
+      final inputs = discover('${app.path}/android');
+
+      expect(inputs.targetSdk?.usesFlutterDefault, isTrue);
+      expect(inputs.files, ['app/build.gradle.kts', 'app/src/main/AndroidManifest.xml']);
+    });
+
+    test('an Android src directory keeps main and variant resources separate', () {
+      const source = 'android/app/src';
+      write('$source/main/AndroidManifest.xml', '<manifest/>');
+      write('$source/main/res/values/themes.xml', '<resources><style name="NormalTheme"/></resources>');
+      write('$source/example/res/values/themes.xml', '<resources><style name="NormalTheme"/></resources>');
+      final inputs = discover('${app.path}/$source');
+
+      expect(inputs.manifestProvided, isTrue);
+      expect(inputs.styles.single.clue.file, 'main/res/values/themes.xml');
+      expect(inputs.variantStyles.single.clue.file, 'example/res/values/themes.xml');
+    });
+
+    test('tests cannot supply runtime Dart clues', () {
+      write('lib/main.dart', 'Scaffold()');
+      write('lib/example/screen.dart', 'SafeArea()');
+      write('test/edge_test.dart', 'SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);');
+      write('integration_test/edge_test.dart', 'AppBar()');
+      final inputs = discover(app.path);
+
+      expect(inputs.files, ['lib/example/screen.dart', 'lib/main.dart']);
+      expect(inputs.uiModes, isEmpty);
+      expect(inputs.safeAreas.single.file, 'lib/example/screen.dart');
+      expect(inputs.appBars, isEmpty);
+    });
+
+    test('the Android 16 audit finds dark mode opt-out in themes.xml', () {
+      const resources = 'android/app/src/main/res';
+      write('android/app/build.gradle.kts', 'targetSdk = flutter.targetSdkVersion');
+      write('$resources/values/styles.xml', '<resources><style name="NormalTheme"/></resources>');
+      write('$resources/values-night/themes.xml', '''
+<resources>
+  <style name="NormalTheme">
+    <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+  </style>
+</resources>
+''');
+      write('$resources/values/strings.xml', '<resources><string name="name">Player</string></resources>');
+
+      final inputs = discover(app.path);
+      final report = edge.audit('3.32.5', '3.35.1', inputs);
+      final optOut = report.findings.singleWhere((finding) => finding.key == 'opt_out');
+      expect(optOut.verdict.label, 'affected');
+      expect(report.findings.any((finding) => finding.key == 'opt_out_android16'), isTrue);
+      expect(inputs.files, contains('$resources/values-night/themes.xml'));
+      expect(inputs.files, isNot(contains('$resources/values/strings.xml')));
+    });
+
+    test('conflicting flavor targetSdk declarations keep later checks open', () {
+      write('android/app/build.gradle', '''
+android {
+  defaultConfig {
+    targetSdk = flutter.targetSdkVersion
+  }
+  productFlavors {
+    store { targetSdk 34 }
+  }
+}
+''');
+      final report = edge.audit('3.24.5', '3.27.1', discover(app.path));
+      final sdk = report.findings.singleWhere((finding) => finding.key == 'target_sdk');
+
+      expect(sdk.verdict.label, 'needs check');
+      expect(sdk.clues.map((clue) => clue.line), [3, 6]);
+      expect(report.findings.any((finding) => finding.key == 'opt_out'), isTrue);
+    });
+
+    test('a qualified Kotlin DSL flavor override is not the default targetSdk', () {
+      write('android/app/build.gradle.kts', '''
+android {
+  defaultConfig { targetSdk = flutter.targetSdkVersion }
+  productFlavors.getByName("store").targetSdk = 34
+  productFlavors
+    .getByName("direct")
+    .targetSdk = 35
+}
+''');
+      final report = edge.audit('3.24.5', '3.27.1', discover(app.path));
+      final sdk = report.findings.singleWhere((finding) => finding.key == 'target_sdk');
+
+      expect(sdk.verdict.label, 'needs check');
+      expect(sdk.clues.map((clue) => clue.line), [2, 3, 6]);
+    });
+
+    test('a directly created flavor SDK alone cannot establish the default', () {
+      write('android/app/build.gradle.kts', '''
+android {
+  productFlavors.create("store") { targetSdk = 34 }
+  productFlavors.create("direct") {}
+}
+''');
+      final report = edge.audit('3.24.5', '3.27.1', discover(app.path));
+      expect(report.findings.first.verdict.label, 'needs check');
+      expect(report.findings.first.clues.single.line, 2);
+    });
+  });
+
+  test('Gradle block comments and inline comments cannot change targetSdk', () {
+    final inputs = AppInputs();
+    readGradle('''
+targetSdk = flutter.targetSdkVersion // use the Flutter default
+/*
+targetSdk 34
+*/
+''', 'build.gradle', inputs);
+
+    expect(inputs.targetSdk!.usesFlutterDefault, isTrue);
+    expect(inputs.targetSdk!.clue.line, 1);
+  });
+
+  test('targetSdk in a nested Kotlin comment remains ignored', () {
+    final inputs = AppInputs();
+    readGradle('''
+targetSdk = flutter.targetSdkVersion
+/* outer /* inner */
+targetSdk = 34
+*/
+''', 'build.gradle.kts', inputs);
+    expect(inputs.targetSdk?.usesFlutterDefault, isTrue);
   });
 
   test('discover skips a directory that it cannot list, like Python rglob', () {

@@ -1,4 +1,4 @@
-flutter_migration_audit 0.1.0: CocoaPods to Swift Package Manager
+flutter_migration_audit 0.1.1: CocoaPods to Swift Package Manager
 App: <app>
 Rules verified against Flutter 3.50.0
 
@@ -43,7 +43,7 @@ iOS: Podfile present; Swift Package Manager integration started
   [affected] ios/Podfile:59-65
     post_install sets permission_handler macros: PERMISSION_NOTIFICATIONS=1, PERMISSION_CAMERA=1, PERMISSION_MICROPHONE=1
     Under Swift Package Manager, the Package.swift of permission_handler_apple 9.6.5 sets these macros from the usage description keys in ios/Runner/Info.plist. PERMISSION_NOTIFICATIONS=1: Package.swift keeps it on, because it is on by default. PERMISSION_CAMERA=1: Package.swift keeps it on, because NSCameraUsageDescription is in ios/Runner/Info.plist. PERMISSION_MICROPHONE=1: Package.swift turns it off, because no Info.plist has NSMicrophoneUsageDescription. This holds for builds started from the app directory, such as `flutter build ios` and `flutter run`. A build started from Xcode.app finds no Info.plist, so Package.swift turns off every permission except notifications, which are on by default, unless PERMISSION_HANDLER_INFO_PLIST names the Info.plist or an environment variable such as PERMISSION_CAMERA=1 sets the permission.
-    Action: If the app requests this permission, add NSMicrophoneUsageDescription to its Info.plist. After a change of Info.plist keys, run `rm -rf ~/Library/Developer/Xcode/DerivedData` once, so that Package.swift is evaluated again.
+    Action: If the app requests this permission, add NSMicrophoneUsageDescription to its Info.plist. After a change of Info.plist keys, use Xcode Settings > Locations to find DerivedData. Clear only this project's DerivedData folder, then rebuild so that Package.swift is evaluated again.
     Check: On a device, request each permission that the app uses: a permission that is compiled in shows the system dialog, and one that is compiled out reports `denied`.
     Sources: [19] [20] [21] [22] [23]
 
