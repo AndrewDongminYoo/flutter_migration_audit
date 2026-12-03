@@ -18,6 +18,12 @@ Dart 3.5 이상이 필요합니다. Dart는 Flutter에 함께 들어 있습니�
 dart pub global activate flutter_migration_audit
 ```
 
+셸에서 `flutter_migration_audit` 명령을 찾지 못하면 Dart를 통해 실행하세요.
+
+```sh
+dart pub global run flutter_migration_audit --help
+```
+
 이 저장소를 체크아웃한 코드로 실행하려면, 체크아웃한 위치에서 `dart pub global activate --source path .`를 실행합니다.
 
 ## 사용법
@@ -49,7 +55,11 @@ flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/a
 Flutter 안내서는 `Podfile`에 손으로 넣은 수정을 "must be manually removed"라고만 말합니다. 이 도구는 수정마다 어디로 옮겨야 하는지, 무엇을 해야 하는지, 제대로 되었는지 어떻게 확인하는지를 알려 줍니다.
 파일은 읽기만 하고 앱을 고치지 않습니다.
 
-확인하는 항목은 다음과 같습니다.
+플랫폼 디렉터리와 Xcode 프로젝트가 들어 있는 Flutter 앱의 루트 디렉터리를 지정하세요.
+Podfile에 대응하는 Xcode 프로젝트가 없으면 해당 플랫폼의 진단을 건너뛰고 `needs check`로 표시합니다.
+요약의 판정 건수를 해석하기 전에 각 플랫폼의 진단 상태를 먼저 확인하세요.
+
+아래의 플러그인별 검사 네 가지는 0.1.1부터 사용할 수 있습니다.
 
 - `ios/Podfile`과 `macos/Podfile`에서 어떤 Flutter Podfile 템플릿에도 없는 줄. Flutter는 업그레이드할 때 기존 `Podfile`을 다시 만들지 않으므로, 이 도구는 첫 릴리스 태그(`v0.1.0`)부터 Flutter 3.50.1까지의 서로 다른 템플릿을 모두 싣고 앱의 `Podfile`을 가장 가까운 템플릿과 비교합니다.
 - 앱 target의 Minimum Deployments와 비교한 `platform :ios` / `platform :osx`, flavor 빌드 구성 매핑, `use_modular_headers!`, pod 배포 대상 하한, 전처리기 매크로, `xcodeproj` 스크립트, 그리고 앱 확장 target이 CocoaPods로만 받는 pod.
@@ -60,7 +70,8 @@ Flutter 안내서는 `Podfile`에 손으로 넣은 수정을 "must be manually r
 - [`firebase_analytics`](https://pub.dev/packages/firebase_analytics)를 광고 식별자 없이 빌드하게 하는 `$FirebaseAnalyticsWithoutAdIdSupport` 전역 변수. Swift Package Manager에서는 이 플러그인의 `Package.swift`가 환경 변수 `FIREBASE_ANALYTICS_WITHOUT_ADID`로 이 선택을 대신 정합니다. pub.dev에서 받은 `firebase_analytics` 12.4.3부터 13.1.0까지는, 빌드할 때마다 그 환경 변수를 설정하라고 알려 줍니다.
 - `ios/Podfile`의 `$AppsFlyerStrictMode`와 `$AppsFlyerPurchaseConnector` 전역 변수. pub.dev에서 받은 [`appsflyer_sdk`](https://pub.dev/packages/appsflyer_sdk)의 7.0.2+2와 7.0.4에서 Strict 모드가, 6.18.1, 7.0.2, 7.0.2+1, 7.0.2+2, 7.0.4에서 Purchase Connector가 Swift Package Manager로 전환하면 빠진다고 알려 줍니다. 이 버전에서 활성화한 기능을 유지하려면 앱 전체에 CocoaPods를 사용합니다. 6.18.0까지의 안정 버전에는 iOS `Package.swift`가 없어 Flutter가 이 플러그인을 계속 CocoaPods로 빌드합니다.
 
-결과마다 판정(`affected`, `needs check`, `not affected`), 파일과 줄, 근거가 있는 경우의 할 일과 확인 방법, 그리고 커밋에 고정한 링크와 함께 정확히 인용한 문장이 붙습니다.
+결과마다 판정(`affected`, `needs check`, `not affected`)과 입력 파일의 위치를 표시합니다.
+확인한 근거가 있으면 할 일, 확인 방법, 인용문을 표시하며, 특정 커밋을 가리킬 수 있는 출처에는 해당 링크를 붙입니다.
 할 일을 뒷받침하는 출처가 없으면 판정은 `needs check`이고, 대신 무엇을 알아봐야 하는지 알려 줍니다.
 플러그인마다 Swift Package Manager를 지원하는지는 확인하지 않습니다. 이것은 [`flutter_spm_doctor`](https://pub.dev/packages/flutter_spm_doctor)가 확인합니다.
 
@@ -69,7 +80,8 @@ flutter_migration_audit spm --input path/to/app
 flutter_migration_audit spm --input path/to/app --json
 ```
 
-규칙은 Flutter 3.50.0에 맞춰 확인했습니다. 할 일마다 확인한 빌드는 [docs/spm-check.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/spm-check.md)(영어)에 있습니다.
+Flutter 연동 규칙은 Flutter 3.50.0의 소스를 기준으로 확인했고, 플러그인 규칙은 위에 나열한 버전의 소스를 확인했습니다.
+실제 빌드로 확인한 마이그레이션 절차는 [SwiftPM 빌드 검증 기록](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/spm-check.md)(영어)에 있습니다.
 
 ## Android 시스템 바와 edge-to-edge (`edge-to-edge`)
 
@@ -90,8 +102,14 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/a
 
 - 업그레이드 구간: Flutter 3.24.x → 3.27.x(`targetSdk` 기본값 34 → 35, Android 15), 그리고 3.32.x → 3.35.x 또는 3.32.x → 3.50.x(35 → 36, Android 16). `--from`과 `--to`는 정확히 이 minor 릴리스여야 합니다. 3.24 → 3.29, 3.32 → 3.38 같은 다른 버전과, 두 번의 `targetSdk` 변화에 걸친 업그레이드(예: 3.24 → 3.35)는 받지 않습니다.
 - 주제: Android 시스템 바와 edge-to-edge (`targetSdk`, opt-out 스타일, `SystemUiMode`, `SafeArea`·`AppBar`, 시스템 바 색상)
-- 입력: `--input`으로 넘긴 디렉터리. 그 아래의 `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, Dart 파일을 읽습니다. 프로젝트 전체가 아니라 일부만 담은 디렉터리여도 되며, 빠진 입력이 필요한 항목은 `needs check`가 됩니다.
-- 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `needs check`로 따로 알립니다. 3.32 → 3.35와 3.32 → 3.50 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest가 있는데 테마를 찾지 못하면 opt-out 항목을 `needs check`로 판단하고, manifest가 없으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 읽은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. `styles.xml`도 같습니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `needs check`로 판단합니다.
+- `--input`에는 Flutter 앱의 루트나 검사할 파일 일부를 담은 디렉터리를 지정하세요.
+  앱 모듈의 `build.gradle(.kts)`, 소스 세트의 manifest, `res/values*` 아래 모든 XML 파일의 스타일을 읽습니다.
+  `lib/`가 있으면 그 안의 Dart 코드를 읽고 테스트, 예제, 빌드 디렉터리는 건너뜁니다.
+  파일 일부만 검사할 때는 Gradle 스크립트, manifest, Dart 파일을 지정한 디렉터리의 루트에 두고, 한정자가 있는 스타일은 `res/values*`에 두세요.
+  필요한 입력이 빠졌거나 빌드 변형에 따라 `targetSdk`가 달라질 수 있으면 `needs check`로 표시할 수 있습니다.
+- `SafeArea` 위젯이나 `SystemUiMode.edgeToEdge` 호출을 찾으면 관련 위치를 표시합니다.
+  적용 범위를 판단할 수 없으면 보고서에서 화면별 확인을 안내합니다.
+- 판단하는 테마: `AndroidManifest.xml`에서 FlutterActivity의 `NormalTheme` meta-data가 가리키는 스타일을 판단합니다. meta-data가 없으면 activity의 `android:theme`(없으면 application의 테마)를 판단합니다. 실행 화면 테마(`LaunchTheme`)의 opt-out 여부가 이 스타일과 다르면(다크 모드 같은 다른 기기 설정에서만 다른 경우 포함) `needs check`로 따로 알립니다. 3.32 → 3.35와 3.32 → 3.50 구간에서는 업그레이드 후 두 스타일의 opt-out이 모두 무시되므로, 실행 화면 테마에만 opt-out이 있어 실행 화면이 바뀌는 경우만 알립니다. manifest가 있는데 테마를 찾지 못하면 opt-out 항목을 `needs check`로 판단하고, manifest가 없으면 템플릿 기본값인 `NormalTheme`을 판단합니다. manifest가 여러 개이면 기본 소스 세트인 `src/main`의 manifest로 판단합니다(`src/main`이 없으면 먼저 읽은 manifest). 빌드 유형별 manifest(예: `src/debug`)가 다른 테마나 병합 지시(`tools:node` 등)를 담고 있으면 리포트에 메모로 알립니다. opt-out은 `src/main`(소스 세트가 없는 경로 포함)의 스타일로 판단하고, 빌드 유형별 소스 세트의 스타일이 같은 이름의 main 스타일과 opt-out 항목이나 부모 스타일이 다르면 메모로 알립니다. NormalTheme meta-data가 있는 activity가 여럿이면 실행(LAUNCHER) activity를 판단하고, 실행 activity를 정할 수 없으면 opt-out 항목을 `needs check`로 판단합니다.
 - 제외: GitHub 연동, 코드 자동 수정, 위 구간 밖의 업그레이드
 
 ### 목표 버전 문서의 근거
@@ -113,7 +131,7 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/a
 <!-- fma-example:start -->
 
 ```log
-flutter_migration_audit 0.1.0: Android system bars and edge-to-edge
+flutter_migration_audit 0.1.1: Android system bars and edge-to-edge
 Flutter 3.24.5 → 3.27.1
 App: samples/player_default
 Inputs: android/app/build.gradle, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/values/styles.xml, android/app/src/main/res/values-night/styles.xml, lib/player_screen.dart

@@ -1,4 +1,4 @@
-flutter_migration_audit 0.1.0: CocoaPods to Swift Package Manager
+flutter_migration_audit 0.1.1: CocoaPods to Swift Package Manager
 App: <app>
 Rules verified against Flutter 3.50.0
 

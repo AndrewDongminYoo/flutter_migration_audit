@@ -1,6 +1,6 @@
 {
   "tool": "flutter_migration_audit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "audit": "edge-to-edge",
   "from": "3.24.5",
   "to": "3.27.1",

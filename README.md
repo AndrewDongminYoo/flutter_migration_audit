@@ -18,6 +18,12 @@ The tool needs Dart 3.5 or later, which comes with Flutter.
 dart pub global activate flutter_migration_audit
 ```
 
+If your shell cannot find `flutter_migration_audit`, run the command through Dart.
+
+```sh
+dart pub global run flutter_migration_audit --help
+```
+
 To run the code of a checkout of this repository instead, run `dart pub global activate --source path .` in the checkout.
 
 ## Usage
@@ -49,7 +55,11 @@ The reports and the help are in English.
 Flutter's guide says only that manual `Podfile` changes "must be manually removed"; this tool says where each one goes, what to do, and how to check that it worked.
 It only reads files and never changes the app.
 
-What it checks:
+Pass the Flutter app root with its platform directories and Xcode projects.
+If a Podfile has no corresponding Xcode project, `spm` reports `needs check` and skips that platform's audit.
+Check each platform's status before drawing conclusions from the summary counts.
+
+The four plugin-specific checks below require version 0.1.1 or later.
 
 - Every line of `ios/Podfile` and `macos/Podfile` that no Flutter Podfile template has. The tool ships every distinct template from the first release tag (`v0.1.0`) to Flutter 3.50.1 and compares your `Podfile` with the closest one, because Flutter never rewrites an existing `Podfile` on upgrade.
 - `platform :ios` / `platform :osx` against the app target's Minimum Deployments, flavor build configuration maps, `use_modular_headers!`, pod deployment target floors, preprocessor macros, `xcodeproj` scripts, and pods that an app extension target gets only from CocoaPods.
@@ -60,7 +70,8 @@ What it checks:
 - The `$FirebaseAnalyticsWithoutAdIdSupport` global that builds [`firebase_analytics`](https://pub.dev/packages/firebase_analytics) without the advertising ID. Under Swift Package Manager its `Package.swift` makes this choice from the `FIREBASE_ANALYTICS_WITHOUT_ADID` environment variable instead. For `firebase_analytics` 12.4.3 to 13.1.0 from pub.dev, the tool tells you to set that variable for every build.
 - The `$AppsFlyerStrictMode` and `$AppsFlyerPurchaseConnector` globals in `ios/Podfile`. For [`appsflyer_sdk`](https://pub.dev/packages/appsflyer_sdk) from pub.dev, the tool reports that Swift Package Manager drops Strict mode in 7.0.2+2 and 7.0.4, and Purchase Connector in 6.18.1, 7.0.2, 7.0.2+1, 7.0.2+2, and 7.0.4. To keep an enabled feature in those releases, keep CocoaPods for the app. Stable releases through 6.18.0 still use CocoaPods for this plugin because they have no iOS `Package.swift`.
 
-Every finding has a verdict (`affected`, `needs check`, `not affected`), the file and lines, an action and a check where the tool has a source for them, and the exact quoted sentence with a link pinned to a commit.
+Each finding gives a verdict (`affected`, `needs check`, `not affected`) and an input location.
+The report gives actions, checks, and quoted sources where available, including commit links for sources that can be pinned.
 When no source supports an action, the verdict is `needs check` and the tool says what to find out instead.
 Whether each plugin supports Swift Package Manager is not checked; [`flutter_spm_doctor`](https://pub.dev/packages/flutter_spm_doctor) does that.
 
@@ -69,7 +80,8 @@ flutter_migration_audit spm --input path/to/app
 flutter_migration_audit spm --input path/to/app --json
 ```
 
-Rules are verified against Flutter 3.50.0. See [docs/spm-check.md](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/spm-check.md) for the builds that confirm each action.
+The Flutter integration rules use Flutter 3.50.0 sources, and the plugin rules use the plugin versions listed above.
+The [SwiftPM build checks](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/docs/spm-check.md) describe the migration actions exercised in actual builds.
 
 ## Android system bars and edge-to-edge (`edge-to-edge`)
 
@@ -93,12 +105,19 @@ flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/a
 
 - Upgrade ranges: Flutter 3.24.x → 3.27.x (default `targetSdk` 34 → 35, Android 15), and 3.32.x → 3.35.x or 3.32.x → 3.50.x (35 → 36, Android 16). `--from` and `--to` must be in exactly these minor releases. Other versions, such as 3.24 → 3.29 or 3.32 → 3.38, and an upgrade across both `targetSdk` changes (for example 3.24 → 3.35) are not accepted.
 - Topic: Android system bars and edge-to-edge (`targetSdk`, the opt-out style, `SystemUiMode`, `SafeArea` and `AppBar`, system bar colors).
-- Input: the directory given with `--input`. The tool reads the `android/app/build.gradle(.kts)`, `AndroidManifest.xml`, `res/values*/styles.xml`, and Dart files below it. A directory with only part of the project is enough; a missing input makes the items that need it `needs check`.
+- With `--input`, pass the Flutter app root or a directory of snippets.
+  The tool reads the app module's `build.gradle(.kts)`, source-set manifests, styles from any XML file in `res/values*`, and Dart code under `lib/` when present.
+  It skips test, example, and build directories.
+  For a directory of snippets, place the Gradle script, manifest, or Dart file at the root and keep any qualified styles under `res/values*`.
+  Missing inputs or a `targetSdk` that depends on the build variant can lead to `needs check`.
+- A `SafeArea` widget or `SystemUiMode.edgeToEdge` call is a clue for checking a screen.
+  The report asks for a screen-by-screen check when the effect of those clues is uncertain.
 - The theme it judges: the style that the `NormalTheme` meta-data of the FlutterActivity in `AndroidManifest.xml` points to. Without that meta-data, the activity's `android:theme` (or, without that, the application's theme).
   - When the opt-out of the launch theme (`LaunchTheme`) differs from that style, including a difference only in another device setting such as dark mode, the tool reports it separately as `needs check`. In the 3.32 → 3.35 and 3.32 → 3.50 ranges the opt-out of both styles is ignored after the upgrade, so the tool reports only the case where only the launch theme has the opt-out and the launch screen changes.
   - When a manifest is given but no theme is found, the opt-out item gets `needs check`. Without a manifest, the tool judges `NormalTheme`, the template default.
   - With several manifests, the tool judges the one in the default source set `src/main` (without `src/main`, the first manifest that the tool reads). A build-type manifest (for example `src/debug`) with another theme or merge instructions (`tools:node` and others) is reported as a note.
-  - `styles.xml` works the same way. The opt-out is judged from the styles in `src/main` (including paths without a source set). A style in a build-type source set whose opt-out item or parent differs from the `src/main` style of the same name is reported as a note.
+  - The opt-out is judged from the styles in `src/main` and in resource paths without a source set.
+    A style in a build-type source set whose opt-out item or parent differs from the `src/main` style of the same name is reported as a note.
   - When several activities have the `NormalTheme` meta-data, the tool judges the launcher (`LAUNCHER`) activity. When it cannot tell which activity is the launcher, the opt-out item gets `needs check`.
 - Out of scope: GitHub integration, automatic code changes, and upgrades outside the ranges above.
 
@@ -130,7 +149,7 @@ This is the output of `flutter_migration_audit edge-to-edge --from 3.24.5 --to 3
 <!-- fma-example:start -->
 
 ```log
-flutter_migration_audit 0.1.0: Android system bars and edge-to-edge
+flutter_migration_audit 0.1.1: Android system bars and edge-to-edge
 Flutter 3.24.5 → 3.27.1
 App: samples/player_default
 Inputs: android/app/build.gradle, android/app/src/main/AndroidManifest.xml, android/app/src/main/res/values/styles.xml, android/app/src/main/res/values-night/styles.xml, lib/player_screen.dart
