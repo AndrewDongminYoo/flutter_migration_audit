@@ -60,10 +60,16 @@ String _dirName(ApplePlatform p) => p == ApplePlatform.ios ? 'ios' : 'macos';
 PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
   final dir = _dirName(platform);
   final platformDir = Directory('${appDir.path}/$dir');
+  final podfile = File('${platformDir.path}/Podfile');
+  final hasPodfile = podfile.existsSync();
   // Flutter uses the `.xcodeproj` in the platform directory, whatever its name.
   final names = xcodeProjectNames(platformDir);
   if (names.isEmpty) {
-    return PlatformAudit(platform: platform, stage: MigrationStage.noXcodeProject, findings: const []);
+    return PlatformAudit(
+      platform: platform,
+      stage: MigrationStage.noXcodeProject,
+      findings: [if (hasPodfile) _missingProjectFinding(dir)],
+    );
   }
   if (names.length > 1) {
     return PlatformAudit(
@@ -82,12 +88,11 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
     hasRunnerTarget: project.hasRunnerTarget,
     appTargetName: project.appTargetName,
   );
-  final podfile = File('${platformDir.path}/Podfile');
   // Without the app target that Flutter's migration looks for, the tool cannot
   // tell which target is the app, so whether integration started is not known.
   final noRunnerTarget = project.hasRunnerTarget == false;
   final anyMigrated = project.schemes.any((s) => s.buildsRunner && s.migrated);
-  final stage = !podfile.existsSync()
+  final stage = !hasPodfile
       ? MigrationStage.noPodfile
       : noRunnerTarget
           ? MigrationStage.podfileAndUnknownIntegration
@@ -97,7 +102,7 @@ PlatformAudit _auditPlatform(Directory appDir, ApplePlatform platform) {
 
   final findings = <Finding>[];
   TemplateMatch? match;
-  if (podfile.existsSync()) {
+  if (hasPodfile) {
     match = matchTemplate(readPodfile(podfile.readAsStringSync()), platform, appTarget: project.appTargetName);
     findings
       ..add(_pluginsFinding('$dir/Podfile'))
@@ -135,6 +140,17 @@ Finding _pluginsFinding(String file) => Finding(
           'check plugins; `flutter_spm_doctor` (pub.dev) checks them from pubspec.lock.',
       verification: 'Every plugin in pubspec.lock that has iOS or macOS code has a Package.swift.',
       sources: const ['cocoapods-fallback', 'all-plugins-support-spm'],
+    );
+
+Finding _missingProjectFinding(String dir) => Finding(
+      rule: 'xcode-project-missing',
+      file: '$dir/Podfile',
+      verdict: Verdict.needsCheck,
+      title: 'Podfile present but no Xcode project in $dir',
+      detail: 'The SwiftPM audit needs the Xcode project to check this platform. '
+          'Point --input at the full Flutter app root.',
+      verification: "Check that $dir contains the app's .xcodeproj.",
+      sources: const ['host-app-project-name'],
     );
 
 Finding _severalProjectsFinding(String dir, List<String> names) => Finding(

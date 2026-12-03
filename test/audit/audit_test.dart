@@ -985,7 +985,22 @@ void main() {
   });
 
   test('an app without Xcode projects gives no findings', () {
-    expect(audit(app.dir).platforms.map((p) => p.stage), everyElement(MigrationStage.noXcodeProject));
+    final platforms = audit(app.dir).platforms;
+    expect(platforms.map((p) => p.stage), everyElement(MigrationStage.noXcodeProject));
+    expect(platforms.map((p) => p.findings), everyElement(isEmpty));
+  });
+
+  test('a Podfile without an Xcode project needs a check', () {
+    app.write('ios/Podfile', template);
+
+    final result = ios();
+    expect(result.stage, MigrationStage.noXcodeProject);
+    final finding = result.findings.single;
+    expect(finding.rule, 'xcode-project-missing');
+    expect(finding.file, 'ios/Podfile');
+    expect(finding.verdict, Verdict.needsCheck);
+    expect(finding.detail, contains('full Flutter app root'));
+    expect(finding.action, isNull);
   });
 
   test('every source id that a finding cites exists', () {

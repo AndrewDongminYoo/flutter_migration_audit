@@ -218,14 +218,16 @@ void main() {
       final f = finding(['PERMISSION_MICROPHONE=1']);
       expect(f.verdict, Verdict.affected);
       expect(f.action, contains('NSMicrophoneUsageDescription'));
-      expect(f.action, contains('rm -rf ~/Library/Developer/Xcode/DerivedData'));
+      expect(f.action, contains("only this project's DerivedData"));
+      expect(f.action, contains('Package.swift is evaluated again'));
+      expect(f.action, isNot(contains('rm -rf')));
       expect(f.sources, contains('permission-handler-reevaluate'));
     });
 
-    test('the step that clears DerivedData appears once for several actions', () {
+    test('the project-scoped cache step appears once for several actions', () {
       verifiedApp();
       final f = finding(['PERMISSION_MICROPHONE=1', 'PERMISSION_NOTIFICATIONS=0']);
-      expect('DerivedData'.allMatches(f.action!), hasLength(1));
+      expect("only this project's DerivedData".allMatches(f.action!), hasLength(1));
     });
 
     test('a macro with different values in the group needs a check per build configuration', () {

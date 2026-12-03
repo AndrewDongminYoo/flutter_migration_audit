@@ -1,9 +1,8 @@
 # Build check of the SwiftPM migration actions
 
-This page records the builds that confirm the actions of `flutter_migration_audit`.
+This page records the builds that verify the SwiftPM migration actions exercised by the three fixtures below.
 Each fixture app starts with CocoaPods, gets hand edits in its `Podfile`, and is migrated by following the tool's report and Flutter's guide to removing CocoaPods.
-The rule passes when every build after the migration succeeds.
-Checked on 2026-11-29.
+The fixture builds ran on 2026-11-29.
 
 ## Environment
 
@@ -105,3 +104,5 @@ Report after the steps: 0 affected, 0 needs check.
 - Which Swift package provides a pod: the developer picks it from the pod's documentation; the fixture used Alamofire, which ships both.
 - Other generators' templates, other Flutter and Xcode versions, real devices, and archive or release builds.
 - Plugin Swift Package Manager support beyond one plugin.
+- The later rules for `permission_handler_apple`, `geolocator_apple`, `firebase_analytics`, and `appsflyer_sdk`.
+  These rules were checked against the plugin sources for the versions they cover.
