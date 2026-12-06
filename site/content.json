@@ -152,6 +152,10 @@
       ],
       ["--json", "Emit structured JSON instead of plain text."],
       [
+        "--[no-]color",
+        "Colorize text output (enabled automatically on a terminal unless NO_COLOR is set)."
+      ],
+      [
         "--from, --to",
         "Required for edge-to-edge. Current and target Flutter versions."
       ],
@@ -384,6 +388,10 @@
         "점검할 Flutter 앱 디렉터리입니다. 기본값은 현재 디렉터리입니다."
       ],
       ["--json", "텍스트 대신 구조화된 JSON으로 보고서를 출력합니다."],
+      [
+        "--[no-]color",
+        "텍스트 보고서에 터미널 색상을 적용합니다(NO_COLOR가 비어 있는 터미널에서 자동 활성화)."
+      ],
       [
         "--from, --to",
         "edge-to-edge 전용 필수 옵션으로, 현재 버전과 목표 버전을 지정합니다."

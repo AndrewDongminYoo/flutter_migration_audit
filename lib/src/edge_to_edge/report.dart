@@ -6,6 +6,7 @@ library;
 import 'dart:convert';
 
 import '../audit/finding.dart';
+import '../report/ansi.dart';
 import '../version.dart';
 import 'doc_evidence.dart';
 import 'rules.dart';
@@ -37,41 +38,43 @@ String sourceLabel(DocEvidence e) {
 String _where(DocEvidence e) => e.heading.isEmpty ? e.title : '${e.title} › ${e.heading}';
 
 /// The English text report.
-String toText(EdgeToEdgeReport report, {required String appDir}) {
+String toText(EdgeToEdgeReport report, {required String appDir, bool color = false}) {
+  final style = color ? AnsiStyle.colored : AnsiStyle.plain;
   final c = _counts(report);
   final out = StringBuffer()
-    ..writeln('flutter_migration_audit $packageVersion: Android system bars and edge-to-edge')
+    ..writeln(style.bold('flutter_migration_audit $packageVersion: Android system bars and edge-to-edge'))
     ..writeln('Flutter ${report.current} → ${report.target}')
     ..writeln('App: $appDir')
     ..writeln('Inputs: ${report.files.isEmpty ? '(none)' : report.files.join(', ')}')
     ..writeln()
-    ..writeln('Summary: ${c[Verdict.affected]} affected, ${c[Verdict.needsCheck]} needs check, '
-        '${c[Verdict.notAffected]} not affected');
+    ..writeln(style.summaryLine(c));
   for (final f in _sorted(report.findings)) {
     out
       ..writeln()
-      ..writeln('[${f.verdict.label}] ${f.title}')
+      ..writeln('${style.verdictBadge(f.verdict)} ${style.bold(f.title)}')
       ..writeln('  ${f.reason}');
     if (f.clues.isNotEmpty) {
-      out.writeln('  App clues:');
+      out.writeln('  ${style.bold('App clues:')}');
       for (final clue in f.clues) {
-        out.writeln('    ${clue.render()}');
+        out.writeln('    ${style.cyan(clue.render())}');
       }
     }
     if (f.evidence.isNotEmpty) {
-      out.writeln('  Doc evidence:');
+      out.writeln('  ${style.bold('Doc evidence:')}');
       for (final e in f.evidence) {
         out
           ..writeln('    "${e.quote}"')
-          ..writeln('      ${_where(e)} · ${sourceLabel(e)}')
-          ..writeln('      Live: ${e.url}')
-          ..writeln('      Pinned: ${e.pinned}');
+          ..writeln(style.dim('      ${_where(e)} · ${sourceLabel(e)}'))
+          ..writeln(style.dim('      Live: ${e.url}'))
+          ..writeln(style.dim('      Pinned: ${e.pinned}'));
       }
     }
-    if (f.missingEvidence.isNotEmpty) out.writeln('  Missing evidence: ${f.missingEvidence.join(', ')}');
-    if (f.check != null) out.writeln('  Check: ${f.check}');
+    if (f.missingEvidence.isNotEmpty) {
+      out.writeln('  ${style.bold('Missing evidence:')} ${f.missingEvidence.join(', ')}');
+    }
+    if (f.check != null) out.writeln('  ${style.bold('Check:')} ${f.check}');
     if (f.tests.isNotEmpty) {
-      out.writeln('  Device tests:');
+      out.writeln('  ${style.bold('Device tests:')}');
       for (final t in f.tests) {
         out.writeln('    - $t');
       }
@@ -80,7 +83,7 @@ String toText(EdgeToEdgeReport report, {required String appDir}) {
   if (report.notes.isNotEmpty) {
     out.writeln();
     for (final note in report.notes) {
-      out.writeln('Note: $note');
+      out.writeln('${style.yellowBold('Note:')} $note');
     }
   }
   return out.toString();

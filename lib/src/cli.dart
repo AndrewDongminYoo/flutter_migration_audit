@@ -7,6 +7,7 @@ import 'edge_to_edge/report.dart' as edge_report;
 import 'edge_to_edge/rules.dart' as edge;
 import 'edge_to_edge/signals.dart';
 import 'edge_to_edge/versions.dart';
+import 'report/ansi.dart';
 import 'report/report.dart' as spm_report;
 import 'version.dart';
 
@@ -48,13 +49,24 @@ void _addCommon(ArgParser parser) {
   parser
     ..addOption('input', abbr: 'i', defaultsTo: '.', help: 'The Flutter app directory.')
     ..addFlag('json', negatable: false, help: 'Print the report as JSON.')
+    ..addFlag(
+      'color',
+      defaultsTo: null,
+      help: 'Colorize text output (auto on a terminal unless NO_COLOR is set).',
+    )
     ..addFlag('help', abbr: 'h', negatable: false, help: 'Print this usage information.');
 }
 
 /// Runs the command line and returns the process exit code: 0 when a report
 /// was printed (whatever its verdicts), 64 for bad arguments, 66 when the app
 /// directory does not exist.
-Future<int> runCli(List<String> arguments, IOSink out, IOSink err) async {
+Future<int> runCli(
+  List<String> arguments,
+  IOSink out,
+  IOSink err, {
+  bool? supportsAnsi,
+  Map<String, String>? environment,
+}) async {
   final spmParser = ArgParser();
   _addCommon(spmParser);
   final edgeParser = ArgParser()
@@ -114,11 +126,16 @@ Future<int> runCli(List<String> arguments, IOSink out, IOSink err) async {
 
   final input = command.option('input')!;
   final json = command.flag('json');
+  final color = resolveColor(
+    colorFlag: command.wasParsed('color') ? command.flag('color') : null,
+    supportsAnsi: supportsAnsi ?? (out is Stdout && out.supportsAnsiEscapes),
+    environment: environment ?? Platform.environment,
+  );
   if (name == _spm) {
     final dir = Directory(input);
     if (!dir.existsSync()) return _noDirectory(input, err);
     final report = spm.audit(dir);
-    out.write(json ? spm_report.toJson(report) : spm_report.toText(report));
+    out.write(json ? spm_report.toJson(report) : spm_report.toText(report, color: color));
     return 0;
   }
 
@@ -137,7 +154,9 @@ Future<int> runCli(List<String> arguments, IOSink out, IOSink err) async {
   }
   if (!Directory(input).existsSync()) return _noDirectory(input, err);
   final report = edge.audit(from, to, discover(input));
-  out.write(json ? edge_report.toJson(report, appDir: input) : edge_report.toText(report, appDir: input));
+  out.write(
+    json ? edge_report.toJson(report, appDir: input) : edge_report.toText(report, appDir: input, color: color),
+  );
   return 0;
 }
 
