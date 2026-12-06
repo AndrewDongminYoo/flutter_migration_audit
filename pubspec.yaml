@@ -2,7 +2,7 @@ name: flutter_migration_audit
 description: >-
   Read-only audit of a Flutter app's native files: what each Podfile hand edit needs for Swift Package Manager,
   and what a Flutter upgrade changes for Android edge-to-edge.
-version: 0.1.1
+version: 0.1.2
 repository: https://github.com/AndrewDongminYoo/flutter_migration_audit
 topics:
   - android

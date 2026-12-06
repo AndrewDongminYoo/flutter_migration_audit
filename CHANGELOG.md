@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+
+- CLI: adds ANSI color output for text reports (`--[no-]color`), enabled automatically on terminals unless `NO_COLOR` is set. `--json` output and non-TTY streams stay plain.
+- Docs: publishes a bilingual usage guide and interactive `edge-to-edge` command builder on GitHub Pages, linked from both READMEs.
+
 ## 0.1.1
 
 - `edge-to-edge`: reads Android inputs from the app module and Dart code from `lib/` when present, ignoring nested example apps, tests, and build output.
