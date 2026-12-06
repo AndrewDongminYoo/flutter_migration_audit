@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="{{locale}}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}} | flutter_migration_audit</title>
+    <meta name="description" content="{{description}}" />
+    <meta
+      name="theme-color"
+      content="#f6f8fb"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#0c131d"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="canonical" href="{{canonical}}" />
+    <link rel="alternate" hreflang="en" href="{{origin}}en/" />
+    <link rel="alternate" hreflang="ko" href="{{origin}}ko/" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap"
+      rel="stylesheet"
+    />
+    <script src="../site.js" defer></script>
+  </head>
+  <body
+    data-copy="{{copy}}"
+    data-copied="{{copied}}"
+    data-copy-failed="{{copyFailed}}"
+  >
+    <a class="skip-link" href="#main">{{skip}}</a>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="./" aria-label="flutter_migration_audit"
+          ><span class="brand-mark" aria-hidden="true">fma<span>.</span></span
+          ><span class="brand-name">flutter_migration_audit</span></a
+        >
+        <nav aria-label="Primary">
+          <a href="#builder">{{navBuilder}}</a>
+          <a href="#cases">{{navCases}}</a>
+          <a href="#reference">{{navReference}}</a>
+          <a href="#evidence">{{navEvidence}}</a>
+          <a href="#scope">{{navScope}}</a>
+        </nav>
+        <a
+          class="language"
+          href="../{{otherLocale}}/"
+          lang="{{otherLocale}}"
+          hreflang="{{otherLocale}}"
+          >{{otherLanguage}} ↗</a
+        >
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <p class="eyebrow">{{eyebrow}}</p>
+          <h1>{{headline}}</h1>
+          <p class="intro">{{intro}}</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#cases">{{cta}}</a>
+            <a class="button button-ghost" href="#reference"
+              >{{ctaSecondary}}</a
+            >
+          </div>
+        </div>
+        <figure class="cli-preview" aria-label="{{heroPreviewMeta}}">
+          <figcaption>
+            <span class="preview-cmd" lang="en">{{heroPreviewTitle}}</span>
+            <span class="preview-meta">{{heroPreviewMeta}}</span>
+          </figcaption>
+          <pre tabindex="0" lang="en">{{heroPreviewCode}}</pre>
+        </figure>
+      </section>
+
+      <div class="install-strip">
+        <div class="wrap install-inner">
+          <span class="install-label">{{installLabel}}</span>
+          <div class="command">
+            <code lang="en"
+              >dart pub global activate flutter_migration_audit</code
+            >
+            <button type="button" class="copy-button" hidden>{{copy}}</button>
+          </div>
+        </div>
+      </div>
+
+      <section
+        id="builder"
+        class="section section-tinted"
+        data-range-15="{{builderRange15}}"
+        data-range-16="{{builderRange16}}"
+        data-error-format="{{builderErrorFormat}}"
+        data-error-range="{{builderErrorRange}}"
+      >
+        <div class="wrap">
+          <div class="section-heading">
+            <h2>{{builderTitle}}</h2>
+            <p>{{builderIntro}}</p>
+          </div>
+          <div class="builder-card">
+            <div class="builder-presets" aria-label="{{builderPresetsLabel}}">
+              <span class="builder-presets-label">{{builderPresetsLabel}}</span>
+              <div class="preset-group">
+                <button
+                  type="button"
+                  class="preset-button"
+                  data-preset-from="3.24.5"
+                  data-preset-to="3.27.1"
+                  aria-pressed="true"
+                >
+                  3.24.5 → 3.27.1
+                </button>
+                <button
+                  type="button"
+                  class="preset-button"
+                  data-preset-from="3.32.5"
+                  data-preset-to="3.35.1"
+                  aria-pressed="false"
+                >
+                  3.32.5 → 3.35.1
+                </button>
+                <button
+                  type="button"
+                  class="preset-button"
+                  data-preset-from="3.32.5"
+                  data-preset-to="3.50.1"
+                  aria-pressed="false"
+                >
+                  3.32.5 → 3.50.1
+                </button>
+              </div>
+            </div>
+
+            <div class="builder-fields">
+              <div class="field">
+                <label for="builder-from">{{builderFromLabel}}</label>
+                <input
+                  id="builder-from"
+                  type="text"
+                  value="3.24.5"
+                  list="builder-from-list"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <datalist id="builder-from-list">
+                  <option value="3.24.5"></option>
+                  <option value="3.24.0"></option>
+                  <option value="3.32.5"></option>
+                  <option value="3.32.0"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="builder-to">{{builderToLabel}}</label>
+                <input
+                  id="builder-to"
+                  type="text"
+                  value="3.27.1"
+                  list="builder-to-list"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <datalist id="builder-to-list">
+                  <option value="3.27.1"></option>
+                  <option value="3.27.4"></option>
+                  <option value="3.35.1"></option>
+                  <option value="3.50.1"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="builder-input">{{builderInputLabel}}</label>
+                <input
+                  id="builder-input"
+                  type="text"
+                  value=""
+                  placeholder="{{builderInputPlaceholder}}"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+
+            <div class="builder-options">
+              <label class="checkbox-label" for="builder-json">
+                <input id="builder-json" type="checkbox" />
+                <span>{{builderJsonLabel}}</span>
+              </label>
+            </div>
+
+            <div class="builder-result" data-state="ok">
+              <div class="builder-status-row">
+                <span class="builder-badge" id="builder-status" role="status"
+                  >{{builderRange15}}</span
+                >
+                <a
+                  class="builder-case-link"
+                  id="builder-case-link"
+                  href="#android15"
+                  >{{builderCaseLink}} ↓</a
+                >
+              </div>
+              <div class="command-block builder-command-block">
+                <span class="command-label">{{builderOutputLabel}}</span>
+                <div class="command">
+                  <code id="builder-command" lang="en"
+                    >flutter_migration_audit edge-to-edge --from 3.24.5 --to
+                    3.27.1</code
+                  >
+                  <button
+                    type="button"
+                    class="copy-button"
+                    id="builder-copy"
+                    hidden
+                  >
+                    {{copy}}
+                  </button>
+                </div>
+              </div>
+              <p class="builder-error" id="builder-error" hidden></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="cases" class="section wrap">
+        <div class="section-heading">
+          <h2>{{casesTitle}}</h2>
+          <p>{{casesIntro}}</p>
+        </div>
+        <div class="case-layout">
+          <nav class="case-picker" aria-label="{{caseNav}}">{{caseLinks}}</nav>
+          <div class="case-content">{{casePanels}}</div>
+        </div>
+      </section>
+
+      <section id="reference" class="section section-tinted">
+        <div class="wrap">
+          <div class="section-heading">
+            <h2>{{referenceTitle}}</h2>
+            <p>{{referenceIntro}}</p>
+          </div>
+          <div class="ref-grid">
+            <div class="ref-column">
+              <div class="ref-group">
+                <h3>{{commandsHeading}}</h3>
+                <dl class="ref-list">{{commandsList}}</dl>
+              </div>
+              <div class="ref-group">
+                <h3>{{exitCodesHeading}}</h3>
+                <dl class="ref-list ref-codes">{{exitCodesList}}</dl>
+              </div>
+            </div>
+            <div class="ref-column">
+              <div class="ref-group">
+                <h3>{{optionsHeading}}</h3>
+                <dl class="ref-list">{{optionsList}}</dl>
+              </div>
+              <div class="ref-group ref-fallback">
+                <h3>{{fallbackHeading}}</h3>
+                <p>{{fallbackBody}}</p>
+                <div class="command-stack">
+                  <div class="command command-surface">
+                    <code lang="en">{{fallbackCommand}}</code>
+                    <button type="button" class="copy-button" hidden>
+                      {{copy}}
+                    </button>
+                  </div>
+                  <div class="command command-surface">
+                    <code lang="en">{{localSourceCommand}}</code>
+                    <button type="button" class="copy-button" hidden>
+                      {{copy}}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="evidence" class="section wrap">
+        <div class="section-heading">
+          <h2>{{evidenceTitle}}</h2>
+          <p>{{evidenceIntro}}</p>
+        </div>
+        <ol class="workflow-steps">
+          {{steps}}
+        </ol>
+        <div class="pinned-callout">
+          <h3>{{pinnedHeading}}</h3>
+          <p>{{pinnedBody}}</p>
+          <p class="pinned-exception">{{pinnedException}}</p>
+        </div>
+      </section>
+
+      <section id="scope" class="section section-tinted">
+        <div class="wrap">
+          <div class="section-heading">
+            <h2>{{scopeTitle}}</h2>
+            <p>{{scopeIntro}}</p>
+          </div>
+          <div class="scope-layout">
+            <dl class="verdict-list">{{verdicts}}</dl>
+            <div class="scope-details-wrap">
+              <dl class="scope-details">{{scopeDetails}}</dl>
+              <a class="source-link" href="{{qualifiersDoc}}"
+                >{{qualifiersLink}}</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <div class="footer-top">
+          <h2>{{footerTitle}}</h2>
+          <a class="footer-readme" href="{{readme}}">{{footerLink}}</a>
+        </div>
+        <div class="footer-bottom">
+          <p>{{footerNote}}</p>
+          <div class="footer-links">
+            <a href="https://pub.dev/packages/flutter_migration_audit"
+              >pub.dev ↗</a
+            >
+            <a
+              href="https://github.com/AndrewDongminYoo/flutter_migration_audit"
+              >GitHub ↗</a
+            >
+          </div>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

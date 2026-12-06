@@ -1,0 +1,468 @@
+{
+  "en": {
+    "title": "Know what changes before you migrate",
+    "description": "Read-only Dart CLI for Flutter migrations. Audit iOS and macOS Podfile hand edits for Swift Package Manager and Android system bar changes with version-pinned docs evidence.",
+    "skip": "Skip to content",
+    "navBuilder": "Command builder",
+    "navCases": "Cases",
+    "navReference": "CLI reference",
+    "navEvidence": "How it works",
+    "navScope": "Scope",
+    "otherLanguage": "한국어",
+    "eyebrow": "Read-only Dart CLI for Flutter migrations",
+    "headline": "Know what changes before you migrate.",
+    "intro": "Flutter upgrades move forward while native files stay behind. Audit Podfile edits and Android system bars before the next build.",
+    "cta": "Explore migration cases",
+    "ctaSecondary": "CLI reference",
+    "heroPreviewTitle": "flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1",
+    "heroPreviewMeta": "Actual CLI output snippet",
+    "heroPreviewCode": "Summary: 5 affected, 0 needs check, 0 not affected\n\n[affected] edge-to-edge opt-out\n  The style `NormalTheme` and its parents have no opt-out item,\n  so on Android 15 and later devices the app draws edge-to-edge.\n  App clues:\n    android/app/src/main/AndroidManifest.xml:13  @style/NormalTheme\n    android/app/src/main/res/values/styles.xml:6  <style name=\"NormalTheme\">\n  Doc evidence:\n    Flutter 3.27 docs (flutter/website d69db60f99)\n  Device tests:\n    - On an Android 15 (API 35) emulator, check whether the app\n      draws behind the status and navigation bars.",
+    "installLabel": "Install once with Dart 3.5+ (included with Flutter)",
+    "builderTitle": "Build your edge-to-edge command",
+    "builderIntro": "Enter your current and target Flutter versions to check support and generate the exact CLI command.",
+    "builderFromLabel": "Current Flutter version (--from)",
+    "builderToLabel": "Target Flutter version (--to)",
+    "builderInputLabel": "App directory (--input, optional)",
+    "builderInputPlaceholder": "Leave blank for current directory",
+    "builderJsonLabel": "Output JSON (--json)",
+    "builderPresetsLabel": "Supported presets",
+    "builderOutputLabel": "Generated command",
+    "builderCaseLink": "See matching case",
+    "builderRange15": "Supported · targetSdk 34 → 35 (Android 15)",
+    "builderRange16": "Supported · targetSdk 35 → 36 (Android 16)",
+    "builderErrorFormat": "Enter valid Flutter versions like 3.24.5 and 3.27.1.",
+    "builderErrorRange": "Not supported by edge-to-edge (exit code 64). Supported ranges: 3.24.x → 3.27.x, 3.32.x → 3.35.x, 3.32.x → 3.50.x.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy unavailable. Select and copy the command.",
+    "casesTitle": "Start with your migration",
+    "casesIntro": "Pick a migration to see what the CLI reads, which command to run, and what the recorded output looks like.",
+    "caseNav": "Migration cases",
+    "commandLabel": "Run from your terminal",
+    "reportLabel": "Read the full recorded report",
+    "imageLabel": "Emulator comparison (scroll to inspect)",
+    "imageOpen": "Open full-size image ↗",
+    "sourceLabel": "How these builds were checked ↗",
+    "pluginsHeading": "Plugin-specific SwiftPM checks (v0.1.1+)",
+    "plugins": [
+      {
+        "name": "permission_handler_apple",
+        "versions": "9.6.2 - 9.6.5",
+        "from": "PERMISSION_* macros in ios/Podfile",
+        "to": "Reads Info.plist usage descriptions as Package.swift does, and reports whether each macro stays on or turns off."
+      },
+      {
+        "name": "geolocator_apple",
+        "versions": "2.3.15 - 2.4.4",
+        "from": "BYPASS_PERMISSION_LOCATION_ALWAYS macro",
+        "to": "Requires the BYPASS_PERMISSION_LOCATION_ALWAYS=1 environment variable for every build, including CI."
+      },
+      {
+        "name": "firebase_analytics",
+        "versions": "12.4.3 - 13.1.0",
+        "from": "$FirebaseAnalyticsWithoutAdIdSupport global",
+        "to": "Requires setting FIREBASE_ANALYTICS_WITHOUT_ADID during every build so Package.swift links FirebaseAnalyticsCore."
+      },
+      {
+        "name": "appsflyer_sdk",
+        "versions": "6.18.1, 7.0.2 - 7.0.4",
+        "from": "$AppsFlyerStrictMode / $AppsFlyerPurchaseConnector",
+        "to": "Flags that SwiftPM drops Strict mode (7.0.2+2, 7.0.4) or Purchase Connector (6.18.1, 7.0.2 - 7.0.4); advises keeping CocoaPods if enabled."
+      }
+    ],
+    "cases": [
+      {
+        "id": "spm",
+        "tag": "iOS / macOS",
+        "name": "CocoaPods to SwiftPM",
+        "subtitle": "Keep the intent of your Podfile hand edits.",
+        "title": "Your Podfile holds more than dependencies.",
+        "body": "Flutter's guide says manual Podfile edits must be removed. This command diffs your Podfile against bundled Flutter templates (v0.1.0 to 3.50.1) and explains where each setting goes under Swift Package Manager.",
+        "command": "flutter_migration_audit spm --input path/to/app",
+        "facts": [
+          "Checks deployment targets, flavor configuration maps, use_modular_headers!, preprocessor macros, xcodeproj scripts, and app extension pods.",
+          "Finds flavor schemes missing the \"Run Prepare Flutter Framework Script\" pre-action and leftover Pods/ includes in Flutter/*.xcconfig.",
+          "Evaluates four plugin-specific Podfile configurations within verified pub.dev version ranges."
+        ],
+        "note": "Pass the app root with its Xcode projects. A Podfile without a matching project is reported as needs check and skipped. General plugin SwiftPM compatibility is outside scope and handled by flutter_spm_doctor.",
+        "golden": "flavors.txt",
+        "source": "docs/spm-check.md",
+        "reportLabel": "Read an example report from a test fixture",
+        "sourceLabel": "Read the SwiftPM build verification notes ↗",
+        "showPlugins": true
+      },
+      {
+        "id": "android15",
+        "tag": "Android 15",
+        "name": "Flutter 3.24 to 3.27",
+        "subtitle": "Default targetSdk moves from 34 to 35.",
+        "title": "Same player, different system bar behavior.",
+        "body": "Upgrading from Flutter 3.24 to 3.27 raises default targetSdk from 34 to 35, opting apps into edge-to-edge mode. Compare two samples that differ only in styles.xml.",
+        "command": "flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app",
+        "facts": [
+          "player_default: edge-to-edge opt-out, SystemUiMode calls, and Scaffold layout without SafeArea are reported as affected.",
+          "player_opt_out: the temporary opt-out style applies, so subsequent mode and layout checks are skipped as not applicable.",
+          "On an Android 15 emulator, only player_default draws under the navigation bar (bottom inset 0 to 24 and 48) and loses the status bar scrim."
+        ],
+        "note": "The opt-out attribute was introduced in Android 15. Applying it before upgrading from Flutter 3.24 requires compileSdk 35 or higher.",
+        "golden": "edge_to_edge_player_default_3.24.5-3.27.1.txt",
+        "image": "upgrade-3.24-to-3.27.png",
+        "imageAlt": "Android 15 emulator captures comparing the player before and after upgrading from Flutter 3.24 to 3.27, with and without the opt-out.",
+        "source": "docs/device-check.md"
+      },
+      {
+        "id": "android16",
+        "tag": "Android 16",
+        "name": "Flutter 3.32 to 3.35 / 3.50",
+        "subtitle": "Default targetSdk moves from 35 to 36.",
+        "title": "The temporary opt-out stops applying.",
+        "body": "Upgrading from Flutter 3.32 to 3.35 or 3.50 raises default targetSdk from 35 to 36. Android 16 devices ignore android:windowOptOutEdgeToEdgeEnforcement, reversing which sample changes.",
+        "command": "flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app",
+        "secondaryCommand": "flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/app --json",
+        "facts": [
+          "player_default is already edge-to-edge, so its layout behavior does not change.",
+          "player_opt_out is now affected across modeled resource qualifiers such as values-night on Android 16, and also receives a needs check finding for the Android 16 crash risk notice.",
+          "Flutter 3.50 produces the same sample verdicts using the 3.50 docs revision (which already includes dark-mode and Android 16 crash notices). Emulator checks covered 3.35.1."
+        ],
+        "note": "Docs and devices can diverge. In recorded Android 16 emulator runs, immersiveSticky and manual modes still worked despite the docs notice. The report quotes the pinned docs and asks for device verification.",
+        "golden": "edge_to_edge_player_opt_out_3.32.5-3.35.1.txt",
+        "image": "upgrade-3.32-to-3.35.png",
+        "imageAlt": "Android 16 emulator captures showing the opt-out player drawing edge-to-edge after upgrading from Flutter 3.32 to 3.35.",
+        "source": "docs/device-check.md"
+      }
+    ],
+    "referenceTitle": "CLI reference",
+    "referenceIntro": "Two subcommands, standard flags, and predictable exit codes for local runs and CI pipelines.",
+    "commandsHeading": "Commands",
+    "commands": [
+      [
+        "spm",
+        "Audit iOS and macOS Podfiles, Xcode projects, schemes, and xcconfig files for CocoaPods to SwiftPM migration."
+      ],
+      [
+        "edge-to-edge",
+        "Audit Gradle targetSdk, AndroidManifest themes, res/values* styles, and Dart SystemUiMode / SafeArea usage."
+      ]
+    ],
+    "optionsHeading": "Options",
+    "options": [
+      [
+        "--input, -i",
+        "Flutter app directory to inspect. Defaults to the current directory."
+      ],
+      ["--json", "Emit structured JSON instead of plain text."],
+      [
+        "--from, --to",
+        "Required for edge-to-edge. Current and target Flutter versions."
+      ],
+      ["--help, -h", "Print usage for the CLI or a specific subcommand."],
+      ["--version", "Print the installed package version."]
+    ],
+    "exitCodesHeading": "Exit codes",
+    "exitCodes": [
+      [
+        "0",
+        "Report printed successfully. Also returned when affected findings exist, so scripts should inspect the output or JSON."
+      ],
+      [
+        "64",
+        "Invalid arguments, or an unsupported Flutter version range for edge-to-edge."
+      ],
+      ["66", "The directory passed to --input does not exist."]
+    ],
+    "fallbackHeading": "Running without PATH or from source",
+    "fallbackBody": "If your shell cannot find flutter_migration_audit, run it via Dart. To test a local checkout, activate by path.",
+    "fallbackCommand": "dart pub global run flutter_migration_audit --help",
+    "localSourceCommand": "dart pub global activate --source path .",
+    "evidenceTitle": "How it works, offline and source-backed",
+    "evidenceIntro": "No network calls at runtime. Every recommendation ties back to a file line in your app and a pinned Flutter source or docs revision.",
+    "steps": [
+      [
+        "Activate once",
+        "Install with dart pub global activate. Requires Dart 3.5 or later, bundled with Flutter."
+      ],
+      [
+        "Inspect your app root",
+        "Run spm or edge-to-edge with --input. The tool reads native and Dart files without modifying anything."
+      ],
+      [
+        "Follow actions and verify on device",
+        "Review each finding's file location, quoted docs, and concrete check or emulator test."
+      ]
+    ],
+    "pinnedHeading": "Why version-pinned docs matter",
+    "pinnedBody": "The same Flutter documentation page changes meaning across releases. The 3.27 revision states the opt-out applies to Android SDK 15+, whereas 3.32 and later narrow it to SDK 15 because API 36 ignores it. The package bundles quotes extracted from pinned flutter/website commits and flutter/flutter release tags, so each target version cites its own revision.",
+    "pinnedException": "Two documented omissions (values-night guidance missing in 3.27, and the February 2026 Android 16 crash notice after 3.35) quote a later revision and are explicitly labeled as corrected after the target release. Flutter 3.50 includes both in its own revision.",
+    "scopeTitle": "Verdicts, scope, and limits",
+    "scopeIntro": "When inputs are missing or official docs lack evidence, the audit stops at needs check instead of guessing.",
+    "verdicts": [
+      [
+        "affected",
+        "The migration changes a configuration or runtime behavior. Follow the listed action and verify the result."
+      ],
+      [
+        "not affected",
+        "No migration impact was identified from the files that were read."
+      ],
+      [
+        "needs check",
+        "Inputs or source evidence are incomplete, or manual verification is required. Never treat this as a clean pass."
+      ]
+    ],
+    "scopeDetails": [
+      [
+        "Supported Android ranges",
+        "3.24.x → 3.27.x (targetSdk 34 → 35), 3.32.x → 3.35.x (35 → 36), and 3.32.x → 3.50.x (35 → 36). Ranges crossing other minor versions or spanning both targetSdk jumps are rejected with exit code 64."
+      ],
+      [
+        "Supported SwiftPM scope",
+        "iOS and macOS Podfile hand edits compared against Flutter v0.1.0 to 3.50.1 templates, Xcode build configurations, flavor schemes, Pods xcconfig includes, and four verified plugins."
+      ],
+      [
+        "Android theme and input resolution",
+        "Accepts either a full Flutter app root or a directory of snippets (Gradle, manifest, Dart, and res/values*). Judges the NormalTheme meta-data of the LAUNCHER FlutterActivity first (falling back to activity or application theme), and reports LaunchTheme or build-type manifest differences separately as needs check or notes."
+      ],
+      [
+        "Read-only by design",
+        "CLI output and help text are in English. The tool does not edit code, does not integrate with GitHub, and cannot replace testing affected screens on a real device or emulator."
+      ]
+    ],
+    "qualifiersLink": "How Android resource qualifiers are judged ↗",
+    "footerTitle": "Audit the next upgrade before you build.",
+    "footerLink": "Read the full README ↗",
+    "footerNote": "Open-source, read-only Dart CLI for Flutter developers."
+  },
+  "ko": {
+    "title": "마이그레이션 전에 무엇이 바뀌는지 확인하세요",
+    "description": "Flutter 마이그레이션을 위한 읽기 전용 Dart CLI. Swift Package Manager 전환용 Podfile 수동 수정과 버전 고정 문서 근거 기반 Android 시스템 바 변경을 점검합니다.",
+    "skip": "본문으로 건너뛰기",
+    "navBuilder": "명령어 생성",
+    "navCases": "사용 사례",
+    "navReference": "CLI 레퍼런스",
+    "navEvidence": "동작 방식",
+    "navScope": "지원 범위",
+    "otherLanguage": "English",
+    "eyebrow": "Flutter 마이그레이션용 읽기 전용 Dart CLI",
+    "headline": "무엇이 바뀌는지, 옮기기 전에 확인하세요.",
+    "intro": "Flutter 버전은 올라가도 네이티브 설정 파일은 그대로 남습니다. 다음 빌드 전에 Podfile 수정과 Android 시스템 바 영향을 점검하세요.",
+    "cta": "마이그레이션 사례 보기",
+    "ctaSecondary": "CLI 레퍼런스",
+    "heroPreviewTitle": "flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1",
+    "heroPreviewMeta": "실제 CLI 출력 발췌",
+    "heroPreviewCode": "Summary: 5 affected, 0 needs check, 0 not affected\n\n[affected] edge-to-edge opt-out\n  The style `NormalTheme` and its parents have no opt-out item,\n  so on Android 15 and later devices the app draws edge-to-edge.\n  App clues:\n    android/app/src/main/AndroidManifest.xml:13  @style/NormalTheme\n    android/app/src/main/res/values/styles.xml:6  <style name=\"NormalTheme\">\n  Doc evidence:\n    Flutter 3.27 docs (flutter/website d69db60f99)\n  Device tests:\n    - On an Android 15 (API 35) emulator, check whether the app\n      draws behind the status and navigation bars.",
+    "installLabel": "한 번만 설치 · Dart 3.5 이상 (Flutter에 포함)",
+    "builderTitle": "내 버전에 맞는 edge-to-edge 명령어 만들기",
+    "builderIntro": "현재 Flutter 버전과 목표 버전을 입력하면 지원 여부를 확인하고 바로 복사할 수 있는 명령어를 만들어 드립니다.",
+    "builderFromLabel": "현재 Flutter 버전 (--from)",
+    "builderToLabel": "업그레이드할 Flutter 버전 (--to)",
+    "builderInputLabel": "앱 디렉터리 (--input, 선택)",
+    "builderInputPlaceholder": "비워 두면 현재 디렉터리 사용",
+    "builderJsonLabel": "JSON 형식으로 출력 (--json)",
+    "builderPresetsLabel": "지원 구간 프리셋",
+    "builderOutputLabel": "생성된 명령어",
+    "builderCaseLink": "해당 사례 보기",
+    "builderRange15": "지원됨 · targetSdk 34 → 35 (Android 15)",
+    "builderRange16": "지원됨 · targetSdk 35 → 36 (Android 16)",
+    "builderErrorFormat": "3.24.5, 3.27.1 같은 Flutter 버전 형식으로 입력해 주세요.",
+    "builderErrorRange": "edge-to-edge가 지원하지 않는 구간입니다(종료 코드 64). 지원 구간: 3.24.x → 3.27.x, 3.32.x → 3.35.x, 3.32.x → 3.50.x.",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyFailed": "복사하지 못했습니다. 아래 명령을 직접 선택해 복사해 주세요.",
+    "casesTitle": "지금 준비하는 마이그레이션부터 살펴보세요",
+    "casesIntro": "상황을 고르면 도구가 읽는 파일, 실행 명령, 그리고 실제 기록된 보고서를 확인할 수 있습니다.",
+    "caseNav": "마이그레이션 사례",
+    "commandLabel": "터미널에서 실행",
+    "reportLabel": "기록된 전체 보고서 보기",
+    "imageLabel": "에뮬레이터 비교 캡처 (스크롤해 확인)",
+    "imageOpen": "원본 크기로 열기 ↗",
+    "sourceLabel": "빌드와 기기 검증 기록 보기 ↗",
+    "pluginsHeading": "플러그인별 SwiftPM 점검 항목 (v0.1.1 이상)",
+    "plugins": [
+      {
+        "name": "permission_handler_apple",
+        "versions": "9.6.2 - 9.6.5",
+        "from": "ios/Podfile의 PERMISSION_* 매크로",
+        "to": "Package.swift와 같은 방식으로 Info.plist 사용 목적 설명 키를 읽어 매크로 유지 여부와 수정 사항을 알려 줍니다."
+      },
+      {
+        "name": "geolocator_apple",
+        "versions": "2.3.15 - 2.4.4",
+        "from": "BYPASS_PERMISSION_LOCATION_ALWAYS 매크로",
+        "to": "CI를 포함한 모든 빌드에서 BYPASS_PERMISSION_LOCATION_ALWAYS=1 환경 변수를 설정하도록 안내합니다."
+      },
+      {
+        "name": "firebase_analytics",
+        "versions": "12.4.3 - 13.1.0",
+        "from": "$FirebaseAnalyticsWithoutAdIdSupport 전역 변수",
+        "to": "Package.swift가 FirebaseAnalyticsCore를 링크하도록 빌드마다 FIREBASE_ANALYTICS_WITHOUT_ADID 설정을 안내합니다."
+      },
+      {
+        "name": "appsflyer_sdk",
+        "versions": "6.18.1, 7.0.2 - 7.0.4",
+        "from": "$AppsFlyerStrictMode / $AppsFlyerPurchaseConnector",
+        "to": "SwiftPM 전환 시 Strict 모드(7.0.2+2, 7.0.4)와 Purchase Connector(6.18.1, 7.0.2 - 7.0.4)가 빠짐을 알리고 CocoaPods 유지를 권고합니다."
+      }
+    ],
+    "cases": [
+      {
+        "id": "spm",
+        "tag": "iOS / macOS",
+        "name": "CocoaPods에서 SwiftPM으로",
+        "subtitle": "Podfile에 담은 설정 의도를 놓치지 마세요.",
+        "title": "Podfile에는 의존성만 들어 있지 않습니다.",
+        "body": "Flutter 안내서는 수동 Podfile 수정을 제거하라고만 말합니다. 이 명령은 앱의 Podfile을 포함된 Flutter 템플릿(v0.1.0 - 3.50.1)과 비교해 각 설정을 Swift Package Manager에서 어디로 옮겨야 하는지 알려 줍니다.",
+        "command": "flutter_migration_audit spm --input path/to/app",
+        "facts": [
+          "최소 배포 버전, flavor 빌드 구성 매핑, use_modular_headers!, 전처리기 매크로, xcodeproj 스크립트, 앱 확장 타깃 pod를 점검합니다.",
+          "\"Run Prepare Flutter Framework Script\" 사전 작업이 빠진 flavor 스킴과 Flutter/*.xcconfig에 남은 Pods/ include를 찾습니다.",
+          "검증된 pub.dev 버전 범위 안에서 네 개 플러그인의 Podfile 설정 전환 방식을 설명합니다."
+        ],
+        "note": "Xcode 프로젝트가 포함된 앱 루트를 지정하세요. 대응하는 프로젝트가 없는 Podfile은 needs check로 보고하고 해당 플랫폼 점검을 건너뜁니다. 플러그인별 SwiftPM 지원 여부는 flutter_spm_doctor가 담당합니다.",
+        "golden": "flavors.txt",
+        "source": "docs/spm-check.md",
+        "reportLabel": "테스트용 앱의 전체 보고서 예시 보기",
+        "sourceLabel": "SwiftPM 빌드 검증 기록 보기 ↗",
+        "showPlugins": true
+      },
+      {
+        "id": "android15",
+        "tag": "Android 15",
+        "name": "Flutter 3.24에서 3.27로",
+        "subtitle": "기본 targetSdk가 34에서 35로 올라갑니다.",
+        "title": "같은 플레이어도 시스템 바 동작은 달라집니다.",
+        "body": "Flutter 3.24에서 3.27로 올리면 기본 targetSdk가 34에서 35로 바뀌어 edge-to-edge가 기본 적용됩니다. styles.xml만 다른 두 샘플의 차이를 비교해 보세요.",
+        "command": "flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/app",
+        "facts": [
+          "player_default는 edge-to-edge opt-out, SystemUiMode 호출, SafeArea 없는 Scaffold 배치가 affected로 보고됩니다.",
+          "player_opt_out은 임시 opt-out 스타일이 적용되므로 이후 모드·배치 항목은 해당 없음으로 건너뜁니다.",
+          "Android 15 에뮬레이터에서 player_default만 내비게이션 바 아래까지 그려지고(하단 인셋 0 → 24, 48) 상태 바 scrim이 사라집니다."
+        ],
+        "note": "opt-out 속성은 Android 15에서 추가되었습니다. Flutter 3.24에서 미리 적용하려면 compileSdk 35 이상이 필요합니다.",
+        "golden": "edge_to_edge_player_default_3.24.5-3.27.1.txt",
+        "image": "upgrade-3.24-to-3.27.png",
+        "imageAlt": "Android 15 에뮬레이터에서 Flutter 3.24와 3.27의 플레이어 화면을 opt-out 유무에 따라 비교한 캡처.",
+        "source": "docs/device-check.md"
+      },
+      {
+        "id": "android16",
+        "tag": "Android 16",
+        "name": "Flutter 3.32에서 3.35 / 3.50으로",
+        "subtitle": "기본 targetSdk가 35에서 36으로 올라갑니다.",
+        "title": "임시 opt-out이 더는 적용되지 않습니다.",
+        "body": "Flutter 3.32에서 3.35 또는 3.50으로 올리면 기본 targetSdk가 35에서 36으로 바뀝니다. Android 16 기기는 android:windowOptOutEdgeToEdgeEnforcement를 무시하므로 두 샘플의 결과가 뒤집힙니다.",
+        "command": "flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.35.1 --input path/to/app",
+        "secondaryCommand": "flutter_migration_audit edge-to-edge --from 3.32.5 --to 3.50.1 --input path/to/app --json",
+        "facts": [
+          "player_default는 이미 edge-to-edge로 동작하므로 이번 업그레이드에서 배치 동작이 바뀌지 않습니다.",
+          "player_opt_out은 values-night를 포함한 리소스 한정자 전체에서 Android 16 기준 affected가 되며, Android 16 크래시 주의사항이 별도 needs check 항목으로 보고됩니다.",
+          "Flutter 3.50에서도 샘플 판정은 같으며, 다크 모드와 Android 16 크래시 안내가 포함된 3.50 문서 리비전을 직접 인용합니다. 기기 검증은 3.35.1에서 수행했습니다."
+        ],
+        "note": "문서와 실제 기기 동작은 다를 수 있습니다. 기록된 Android 16 에뮬레이터 검증에서는 문서의 제한 안내와 달리 immersiveSticky와 manual 모드가 작동했습니다. 보고서는 고정된 문서 인용을 유지하면서 기기 확인을 요청합니다.",
+        "golden": "edge_to_edge_player_opt_out_3.32.5-3.35.1.txt",
+        "image": "upgrade-3.32-to-3.35.png",
+        "imageAlt": "Android 16 에뮬레이터에서 Flutter 3.32에서 3.35로 올린 뒤 opt-out 플레이어가 edge-to-edge로 그려지는 모습을 비교한 캡처.",
+        "source": "docs/device-check.md"
+      }
+    ],
+    "referenceTitle": "CLI 레퍼런스",
+    "referenceIntro": "두 개의 하위 명령, 간단한 옵션, 그리고 로컬 실행과 CI 파이프라인에서 예측 가능한 종료 코드를 제공합니다.",
+    "commandsHeading": "명령어",
+    "commands": [
+      [
+        "spm",
+        "CocoaPods에서 SwiftPM으로 옮길 때 iOS·macOS Podfile, Xcode 프로젝트, 스킴, xcconfig 파일을 점검합니다."
+      ],
+      [
+        "edge-to-edge",
+        "Gradle targetSdk, AndroidManifest 테마, res/values* 스타일, Dart의 SystemUiMode와 SafeArea 사용을 점검합니다."
+      ]
+    ],
+    "optionsHeading": "옵션",
+    "options": [
+      [
+        "--input, -i",
+        "점검할 Flutter 앱 디렉터리입니다. 기본값은 현재 디렉터리입니다."
+      ],
+      ["--json", "텍스트 대신 구조화된 JSON으로 보고서를 출력합니다."],
+      [
+        "--from, --to",
+        "edge-to-edge 전용 필수 옵션으로, 현재 버전과 목표 버전을 지정합니다."
+      ],
+      ["--help, -h", "도구 전체 또는 특정 명령의 사용법을 출력합니다."],
+      ["--version", "설치된 패키지 버전을 출력합니다."]
+    ],
+    "exitCodesHeading": "종료 코드",
+    "exitCodes": [
+      [
+        "0",
+        "보고서 출력에 성공했습니다. affected 판정이 있어도 0을 반환하므로 자동화에서는 출력이나 JSON을 함께 확인하세요."
+      ],
+      [
+        "64",
+        "인자가 잘못되었거나 edge-to-edge가 지원하지 않는 Flutter 버전 구간입니다."
+      ],
+      ["66", "--input으로 지정한 앱 디렉터리가 존재하지 않습니다."]
+    ],
+    "fallbackHeading": "PATH 미등록 또는 로컬 체크아웃 실행",
+    "fallbackBody": "셸에서 flutter_migration_audit 명령을 찾지 못하면 Dart로 직접 실행하세요. 저장소 체크아웃을 시험하려면 경로로 활성화할 수 있습니다.",
+    "fallbackCommand": "dart pub global run flutter_migration_audit --help",
+    "localSourceCommand": "dart pub global activate --source path .",
+    "evidenceTitle": "오프라인에서 동작하는 버전 고정 근거",
+    "evidenceIntro": "실행 시 네트워크를 쓰지 않습니다. 모든 권고는 앱의 파일·줄 번호와 특정 커밋에 고정된 Flutter 공식 출처에 연결됩니다.",
+    "steps": [
+      [
+        "한 번 활성화",
+        "dart pub global activate로 설치합니다. Flutter에 포함된 Dart 3.5 이상이 필요합니다."
+      ],
+      [
+        "앱 루트 점검",
+        "--input으로 spm 또는 edge-to-edge를 실행합니다. 파일은 읽기만 하고 아무것도 수정하지 않습니다."
+      ],
+      [
+        "조치 확인 및 기기 테스트",
+        "보고서의 파일 위치, 인용된 문서 근거, 그리고 제시된 확인 방법이나 에뮬레이터 테스트를 따라갑니다."
+      ]
+    ],
+    "pinnedHeading": "왜 목표 버전 시점의 문서가 중요한가요?",
+    "pinnedBody": "같은 Flutter 공식 문서 페이지라도 릴리스마다 설명이 달라집니다. 3.27 판본은 opt-out이 Android SDK 15+에 적용된다고 말하지만, 3.32 이후 판본은 API 36이 이를 무시하기 때문에 SDK 15로 범위를 좁힙니다. 이 패키지는 고정된 flutter/website 커밋과 flutter/flutter 릴리스 태그에서 추출한 인용문을 내장해 목표 버전에 맞는 판본만 근거로 씁니다.",
+    "pinnedException": "예외는 두 가지뿐입니다. 3.27 판본에 빠졌던 다크 모드(values-night) 안내와 3.35 이후인 2026년 2월에 추가된 Android 16 크래시 주의사항만 이후 판본을 인용하며, 보고서에 사후 정정임을 명시합니다. 3.50 판본에는 둘 다 포함되어 별도 표시 없이 인용합니다.",
+    "scopeTitle": "판정 기준, 지원 범위, 한계",
+    "scopeIntro": "입력이 부족하거나 공식 문서에 근거가 없으면 추측하지 않고 needs check로 멈춥니다.",
+    "verdicts": [
+      [
+        "affected",
+        "마이그레이션으로 설정이나 실행 동작이 달라집니다. 제시된 조치를 검토하고 결과를 확인하세요."
+      ],
+      [
+        "not affected",
+        "읽어 들인 파일을 기준으로 이 항목에서 마이그레이션 영향을 찾지 못했습니다."
+      ],
+      [
+        "needs check",
+        "입력이나 근거가 부족하거나 수동 확인이 필요합니다. 문제가 없다는 뜻으로 해석하지 마세요."
+      ]
+    ],
+    "scopeDetails": [
+      [
+        "지원하는 Android 업그레이드 구간",
+        "3.24.x → 3.27.x (targetSdk 34 → 35), 3.32.x → 3.35.x (35 → 36), 3.32.x → 3.50.x (35 → 36)만 지원합니다. 그 밖의 마이너 버전이나 두 번의 targetSdk 변경을 한 번에 건너뛰는 구간은 종료 코드 64로 거부합니다."
+      ],
+      [
+        "SwiftPM 점검 범위",
+        "Flutter v0.1.0 - 3.50.1 템플릿 대비 iOS·macOS Podfile 수동 수정, Xcode 빌드 구성, flavor 스킴, Pods xcconfig include, 검증된 네 개 플러그인 설정을 다룹니다."
+      ],
+      [
+        "Android 테마 및 입력 판정 기준",
+        "전체 앱 루트뿐 아니라 스니펫 디렉터리(Gradle, manifest, Dart, res/values*)도 입력으로 받습니다. LAUNCHER FlutterActivity의 NormalTheme meta-data를 우선 판정하고(없으면 activity·application 테마), LaunchTheme 차이나 빌드 타입 manifest 차이는 별도 needs check 또는 참고로 보고합니다."
+      ],
+      [
+        "읽기 전용 설계",
+        "CLI 보고서와 도움말은 영어로 출력됩니다. 코드를 자동으로 고치거나 GitHub와 연동하지 않으며, 영향을 받는 화면은 반드시 실제 기기나 에뮬레이터에서 확인해야 합니다."
+      ]
+    ],
+    "qualifiersLink": "Android 리소스 한정자 판정 기준 문서 보기 ↗",
+    "footerTitle": "다음 업그레이드, 빌드 전에 먼저 점검하세요.",
+    "footerLink": "전체 README 읽기 ↗",
+    "footerNote": "Flutter 개발자를 위한 오픈 소스 읽기 전용 Dart CLI입니다."
+  }
+}
