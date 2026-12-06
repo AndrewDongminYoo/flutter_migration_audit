@@ -10,6 +10,7 @@ dongmin
 donminzzi
 endtemplate
 fastembed
+figcaption
 hdpi
 highdr
 IDFA
@@ -18,11 +19,13 @@ iphoneos
 keysexposed
 keyshidden
 keyssoft
+labelledby
 layoutdir
 ldflags
 ldltr
 ldpi
 ldrtl
+llms
 lowdr
 mdpi
 mediaquery
@@ -31,8 +34,10 @@ navexposed
 navhidden
 nodeid
 nodpi
+nojekyll
 nokeys
 nonav
+noopener
 notlong
 notnight
 notouch
@@ -44,6 +49,7 @@ partialclonefilter
 pbxproj
 pinact
 plists
+Podfiles
 pubignore
 safearea
 Siri
@@ -52,6 +58,7 @@ subspecs
 subtags
 swiftpm
 systemuimode
+tabindex
 taplo
 tvdpi
 unmatch

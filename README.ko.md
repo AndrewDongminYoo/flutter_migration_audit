@@ -1,5 +1,7 @@
 # flutter_migration_audit
 
+[사용법과 주요 사례](https://andrewdongminyoo.github.io/flutter_migration_audit/ko/)
+
 [English](https://github.com/AndrewDongminYoo/flutter_migration_audit/blob/main/README.md) · 한국어
 
 `flutter_migration_audit`는 Flutter 앱의 네이티브 파일을 읽고, 마이그레이션이나 업그레이드가 무엇을 바꾸는지 알려 주는 명령줄 도구입니다.

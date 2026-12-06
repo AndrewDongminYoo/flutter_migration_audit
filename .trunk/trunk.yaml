@@ -35,13 +35,13 @@ lint:
           batch: true
   enabled:
     - actionlint@1.7.12
-    - checkov@3.4.12
-    - cspell@10.6.0
+    - checkov@3.4.14
+    - cspell@10.7.0
     - dart@3.14.0
     - git-diff-check
     - markdownlint@0.50.1
     - pinact@4.1.1!
-    - prettier@3.10.1
+    - prettier@3.10.2
     - taplo@0.10.0
     - trufflehog@3.100.1
     - yamllint@1.38.0

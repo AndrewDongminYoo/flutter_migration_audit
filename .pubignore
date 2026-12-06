@@ -16,3 +16,9 @@
 /.pytest_cache/
 /.venv/
 __pycache__/
+
+# Static website sources and output.
+/_site/
+/site/
+/tool/build_site.dart
+/test/tool/build_site_test.dart
