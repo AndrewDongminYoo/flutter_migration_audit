@@ -7,6 +7,118 @@ const _escape = HtmlEscape();
 
 String escape(Object? value) => _escape.convert(value.toString());
 
+final _summaryPattern = RegExp(r'^Summary: (\d+) affected, (\d+) needs check, (\d+) not affected$');
+final _spmFindingPattern = RegExp(r'^(  )\[(affected|needs check|not affected)\] (.+)$');
+final _edgeFindingPattern = RegExp(r'^\[(affected|needs check|not affected)\] (.+)$');
+final _labeledLinePattern = RegExp(r'^( {2,4})(Action:|Check:|Sources:|Missing evidence:)(.*)$');
+final _sectionHeaderPattern = RegExp(r'^(  )(App clues:|Doc evidence:|Device tests:)$');
+
+String _span(String cls, String text) => '<span class="$cls">${escape(text)}</span>';
+
+String _verdictClass(String label) => switch (label) {
+      'affected' => 'ansi-red',
+      'needs check' => 'ansi-yellow',
+      _ => 'ansi-green',
+    };
+
+/// Renders plain CLI report text with HTML spans matching the terminal ANSI
+/// palette in `lib/src/report/ansi.dart`.
+String highlightReport(String text) {
+  final lines = text.split('\n');
+  final out = <String>[];
+  var inAppClues = false;
+  var nextLineIsSpmTitle = false;
+
+  for (final line in lines) {
+    if (nextLineIsSpmTitle) {
+      nextLineIsSpmTitle = false;
+      if (line.startsWith('    ')) {
+        out.add('    ${_span('ansi-bold', line.substring(4))}');
+        continue;
+      }
+    }
+
+    if (inAppClues) {
+      if (line.startsWith('    ')) {
+        out.add('    ${_span('ansi-cyan', line.substring(4))}');
+        continue;
+      }
+      inAppClues = false;
+    }
+
+    final summary = _summaryPattern.firstMatch(line);
+    if (summary != null) {
+      String part(String countText, String label) {
+        final full = '$countText $label';
+        return int.parse(countText) > 0 ? _span(_verdictClass(label), full) : escape(full);
+      }
+
+      out.add(
+        '${_span('ansi-bold', 'Summary:')} '
+        '${part(summary[1]!, 'affected')}, '
+        '${part(summary[2]!, 'needs check')}, '
+        '${part(summary[3]!, 'not affected')}',
+      );
+      continue;
+    }
+
+    final spmFinding = _spmFindingPattern.firstMatch(line);
+    if (spmFinding != null) {
+      final verdict = spmFinding[2]!;
+      out.add('${spmFinding[1]}${_span(_verdictClass(verdict), '[$verdict]')} ${_span('ansi-cyan', spmFinding[3]!)}');
+      nextLineIsSpmTitle = true;
+      continue;
+    }
+
+    final edgeFinding = _edgeFindingPattern.firstMatch(line);
+    if (edgeFinding != null) {
+      final verdict = edgeFinding[1]!;
+      out.add('${_span(_verdictClass(verdict), '[$verdict]')} ${_span('ansi-bold', edgeFinding[2]!)}');
+      continue;
+    }
+
+    final section = _sectionHeaderPattern.firstMatch(line);
+    if (section != null) {
+      out.add('${section[1]}${_span('ansi-bold', section[2]!)}');
+      if (section[2] == 'App clues:') inAppClues = true;
+      continue;
+    }
+
+    final labeled = _labeledLinePattern.firstMatch(line);
+    if (labeled != null) {
+      out.add('${labeled[1]}${_span('ansi-bold', labeled[2]!)}${escape(labeled[3]!)}');
+      continue;
+    }
+
+    if (line.startsWith('flutter_migration_audit ') ||
+        line.startsWith('iOS: ') ||
+        line.startsWith('macOS: ') ||
+        line == 'Sources') {
+      out.add(_span('ansi-bold', line));
+      continue;
+    }
+
+    if (line.startsWith('Note: ')) {
+      out.add('${_span('ansi-yellow', 'Note:')}${escape(line.substring(5))}');
+      continue;
+    }
+
+    if (line.startsWith('  Closest Flutter Podfile template:') ||
+        line.startsWith('    Pinned: ') ||
+        line.startsWith('    Live: ') ||
+        line.startsWith('      Live: ') ||
+        line.startsWith('      Pinned: ') ||
+        (line.startsWith('      ') && line.contains(' · ')) ||
+        (line.startsWith('    Flutter ') && line.contains(' docs ('))) {
+      out.add(_span('ansi-dim', line));
+      continue;
+    }
+
+    out.add(escape(line));
+  }
+  return out.join('\n');
+}
+
 String _renderDefinitionList(List<dynamic> items, {bool codeTerm = true}) {
   return items.map((entry) {
     final pair = entry as List;
@@ -63,6 +175,7 @@ void main(List<String> arguments) {
       'qualifiersDoc': '$_repository/blob/main/docs/resource-qualifiers.md',
       'readme': '$_repository/blob/main/README${locale == 'ko' ? '.ko' : ''}.md',
     };
+    values['heroPreviewCode'] = highlightReport(data['heroPreviewCode'] as String);
 
     values['caseLinks'] = cases.map((item) {
       return '''
@@ -94,7 +207,7 @@ ${_renderCommandBox(data['commandLabel'] as String, item['command'] as String, d
 <ul class="facts">${(item['facts'] as List).map((fact) => '<li>${escape(fact)}</li>').join()}</ul>
 $pluginsSection
 <p class="case-note">${escape(item['note'])}</p>$figure
-<details class="report"><summary>${escape(item['reportLabel'] ?? data['reportLabel'])}</summary><pre tabindex="0" lang="en">${escape(report)}</pre></details>
+<details class="report"><summary>${escape(item['reportLabel'] ?? data['reportLabel'])}</summary><pre tabindex="0" lang="en">${highlightReport(report)}</pre></details>
 <a class="source-link" href="$_repository/blob/main/${escape(item['source'])}">${escape(item['sourceLabel'] ?? data['sourceLabel'])}</a></article>''';
     }).join();
 
