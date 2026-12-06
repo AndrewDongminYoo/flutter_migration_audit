@@ -30,10 +30,14 @@ void main() {
       expect(html, contains('appsflyer_sdk'));
       expect(html, contains('--from 3.32.5 --to 3.50.1'));
       expect(html, contains('docs/resource-qualifiers.md'));
+      expect(html, contains('<span class="ansi-red">[affected]</span>'));
+      expect(html, contains('<span class="ansi-cyan">'));
+      expect(html, contains('<span class="ansi-dim">'));
       final golden = File(
         'test/goldens/edge_to_edge_player_default_3.24.5-3.27.1.txt',
       ).readAsStringSync();
-      expect(html, contains(const HtmlEscape().convert(golden)));
+      final stripped = html.replaceAll(RegExp(r'</?span(?:\s+class="ansi-[a-z]+")?>'), '');
+      expect(stripped, contains(const HtmlEscape().convert(golden)));
     }
     expect(
       File('${output.path}/images/upgrade-3.24-to-3.27.png').existsSync(),

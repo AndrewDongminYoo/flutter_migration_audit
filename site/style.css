@@ -364,6 +364,34 @@ h1 {
   color: var(--code-ink);
 }
 
+.ansi-bold {
+  font-weight: 600;
+  color: #f8fbff;
+}
+
+.ansi-dim {
+  color: var(--code-muted);
+}
+
+.ansi-cyan {
+  color: #54c5f8;
+}
+
+.ansi-red {
+  font-weight: 600;
+  color: #f87171;
+}
+
+.ansi-yellow {
+  font-weight: 600;
+  color: #fbbf24;
+}
+
+.ansi-green {
+  font-weight: 600;
+  color: #4ade80;
+}
+
 /* Install Strip */
 .install-strip {
   border-block: 1px solid var(--border);
