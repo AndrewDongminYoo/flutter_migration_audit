@@ -39,6 +39,7 @@ flutter_migration_audit edge-to-edge --from 3.24.5 --to 3.27.1 --input path/to/a
 | ---------------- | ---------------------------------------------------------------------- |
 | `--input`, `-i`  | The Flutter app directory. The default is the current directory.       |
 | `--json`         | Print the report as JSON instead of text.                              |
+| `--[no-]color`   | Colorize text output (auto on a terminal unless `NO_COLOR` is set).    |
 | `--from`, `--to` | `edge-to-edge` only, and required: the current and the target version. |
 | `--help`, `-h`   | Print the usage of the tool or of a command.                           |
 | `--version`      | Print the version of the tool.                                         |

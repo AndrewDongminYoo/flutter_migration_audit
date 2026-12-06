@@ -5,6 +5,7 @@ import '../audit/finding.dart';
 import '../data/sources.g.dart';
 import '../podfile/podfile_template.dart';
 import '../version.dart';
+import 'ansi.dart';
 
 const _order = [Verdict.affected, Verdict.needsCheck, Verdict.notAffected];
 
@@ -42,49 +43,52 @@ Map<Verdict, int> _counts(AuditReport report) {
 
 /// The English text report. Each finding names its sources by number; the
 /// quotes and links follow once, at the end.
-String toText(AuditReport report) {
+String toText(AuditReport report, {bool color = false}) {
+  final style = color ? AnsiStyle.colored : AnsiStyle.plain;
   final numbers = <String, int>{};
   int number(String id) => numbers.putIfAbsent(id, () => numbers.length + 1);
   final out = StringBuffer()
-    ..writeln('flutter_migration_audit $packageVersion: CocoaPods to Swift Package Manager')
+    ..writeln(style.bold('flutter_migration_audit $packageVersion: CocoaPods to Swift Package Manager'))
     ..writeln('App: ${report.appDir}')
     ..writeln('Rules verified against $rulesVerifiedAgainst');
   for (final p in report.platforms) {
     out
       ..writeln()
-      ..writeln('${_platformName(p.platform)}: ${p.stage.label}');
+      ..writeln(style.bold('${_platformName(p.platform)}: ${p.stage.label}'));
     final template = p.template;
     if (template != null) {
-      out.writeln('  Closest Flutter Podfile template: ${template.origins.first} to ${template.origins.last}');
+      out.writeln(
+          style.dim('  Closest Flutter Podfile template: ${template.origins.first} to ${template.origins.last}'));
     }
     for (final f in _sorted(p.findings)) {
       out
         ..writeln()
-        ..writeln('  [${f.verdict.label}] ${location(f)}')
-        ..writeln('    ${f.title}')
+        ..writeln('  ${style.verdictBadge(f.verdict)} ${style.cyan(location(f))}')
+        ..writeln('    ${style.bold(f.title)}')
         ..writeln('    ${f.detail}');
-      if (f.action != null) out.writeln('    Action: ${f.action}');
-      if (f.verification != null) out.writeln('    Check: ${f.verification}');
-      if (f.sources.isNotEmpty) out.writeln('    Sources: ${f.sources.map((id) => '[${number(id)}]').join(' ')}');
+      if (f.action != null) out.writeln('    ${style.bold('Action:')} ${f.action}');
+      if (f.verification != null) out.writeln('    ${style.bold('Check:')} ${f.verification}');
+      if (f.sources.isNotEmpty) {
+        out.writeln('    ${style.bold('Sources:')} ${f.sources.map((id) => '[${number(id)}]').join(' ')}');
+      }
     }
   }
   final c = _counts(report);
   out
     ..writeln()
-    ..writeln('Summary: ${c[Verdict.affected]} affected, ${c[Verdict.needsCheck]} needs check, '
-        '${c[Verdict.notAffected]} not affected');
+    ..writeln(style.summaryLine(c));
   if (numbers.isNotEmpty) {
     out
       ..writeln()
-      ..writeln('Sources');
+      ..writeln(style.bold('Sources'));
     for (final e in numbers.entries) {
       final s = sources[e.key]!;
       out
         ..writeln()
         ..writeln('[${e.value}] "${s.quote}"')
         ..writeln('    ${s.document.title}');
-      if (s.document.pinned != null) out.writeln('    Pinned: ${s.document.pinned}');
-      out.writeln('    Live: ${s.document.live}');
+      if (s.document.pinned != null) out.writeln(style.dim('    Pinned: ${s.document.pinned}'));
+      out.writeln(style.dim('    Live: ${s.document.live}'));
     }
   }
   return out.toString();
