@@ -23,6 +23,7 @@ void main() {
       expect(html, isNot(contains('{{')));
       expect(RegExp('class="case-panel"').allMatches(html), hasLength(3));
       expect(RegExp(r'<article[^>]*\bhidden\b').hasMatch(html), isFalse);
+      expect(html, contains('id="builder"'));
       expect(html, contains('id="reference"'));
       expect(html, contains('id="evidence"'));
       expect(html, contains('permission_handler_apple'));

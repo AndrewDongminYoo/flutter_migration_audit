@@ -40,6 +40,7 @@
           ><span class="brand-name">flutter_migration_audit</span></a
         >
         <nav aria-label="Primary">
+          <a href="#builder">{{navBuilder}}</a>
           <a href="#cases">{{navCases}}</a>
           <a href="#reference">{{navReference}}</a>
           <a href="#evidence">{{navEvidence}}</a>
@@ -87,6 +88,143 @@
           </div>
         </div>
       </div>
+
+      <section
+        id="builder"
+        class="section section-tinted"
+        data-range-15="{{builderRange15}}"
+        data-range-16="{{builderRange16}}"
+        data-error-format="{{builderErrorFormat}}"
+        data-error-range="{{builderErrorRange}}"
+      >
+        <div class="wrap">
+          <div class="section-heading">
+            <h2>{{builderTitle}}</h2>
+            <p>{{builderIntro}}</p>
+          </div>
+          <div class="builder-card">
+            <div class="builder-presets" aria-label="{{builderPresetsLabel}}">
+              <span class="builder-presets-label">{{builderPresetsLabel}}</span>
+              <div class="preset-group">
+                <button
+                  type="button"
+                  class="preset-button"
+                  data-preset-from="3.24.5"
+                  data-preset-to="3.27.1"
+                  aria-pressed="true"
+                >
+                  3.24.5 → 3.27.1
+                </button>
+                <button
+                  type="button"
+                  class="preset-button"
+                  data-preset-from="3.32.5"
+                  data-preset-to="3.35.1"
+                  aria-pressed="false"
+                >
+                  3.32.5 → 3.35.1
+                </button>
+                <button
+                  type="button"
+                  class="preset-button"
+                  data-preset-from="3.32.5"
+                  data-preset-to="3.50.1"
+                  aria-pressed="false"
+                >
+                  3.32.5 → 3.50.1
+                </button>
+              </div>
+            </div>
+
+            <div class="builder-fields">
+              <div class="field">
+                <label for="builder-from">{{builderFromLabel}}</label>
+                <input
+                  id="builder-from"
+                  type="text"
+                  value="3.24.5"
+                  list="builder-from-list"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <datalist id="builder-from-list">
+                  <option value="3.24.5"></option>
+                  <option value="3.24.0"></option>
+                  <option value="3.32.5"></option>
+                  <option value="3.32.0"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="builder-to">{{builderToLabel}}</label>
+                <input
+                  id="builder-to"
+                  type="text"
+                  value="3.27.1"
+                  list="builder-to-list"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <datalist id="builder-to-list">
+                  <option value="3.27.1"></option>
+                  <option value="3.27.4"></option>
+                  <option value="3.35.1"></option>
+                  <option value="3.50.1"></option>
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="builder-input">{{builderInputLabel}}</label>
+                <input
+                  id="builder-input"
+                  type="text"
+                  value=""
+                  placeholder="{{builderInputPlaceholder}}"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </div>
+            </div>
+
+            <div class="builder-options">
+              <label class="checkbox-label" for="builder-json">
+                <input id="builder-json" type="checkbox" />
+                <span>{{builderJsonLabel}}</span>
+              </label>
+            </div>
+
+            <div class="builder-result" data-state="ok">
+              <div class="builder-status-row">
+                <span class="builder-badge" id="builder-status" role="status"
+                  >{{builderRange15}}</span
+                >
+                <a
+                  class="builder-case-link"
+                  id="builder-case-link"
+                  href="#android15"
+                  >{{builderCaseLink}} ↓</a
+                >
+              </div>
+              <div class="command-block builder-command-block">
+                <span class="command-label">{{builderOutputLabel}}</span>
+                <div class="command">
+                  <code id="builder-command" lang="en"
+                    >flutter_migration_audit edge-to-edge --from 3.24.5 --to
+                    3.27.1</code
+                  >
+                  <button
+                    type="button"
+                    class="copy-button"
+                    id="builder-copy"
+                    hidden
+                  >
+                    {{copy}}
+                  </button>
+                </div>
+              </div>
+              <p class="builder-error" id="builder-error" hidden></p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section id="cases" class="section wrap">
         <div class="section-heading">

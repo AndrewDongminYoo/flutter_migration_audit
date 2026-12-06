@@ -73,3 +73,120 @@ document.querySelectorAll(".copy-button").forEach((button) => {
     }
   });
 });
+
+// Edge-to-edge command builder (matches lib/src/edge_to_edge/versions.dart)
+const builderSection = document.getElementById("builder");
+if (builderSection) {
+  const versionPattern = /^([0-9]+)\.([0-9]+)(?:\.([0-9]+))?(?:[-+][^\n]*)?$/;
+  const supportedRanges = {
+    "3.24->3.27": { caseId: "android15", attr: "data-range-15" },
+    "3.32->3.35": { caseId: "android16", attr: "data-range-16" },
+    "3.32->3.50": { caseId: "android16", attr: "data-range-16" },
+  };
+
+  const fromInput = document.getElementById("builder-from");
+  const toInput = document.getElementById("builder-to");
+  const appInput = document.getElementById("builder-input");
+  const jsonInput = document.getElementById("builder-json");
+  const resultBox = builderSection.querySelector(".builder-result");
+  const statusEl = document.getElementById("builder-status");
+  const caseLinkEl = document.getElementById("builder-case-link");
+  const commandEl = document.getElementById("builder-command");
+  const copyBtn = document.getElementById("builder-copy");
+  const errorEl = document.getElementById("builder-error");
+  const presetButtons = [
+    ...builderSection.querySelectorAll("[data-preset-from]"),
+  ];
+
+  function quoteArg(value) {
+    if (/^[A-Za-z0-9_./~:-]+$/.test(value)) return value;
+    return `'${value.replace(/'/g, "'\\''")}'`;
+  }
+
+  function syncPresets(from, to) {
+    presetButtons.forEach((btn) => {
+      const match =
+        btn.dataset.presetFrom === from && btn.dataset.presetTo === to;
+      btn.setAttribute("aria-pressed", match ? "true" : "false");
+    });
+  }
+
+  function updateBuilder() {
+    const from = fromInput.value.trim();
+    const to = toInput.value.trim();
+    const inputPath = appInput.value.trim();
+    const useJson = jsonInput.checked;
+
+    syncPresets(from, to);
+
+    const fromMatch = versionPattern.exec(from);
+    const toMatch = versionPattern.exec(to);
+    if (!fromMatch || !toMatch) {
+      resultBox.dataset.state = "error";
+      statusEl.hidden = true;
+      caseLinkEl.hidden = true;
+      errorEl.hidden = false;
+      errorEl.textContent = builderSection.dataset.errorFormat;
+      copyBtn.disabled = true;
+      return;
+    }
+
+    const key = `${Number(fromMatch[1])}.${Number(fromMatch[2])}->${Number(toMatch[1])}.${Number(toMatch[2])}`;
+    const supported = supportedRanges[key];
+    if (!supported) {
+      resultBox.dataset.state = "error";
+      statusEl.hidden = true;
+      caseLinkEl.hidden = true;
+      errorEl.hidden = false;
+      errorEl.textContent = builderSection.dataset.errorRange;
+      copyBtn.disabled = true;
+      return;
+    }
+
+    const parts = [
+      "flutter_migration_audit",
+      "edge-to-edge",
+      "--from",
+      from,
+      "--to",
+      to,
+    ];
+    if (inputPath && inputPath !== ".") {
+      parts.push("--input", quoteArg(inputPath));
+    }
+    if (useJson) {
+      parts.push("--json");
+    }
+
+    resultBox.dataset.state = "ok";
+    statusEl.hidden = false;
+    statusEl.textContent = builderSection.getAttribute(supported.attr) || "";
+    caseLinkEl.hidden = false;
+    caseLinkEl.setAttribute("href", `#${supported.caseId}`);
+    caseLinkEl.dataset.targetCase = supported.caseId;
+    commandEl.textContent = parts.join(" ");
+    errorEl.hidden = true;
+    errorEl.textContent = "";
+    copyBtn.disabled = false;
+  }
+
+  presetButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      fromInput.value = btn.dataset.presetFrom;
+      toInput.value = btn.dataset.presetTo;
+      updateBuilder();
+    });
+  });
+
+  caseLinkEl.addEventListener("click", () => {
+    if (caseLinkEl.dataset.targetCase) {
+      selectCase(caseLinkEl.dataset.targetCase);
+    }
+  });
+
+  [fromInput, toInput, appInput].forEach((input) =>
+    input.addEventListener("input", updateBuilder),
+  );
+  jsonInput.addEventListener("change", updateBuilder);
+  updateBuilder();
+}
