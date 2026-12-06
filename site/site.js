@@ -147,9 +147,9 @@ if (builderSection) {
       "flutter_migration_audit",
       "edge-to-edge",
       "--from",
-      from,
+      quoteArg(from),
       "--to",
-      to,
+      quoteArg(to),
     ];
     if (inputPath && inputPath !== ".") {
       parts.push("--input", quoteArg(inputPath));
