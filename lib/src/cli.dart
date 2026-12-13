@@ -14,7 +14,14 @@ import 'version.dart';
 const _spm = 'spm';
 const _edgeToEdge = 'edge-to-edge';
 
-const _usageHeader = '''
+const _spmExample = 'flutter_migration_audit spm --input . --json';
+final _edgeToEdgeExamples = [
+  for (final ((fromMajor, fromMinor), (toMajor, toMinor)) in supportedRanges)
+    'flutter_migration_audit edge-to-edge --from $fromMajor.$fromMinor '
+        '--to $toMajor.$toMinor --input . --json',
+];
+
+final _usageHeader = '''
 Usage: flutter_migration_audit <command> [arguments]
 
 Reads the native files of a Flutter app and reports what a migration or an
@@ -26,6 +33,10 @@ Commands:
   edge-to-edge  What a Flutter upgrade changes for Android system bars and
                 edge-to-edge.
 
+Examples (run from the Flutter app directory):
+  $_spmExample
+  ${_edgeToEdgeExamples.first}
+
 Run "flutter_migration_audit <command> --help" for the arguments of a command.
 ''';
 
@@ -34,15 +45,20 @@ Usage: flutter_migration_audit spm [--input <app directory>] [--json]
 
 Reads the iOS and macOS files of a Flutter app and reports what each hand edit
 in its Podfile needs for the move from CocoaPods to Swift Package Manager.
+
+Example (run from the Flutter app directory):
+  $_spmExample
 ''';
 
-const _edgeToEdgeHeader = '''
+final _edgeToEdgeHeader = '''
 Usage: flutter_migration_audit edge-to-edge --from <version> --to <version> [--input <app directory>] [--json]
 
 Reads the Android build file, manifests, styles, and Dart files of a Flutter
 app and reports what the upgrade from --from to --to changes for Android
-system bars and edge-to-edge. Supported upgrades: Flutter 3.24.x to 3.27.x,
-3.32.x to 3.35.x, and 3.32.x to 3.50.x.
+system bars and edge-to-edge.
+
+Examples for the supported Flutter upgrade ranges (run from the app directory):
+  ${_edgeToEdgeExamples.join('\n  ')}
 ''';
 
 void _addCommon(ArgParser parser) {
