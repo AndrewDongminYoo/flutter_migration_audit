@@ -189,17 +189,40 @@ void main() {
     });
   }
 
-  test('--help lists the commands', () async {
+  const spmExample = 'flutter_migration_audit spm --input . --json';
+  const edgeExamples = [
+    'flutter_migration_audit edge-to-edge --from 3.24 --to 3.27 --input . --json',
+    'flutter_migration_audit edge-to-edge --from 3.32 --to 3.35 --input . --json',
+    'flutter_migration_audit edge-to-edge --from 3.32 --to 3.50 --input . --json',
+  ];
+
+  test('--help shows an example for each command', () async {
     final result = await run(['--help']);
     expect(result.exitCode, 0);
-    expect(result.stdout, allOf(contains('spm'), contains('edge-to-edge')));
+    expect(result.stdout, allOf(contains(spmExample), contains(edgeExamples.first)));
+    expect(result.stderr, isEmpty);
   });
 
-  test('--help of a command exits with 0', () async {
-    for (final command in ['spm', 'edge-to-edge']) {
+  test('--help of a command exits with 0 and shows its examples', () async {
+    for (final (command, examples) in [
+      ('spm', [spmExample]),
+      ('edge-to-edge', edgeExamples)
+    ]) {
       final result = await run([command, '--help']);
       expect(result.exitCode, 0, reason: command);
-      expect(result.stdout, contains('flutter_migration_audit $command'), reason: command);
+      for (final example in examples) {
+        expect(result.stdout, contains(example), reason: command);
+      }
+      expect(result.stderr, isEmpty, reason: command);
+    }
+  });
+
+  test('a missing edge-to-edge option prints a runnable example to stderr', () async {
+    for (final (provided, version, missing) in [('--from', '3.24.5', '--to'), ('--to', '3.27.1', '--from')]) {
+      final result = await run(['edge-to-edge', provided, version]);
+      expect(result.exitCode, 64);
+      expect(result.stdout, isEmpty);
+      expect(result.stderr, allOf(contains('Missing $missing.'), contains(edgeExamples.first)));
     }
   });
 
@@ -220,8 +243,6 @@ void main() {
       ['--input', 'samples/player_default'],
       ['some/app'],
       ['spm', 'some/app'],
-      ['edge-to-edge', '--from', '3.24.5', '--input', 'samples/player_default'],
-      ['edge-to-edge', '--to', '3.27.1', '--input', 'samples/player_default'],
       ['edge-to-edge', '--from', '3.27.1', '--to', '3.35.1', '--input', 'samples/player_default'],
       ['edge-to-edge', '--from', '3.10.0', '--to', '3.13.0', '--input', 'samples/player_default'],
       ['edge-to-edge', '--from', 'abc', '--to', '3.27.1', '--input', 'samples/player_default'],
