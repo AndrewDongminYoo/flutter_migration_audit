@@ -7,8 +7,8 @@ cli:
 plugins:
   sources:
     - id: trunk
-      ref: v1.11.0
-      uri: https://github.com/trunk-io/plugins
+      ref: v1.11.0-fork.6
+      uri: https://github.com/AndrewDongminYoo/trunk-plugins
 # Many linters and tools depend on runtimes - configure them here. (https://docs.trunk.io/runtimes)
 runtimes:
   enabled:
@@ -40,7 +40,7 @@ lint:
     - dart@3.14.0
     - git-diff-check
     - markdownlint@0.50.1
-    - pinact@4.1.1!
+    - pinact@5.0.2
     - prettier@3.10.2
     - taplo@0.10.0
     - trufflehog@3.100.1
