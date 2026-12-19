@@ -2,7 +2,7 @@
 # To learn more about the format of this file, see https://docs.trunk.io/reference/trunk-yaml
 version: 0.1
 cli:
-  version: 1.29.0
+  version: 1.31.0
 # Trunk provides extensibility via plugins. (https://docs.trunk.io/plugins)
 plugins:
   sources:
@@ -35,15 +35,15 @@ lint:
           batch: true
   enabled:
     - actionlint@1.7.12
-    - checkov@3.4.14
+    - checkov@3.4.15
     - cspell@10.7.0
     - dart@3.14.0
     - git-diff-check
     - markdownlint@0.50.1
     - pinact@5.0.2
-    - prettier@3.10.2
+    - prettier@3.10.3
     - taplo@0.10.0
-    - trufflehog@3.100.1
+    - trufflehog@3.100.2
     - yamllint@1.38.0
   ignore:
     # Goldens hold the CLI output byte for byte; formatting them breaks the test.
